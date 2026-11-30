@@ -3,7 +3,7 @@ import type { CalendarEvent, TimeboxEntry } from "../src/domain/types";
 import { parseTime, placementError } from "../src/lib/timebox";
 
 const stamp = "2026-11-01T00:00:00.000Z";
-const event = (extra: Partial<CalendarEvent> = {}): CalendarEvent => ({ id: "e", title: "Lecture", date: "2026-11-23", startMinute: 540, endMinute: 630, recurrence: "never", overlapPolicy: "exclusive", createdAt: stamp, updatedAt: stamp, revision: 1, ...extra });
+const event = (extra: Partial<CalendarEvent> = {}): CalendarEvent => ({ id: "e", title: "Lecture", date: "2026-11-23", startMinute: 540, endMinute: 630, recurrence: "never", overlapPolicy: "exclusive", categoryIds: [], tagIds: [], createdAt: stamp, updatedAt: stamp, revision: 1, ...extra });
 const entry = (sourceId: string, start: number, end: number): TimeboxEntry => ({ id: sourceId, date: "2026-11-23", startMinute: start, endMinute: end, sourceType: "session", sourceId, manual: true, createdAt: stamp, updatedAt: stamp });
 const place = (start: number, end: number) => ({ sessionId: "s1", date: "2026-11-23", startMinute: start, endMinute: end });
 

@@ -67,8 +67,8 @@ function Board({ now }: { now: Date }) {
         </div>
         <div className={styles.aCal}><CalendarWidget now={now} tasks={tasks} weekStart={weekStart} activeTaskId={activeTask} onActiveTask={setActiveTask} /></div>
         <div className={styles.aLeg}><LegendWidget /></div>
-        <div className={`${styles.aTasks} ${styles.fill}`}><TasksEventsWidget tasks={tasks} events={app.events} now={now} onStatus={setStatus} activeTaskId={activeTask} onActiveTask={setActiveTask} /></div>
-        <div className={styles.aTime}><TimeboxWidget now={now} events={app.events} entries={timebox} sessions={sessions} tasks={tasks} projects={projects} numbers={numbers} /></div>
+        <div className={`${styles.aTasks} ${styles.fill}`}><TasksEventsWidget tasks={tasks} events={app.events.items} now={now} onStatus={setStatus} activeTaskId={activeTask} onActiveTask={setActiveTask} /></div>
+        <div className={styles.aTime}><TimeboxWidget now={now} events={app.events.items} entries={timebox} sessions={sessions} tasks={tasks} projects={projects} numbers={numbers} /></div>
         <div className={`${styles.aRem}`}><RemindersWidget reminders={reminders} now={now} onDone={markDone} /></div>
         <div className={`${styles.aDw}`}><DailyWeeklyWidget /></div>
         <div className={`${styles.aSes}`}><SessionManagerWidget /></div>

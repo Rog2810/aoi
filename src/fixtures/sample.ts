@@ -37,10 +37,10 @@ export function sampleData(today: Date) {
     session("p1", 1, 60, { ownerType: "project", status: "scheduled" }),
   ];
   const event = (id: string, title: string, date: string, startMinute: number, endMinute: number, recurrence: CalendarEvent["recurrence"], overlapPolicy: CalendarEvent["overlapPolicy"]): CalendarEvent =>
-    ({ id, title, date, startMinute, endMinute, recurrence, overlapPolicy, ...base });
+    ({ id, title, date, startMinute, endMinute, recurrence, overlapPolicy, categoryIds: [], tagIds: [], ...base });
   const events = [
-    event("e1", "Chemistry lecture", addDays(d0, -14), 540, 630, "weekly", "exclusive"),
-    event("e2", "Study group", d0, 780, 840, "never", "allows-parallel-work"),
+    { ...event("e1", "Chemistry lecture", addDays(d0, -14), 540, 630, "weekly", "exclusive"), categoryIds: ["school"] },
+    { ...event("e2", "Study group", d0, 780, 840, "never", "allows-parallel-work"), categoryIds: ["school"], tagIds: ["group-work"] },
     event("e3", "Team standup", addDays(d0, -30), 930, 960, "daily", "exclusive"),
   ];
   const time = (hhmm: string) => { const [h, m] = hhmm.split(":").map(Number); return h * 60 + m; }; // "11:45" -> 705

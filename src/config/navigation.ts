@@ -4,7 +4,7 @@ export interface NavItem { label: string; href: string; built: boolean }
 export const NAV_ITEMS: NavItem[] = [
   { label: "Home", href: "/", built: true },
   { label: "Tasks", href: "/tasks", built: true },
-  { label: "Events", href: "/events", built: false },
+  { label: "Events", href: "/events", built: true },
   { label: "Calendar", href: "/calendar", built: false },
   { label: "Timebox", href: "/timebox", built: true },
   { label: "Layouts", href: "/layouts", built: false },

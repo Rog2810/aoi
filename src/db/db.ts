@@ -1,5 +1,5 @@
 import Dexie, { type Table } from "dexie";
-import type { CompletionRecord, Reminder, Session, Task, TimeboxEntry, Project, MissedSession } from "../domain/types";
+import type { CompletionRecord, Reminder, Session, Task, TimeboxEntry, Project, MissedSession, CalendarEvent } from "../domain/types";
 import type { LayoutConfig } from "../lib/shareCode";
 
 /** Only this file knows about Dexie/IndexedDB. Everything else talks to repositories. */
@@ -12,6 +12,7 @@ export class AoiDb extends Dexie {
   layouts!: Table<{ id: string; config: LayoutConfig }, string>;
   projects!: Table<Project, string>;
   missed!: Table<MissedSession, string>;
+  events!: Table<CalendarEvent, string>;
 
   constructor(name = "aoi") {
     super(name);
@@ -36,6 +37,8 @@ export class AoiDb extends Dexie {
         }),
       );
     this.version(4).stores({ missed: "id, ownerId, date" });
+    // v5: events are saved instead of coming from sample data.
+    this.version(5).stores({ events: "id, date" });
   }
 }
 
@@ -70,6 +73,7 @@ export const createRepositories = (db: AoiDb = new AoiDb()) => ({
   timebox: repo(db.timebox),
   projects: repo(db.projects),
   missed: repo(db.missed),
+  events: repo(db.events),
 });
 
 let shared: ReturnType<typeof createRepositories> | undefined;

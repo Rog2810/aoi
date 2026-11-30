@@ -20,11 +20,11 @@ export interface AppData {
   timebox: Store<TimeboxEntry>;
   reminders: Store<Reminder>;
   missed: Store<MissedSession>;
-  events: CalendarEvent[]; // sample data until the Events page persists them
+  events: Store<CalendarEvent>; // sample data until the Events page persists them
 }
 
 const empty = <T,>(): Store<T> => ({ items: [], status: "loading", save: async () => undefined, remove: async () => undefined });
-const LOADING: AppData = { status: "loading", tasks: empty(), projects: empty(), sessions: empty(), completions: empty(), timebox: empty(), reminders: empty(), missed: empty(), events: [] };
+const LOADING: AppData = { status: "loading", tasks: empty(), projects: empty(), sessions: empty(), completions: empty(), timebox: empty(), reminders: empty(), missed: empty(), events: empty() };
 const Ctx = createContext<AppData | null>(null);
 
 /** Everything a page needs lives here, so pages share one copy and background work (the session timer) cannot go stale. */
@@ -38,9 +38,11 @@ function Loaded({ children }: { children: ReactNode }) {
   const timebox = usePersistentRecords(repos.timebox, () => seed.timebox);
   const reminders = usePersistentRecords(repos.reminders, () => seed.reminders);
   const missed = usePersistentRecords(repos.missed, () => []);
-  const states = [tasks.status, projects.status, sessions.status, completions.status, timebox.status, reminders.status, missed.status];
+  const events = usePersistentRecords(repos.events, () => seed.events);
+
+  const states = [tasks.status, projects.status, sessions.status, completions.status, timebox.status, reminders.status, missed.status, events.status];
   const status: StorageStatus = states.includes("loading") ? "loading" : states.includes("error") ? "error" : "ready";
-  return <Ctx.Provider value={{ status, tasks, projects, sessions, completions, timebox, reminders, missed, events: seed.events }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ status, tasks, projects, sessions, completions, timebox, reminders, missed, events: events }}>{children}</Ctx.Provider>;
 }
 
 /** The database is only touched in the browser, so the first (server-rendered) pass shows the loading state. */

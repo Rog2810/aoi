@@ -68,6 +68,9 @@ export interface CalendarEvent extends Versioned {
   endMinute: number;
   recurrence: "never" | "daily" | "weekly" | "monthly"; // richer rules ("every Monday 8:30") can extend this later
   overlapPolicy: "exclusive" | "allows-parallel-work"; // always chosen by the user, never inferred
+  description?: string;
+  categoryIds: string[]; // up to 2, enforced by validation
+  tagIds: string[]; // up to 3, enforced by validation
 }
 
 /** Repeats forever and has no deadline; completing it resets "days since" instead of removing it. */

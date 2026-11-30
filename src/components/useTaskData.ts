@@ -72,7 +72,7 @@ export function useTaskData() {
     sessions: s.items,
     completions: c.items,
     timebox: tb.items,
-    events: app.events,
+    events: app.events.items,
     setStatus,
     addTask,
     addProject,
