@@ -16,6 +16,16 @@ export const EXTEND_MINUTES = 15;
 /** `entry` is missing when a session was pulled in with "Next session of this task" and is not on today's timebox. */
 export interface TimerItem { entry?: TimeboxEntry; session: Session; owner: { id: string; title: string } }
 
+/** A finish or skip waiting for the person to confirm the hours. */
+export interface SignOff {
+  kind: "finish" | "next" | "split";
+  session: Session;
+  title: string;
+  number: number;
+  timerMinutes: number; // what the timer recorded when the clock stopped
+  nextId?: string; // for "next": the session to start after this one
+}
+
 export interface SessionTimer {
   current?: TimerItem;
   next?: TimerItem;
@@ -40,6 +50,9 @@ export interface SessionTimer {
   today: string;
   released: Released; // sessions released at the end of their day since Aoi opened
   dismissReleased: () => void;
+  signOff: SignOff | null;
+  confirmSignOff: (minutes: number) => void;
+  cancelSignOff: () => void;
 }
 
 const Ctx = createContext<SessionTimer | null>(null);
@@ -48,6 +61,7 @@ export function useSessionTimer(): SessionTimer {
   if (!value) throw new Error("useSessionTimer must be used inside SessionTimerProvider");
   return value;
 }
+
 
 /**
  * The session timer lives above every page, so it keeps running while you are on Tasks or Timebox and is exactly as
@@ -62,6 +76,7 @@ export function SessionTimerProvider({ children }: { children: ReactNode }) {
   const [elapsed, setElapsed] = useState(0); // seconds already worked in the current session
   const [runningSince, setRunningSince] = useState<number | null>(null);
   const [, setTick] = useState(0);
+  const [signOff, setSignOff] = useState<SignOff | null>(null);
   const savedMin = useRef(0); // whole minutes already saved for the current session
 
   const sessions = app.sessions.items;
@@ -131,10 +146,10 @@ export function SessionTimerProvider({ children }: { children: ReactNode }) {
     const at = new Date().toISOString();
     void app.sessions.save({ ...s, completedMinutes, status, lastActiveAt: at, updatedAt: at, revision: s.revision + 1 });
   };
-  const complete = (s: Session, minutes: number) => {
+  const complete = (s: Session, minutes: number, timerMinutes?: number) => {
     const at = new Date();
     void app.sessions.save({ ...s, completedMinutes: minutes, status: "completed", lastActiveAt: undefined, updatedAt: at.toISOString(), revision: s.revision + 1 });
-    void app.completions.save(sessionCompletion(s.id, minutes, at)); // real time worked, for reports
+    void app.completions.save(sessionCompletion(s.id, minutes, at, timerMinutes)); // the signed-off time, for reports
   };
   /** "Keep working": the session gets longer and so does the task's estimate, because sessions add up to the task's time. */
   const extend = (s: Session, worked: number, extra: number) => {
@@ -200,23 +215,13 @@ export function SessionTimerProvider({ children }: { children: ReactNode }) {
     };
   }, [flag]);
 
-  const finish = () => {
-    if (!current) return;
-    // TODO(feedback): completion sound effect / animation goes here (for example a soft chime and a pulse on the ring).
-    // Check the reduced-motion preference and a future "sound effects" setting before playing or animating anything.
-    complete(current.session, workedNow);
-    setRunningSince(null);
-  };
+
   const keepWorking = () => {
     if (!current) return;
     extend(current.session, Math.floor(live / 60), EXTEND_MINUTES);
     setRunningSince(Date.now());
   };
-  const goNextOfTask = () => {
-    if (!sameTaskNext) return;
-    finish();
-    setPinnedId(sameTaskNext.id);
-  };
+
   const toggle = () => {
     if (!current) return;
     const s = current.session;
@@ -230,13 +235,27 @@ export function SessionTimerProvider({ children }: { children: ReactNode }) {
       saveProgress(s, Math.min(s.plannedMinutes, Math.floor(live / 60)), "in-progress"); // a pause is a break: still the same session
     }
   };
+  /** Stops the clock where it is (like a pause), then asks the person to sign off on the hours before anything is saved as done. */
+  const askSignOff = (kind: SignOff["kind"], nextId?: string) => {
+    if (!current) return;
+    if (running) {
+      setElapsed(live);
+      setRunningSince(null);
+      saveProgress(current.session, Math.min(current.session.plannedMinutes, Math.floor(live / 60)), "in-progress");
+    }
+    setSignOff({ kind, session: current.session, title: current.owner.title, number: num(current.session), timerMinutes: workedNow, nextId });
+  };
+  const finish = () => askSignOff("finish");
+  const goNextOfTask = () => {
+    if (sameTaskNext) askSignOff("next", sameTaskNext.id);
+  };
   const skipSession = () => {
     if (!current) return;
-    setRunningSince(null);
     if (workedNow > 0) {
-      split(current.session, Math.min(current.session.plannedMinutes, workedNow)); // worked on, so the worked part is its own session
+      askSignOff("split"); // worked on: confirm the time, then the worked part becomes its own session
       return;
     }
+    setRunningSince(null);
     if (current.session.status === "in-progress") {
       // Started but nothing worked: put it back where it was, so it does not look started after a reload.
       const placed = entries.some((e) => e.sourceType === "session" && e.sourceId === current.session.id);
@@ -246,11 +265,27 @@ export function SessionTimerProvider({ children }: { children: ReactNode }) {
     if (current.session.id === pinnedSession?.id) setPinnedId(null);
     else setSkipped((ids) => [...ids.filter((id) => id !== current.session.id), current.session.id]);
   };
+  const confirmSignOff = (minutes: number) => {
+    const so = signOff;
+    if (!so) return;
+    setSignOff(null);
+    const latest = sessions.find((x) => x.id === so.session.id);
+    if (!latest || latest.status === "completed") return; // already ended automatically while the dialog was open
+    if (so.kind === "split") {
+      split(latest, minutes, so.timerMinutes);
+      return;
+    }
+    // TODO(feedback): completion sound effect / animation goes here (for example a soft chime and a pulse on the ring).
+    // Check the reduced-motion preference and a future "sound effects" setting before playing or animating anything.
+    complete(latest, minutes, so.timerMinutes);
+    if (so.kind === "next" && so.nextId) setPinnedId(so.nextId);
+  };
+  const cancelSignOff = () => setSignOff(null); // the session stays paused; Resume continues it
 
   const value: SessionTimer = {
     current, next, queueLength: queue.length, scheduledToday: scheduledToday.length, sameTaskNext, numbers, num,
     running, due, paused, idle, live, total, frac, workedNow, toggle, finish, keepWorking, goNextOfTask, skipSession,
-    today, released, dismissReleased,
+    today, released, dismissReleased, signOff, confirmSignOff, cancelSignOff,
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

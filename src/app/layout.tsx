@@ -4,6 +4,7 @@ import { AppDataProvider } from "@/components/AppDataProvider";
 import PwaRegister from "@/components/PwaRegister";
 import SessionBar from "@/components/SessionBar";
 import { SessionTimerProvider } from "@/components/SessionTimerProvider";
+import SignOffDialog from "@/components/SignOffDialog";
 import { APP_NAME } from "@/config/app";
 import "./globals.css";
 
@@ -18,6 +19,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <SessionTimerProvider>
             <SessionBar />
             {children}
+            <SignOffDialog />
           </SessionTimerProvider>
         </AppDataProvider>
         <PwaRegister />

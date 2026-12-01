@@ -19,14 +19,14 @@ export function useSessionLifecycle(app: AppData) {
   const [released, setReleased] = useState<Released>({ tasks: 0, projects: 0 });
 
   const split = useCallback(
-    (s: Session, worked: number) => {
+    (s: Session, worked: number, timerMinutes?: number) => {
       if (busy.current.has(s.id)) return;
       busy.current.add(s.id);
       setTimeout(() => busy.current.delete(s.id), 5000);
       const at = new Date();
       const { done, leftover } = splitSession(s, worked, S.items, at);
       void S.save(done);
-      void C.save(sessionCompletion(s.id, done.completedMinutes, at));
+      void C.save(sessionCompletion(s.id, done.completedMinutes, at, timerMinutes));
       if (leftover) void S.save(leftover);
     },
     [S.items, S.save, C.save],

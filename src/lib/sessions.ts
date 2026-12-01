@@ -49,13 +49,14 @@ export function idleMinutes(s: Session, at: Date): number | null {
   return (at.getTime() - Date.parse(s.lastActiveAt ?? s.updatedAt)) / 60_000;
 }
 
-export const sessionCompletion = (sessionId: string, minutes: number, at: Date): CompletionRecord => ({
+export const sessionCompletion = (sessionId: string, minutes: number, at: Date, timerMinutes?: number): CompletionRecord => ({
   id: crypto.randomUUID(),
   sourceId: sessionId,
   sourceType: "session",
   completedAt: at.toISOString(),
   localDate: toDateKey(at),
   minutesSpent: minutes,
+  timerMinutes: timerMinutes !== undefined && timerMinutes !== minutes ? timerMinutes : undefined,
   retroactive: false,
   createdAt: at.toISOString(),
 });

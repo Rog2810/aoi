@@ -46,6 +46,7 @@ export interface CompletionRecord {
   notes?: string;
   retroactive: boolean;
   createdAt: string;
+  timerMinutes?: number; // the timer's own measurement, kept only when the person signed off on a different value
 }
 
 /** Minutes from midnight (9:05 AM = 545) so five-minute snapping is integer math. */
