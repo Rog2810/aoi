@@ -1,0 +1,68 @@
+import { TABLES, type Changeset, type TableName, type Tables } from "./changeset";
+import { DEFAULT_DAY_END_MINUTE } from "./day";
+import type { CalendarEvent, MissedSession, Project, QueueState, Reminder, Session, Settings, Slot, Task, Timer } from "./model";
+
+/** All of the user's data at one moment. Commands read it; the screen is drawn from it. */
+export interface Snapshot {
+  tasks: Task[];
+  sessions: Session[];
+  slots: Slot[];
+  events: CalendarEvent[];
+  projects: Project[];
+  reminders: Reminder[];
+  missed: MissedSession[];
+  timer: Timer;
+  queue: QueueState;
+  settings: Settings;
+}
+
+export const DEFAULT_SETTINGS: Settings = { id: "settings", dayEndMinute: DEFAULT_DAY_END_MINUTE, weekStart: 1, theme: "system", sound: false };
+export const DEFAULT_TIMER: Timer = { id: "timer", sessionId: null, runningSince: null, bankedSeconds: 0, lastActiveAt: null };
+export const DEFAULT_QUEUE: QueueState = { id: "queue", day: null, skipped: [], pinnedId: null };
+
+export type Records = { [K in TableName]: Tables[K][] };
+
+/** Builds a snapshot from table contents. Missing one-of-a-kind records get their defaults. */
+export function fromRecords(r: Records): Snapshot {
+  const meta = (id: string) => r.meta.find((m) => m.id === id);
+  return {
+    tasks: r.tasks,
+    sessions: r.sessions,
+    slots: r.slots,
+    events: r.events,
+    projects: r.projects,
+    reminders: r.reminders,
+    missed: r.missed,
+    timer: { ...DEFAULT_TIMER, ...(meta("timer") as Timer | undefined) },
+    queue: { ...DEFAULT_QUEUE, ...(meta("queue") as QueueState | undefined) },
+    settings: { ...DEFAULT_SETTINGS, ...(meta("settings") as Settings | undefined) },
+  };
+}
+
+export function toRecords(s: Snapshot): Records {
+  return {
+    tasks: s.tasks,
+    sessions: s.sessions,
+    slots: s.slots,
+    events: s.events,
+    projects: s.projects,
+    reminders: s.reminders,
+    missed: s.missed,
+    meta: [s.timer, s.queue, s.settings],
+  };
+}
+
+export const emptySnapshot = (): Snapshot => fromRecords({ tasks: [], sessions: [], slots: [], events: [], projects: [], reminders: [], missed: [], meta: [] });
+
+/** The snapshot after a changeset, computed in memory (deletes first, then saves, like the database). */
+export function applyToSnapshot(s: Snapshot, c: Changeset): Snapshot {
+  const r = toRecords(s) as Record<TableName, { id: string }[]>;
+  const out = {} as Record<TableName, { id: string }[]>;
+  for (const table of TABLES) {
+    const gone = new Set(c.del[table] ?? []);
+    const byId = new Map(r[table].filter((x) => !gone.has(x.id)).map((x) => [x.id, x]));
+    for (const rec of (c.put[table] ?? []) as { id: string }[]) byId.set(rec.id, rec);
+    out[table] = [...byId.values()];
+  }
+  return fromRecords(out as Records);
+}

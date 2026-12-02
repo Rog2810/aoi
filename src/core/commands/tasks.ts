@@ -1,0 +1,118 @@
+import { ChangeBuilder } from "../changeset";
+import { done, fail, stamp, todayOf, touch, type Command } from "../command";
+import { nextSeq, sessionsOf } from "../derive";
+import type { DateKey, ID, Session, Task } from "../model";
+import type { Snapshot } from "../snapshot";
+
+/** Limits live here, not in the database, so they can change later. */
+export const LIMITS = { categories: 2, tags: 3, estimateMinutes: 100 * 60, sessionMinutes: 24 * 60 } as const;
+
+export interface TaskInput {
+  title: string;
+  dueDate: DateKey;
+  dueTime?: string;
+  estimateMinutes: number;
+  preferredSessionMinutes?: number;
+  categoryIds: string[];
+  tagIds: string[];
+  parentId?: ID;
+  projectId?: ID;
+  notes?: string;
+}
+
+const isWhole = (n: number, min: number, max: number) => Number.isInteger(n) && n >= min && n <= max;
+
+/** Field name -> message. An empty object means the input is valid. */
+export function validateTask(i: TaskInput, snap: Snapshot): Record<string, string> {
+  const e: Record<string, string> = {};
+  if (!i.title.trim()) e.title = "Enter a title.";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(i.dueDate)) e.dueDate = "Choose a due date.";
+  if (i.dueTime !== undefined && i.dueTime !== "" && !/^([01]\d|2[0-3]):[0-5]\d$/.test(i.dueTime)) e.dueTime = "Choose a time, or leave it empty.";
+  if (!isWhole(i.estimateMinutes, 1, LIMITS.estimateMinutes)) e.estimateMinutes = "Enter whole minutes, 1 or more.";
+  if (i.preferredSessionMinutes !== undefined && !isWhole(i.preferredSessionMinutes, 1, LIMITS.sessionMinutes)) e.preferredSessionMinutes = "Enter whole minutes, 1 or more, or leave it empty.";
+  if (i.categoryIds.length > LIMITS.categories) e.categoryIds = `Choose at most ${LIMITS.categories} categories.`;
+  if (i.tagIds.length > LIMITS.tags) e.tagIds = `Choose at most ${LIMITS.tags} tags.`;
+  if (i.parentId) {
+    const parent = snap.tasks.find((t) => t.id === i.parentId);
+    if (!parent || parent.closed) e.parentId = "That parent task is no longer open.";
+    else if (parent.parentId) e.parentId = "A subtask can't have its own subtasks.";
+  }
+  if (i.projectId && !snap.projects.some((p) => p.id === i.projectId && p.status !== "archived")) e.projectId = "That project is no longer available.";
+  return e;
+}
+
+/** An estimate cut into session lengths: 180 min at 45 => 45, 45, 45, 45. The last one takes any remainder. */
+export function splitEstimate(estimate: number, preferred?: number): number[] {
+  const size = preferred && preferred > 0 ? Math.min(preferred, estimate) : estimate;
+  const count = Math.ceil(estimate / size);
+  return Array.from({ length: count }, (_, i) => (i === count - 1 ? estimate - size * i : size));
+}
+
+/** Creates a task and its waiting sessions. Scheduling them is a separate step. */
+export const createTask: Command<TaskInput> = (ctx, i) => {
+  const fields = validateTask(i, ctx.snap);
+  if (Object.keys(fields).length) return fail("Check the highlighted fields.", fields);
+  const b = new ChangeBuilder();
+  const task: Task = {
+    id: ctx.newId(),
+    ...stamp(ctx),
+    title: i.title.trim(),
+    notes: i.notes?.trim() || undefined,
+    dueDate: i.dueDate,
+    dueTime: i.dueTime || undefined,
+    preferredSessionMinutes: i.preferredSessionMinutes,
+    categoryIds: i.categoryIds,
+    tagIds: i.tagIds,
+    parentId: i.parentId || undefined,
+    projectId: i.projectId || undefined,
+  };
+  b.put("tasks", task);
+  splitEstimate(i.estimateMinutes, i.preferredSessionMinutes).forEach((minutes, n) =>
+    b.put("sessions", { id: ctx.newId(), ...stamp(ctx), ownerType: "task", ownerId: task.id, seq: n + 1, plannedMinutes: minutes, workedMinutes: 0 }),
+  );
+  return done(b);
+};
+
+/** Adds one more waiting session to an open task. The task's estimate grows with it (estimates are sums). */
+export const addTaskSession: Command<{ taskId: ID; minutes: number }> = (ctx, { taskId, minutes }) => {
+  const task = ctx.snap.tasks.find((t) => t.id === taskId);
+  if (!task || task.closed) return fail("That task is no longer open.");
+  if (!isWhole(minutes, 1, LIMITS.sessionMinutes)) return fail("Enter whole minutes from 1 to 1440.", { minutes: "Enter whole minutes from 1 to 1440." });
+  const session: Session = { id: ctx.newId(), ...stamp(ctx), ownerType: "task", ownerId: taskId, seq: nextSeq(taskId, ctx.snap.sessions), plannedMinutes: minutes, workedMinutes: 0 };
+  return done(new ChangeBuilder().put("sessions", session));
+};
+
+/**
+ * Completes a task. Its open sessions are closed with it: sessions never worked on are dropped (they vanish from
+ * plans and totals), partly worked ones keep their real minutes. Their timebox slots are freed, and if the timer
+ * was on one of them it is cleared. Reopening the task (below) brings those sessions back.
+ */
+export const completeTask: Command<{ taskId: ID }> = (ctx, { taskId }) => {
+  const task = ctx.snap.tasks.find((t) => t.id === taskId);
+  if (!task) return fail("That task no longer exists.");
+  if (task.closed) return fail("That task is already closed.");
+  const at = ctx.now.toISOString();
+  const day = todayOf(ctx);
+  const b = new ChangeBuilder().put("tasks", { ...touch(task, ctx), closed: { at, day, kind: "completed" } });
+  const open = sessionsOf(taskId, ctx.snap.sessions).filter((s) => !s.closed);
+  const openIds = new Set(open.map((s) => s.id));
+  for (const s of open) b.put("sessions", { ...touch(s, ctx), closed: { at, day, minutes: s.workedMinutes, by: "task" } });
+  for (const slot of ctx.snap.slots) if (openIds.has(slot.sessionId)) b.del("slots", slot.id);
+  if (ctx.snap.timer.sessionId && openIds.has(ctx.snap.timer.sessionId)) b.put("meta", { id: "timer", sessionId: null, runningSince: null, bankedSeconds: 0, lastActiveAt: null });
+  return done(b);
+};
+
+/**
+ * Undo for completing (or cancelling) a task. Sessions closed together with it are reopened as they were,
+ * minus their freed slots: they come back as waiting, or started if they had worked time.
+ */
+export const reopenTask: Command<{ taskId: ID }> = (ctx, { taskId }) => {
+  const task = ctx.snap.tasks.find((t) => t.id === taskId);
+  if (!task) return fail("That task no longer exists.");
+  if (!task.closed) return fail("That task is already open.");
+  const b = new ChangeBuilder().put("tasks", { ...touch(task, ctx), closed: undefined });
+  for (const s of sessionsOf(taskId, ctx.snap.sessions)) {
+    if (s.closed?.by === "task" && s.closed.at === task.closed.at) b.put("sessions", { ...touch(s, ctx), closed: undefined });
+  }
+  return done(b);
+};

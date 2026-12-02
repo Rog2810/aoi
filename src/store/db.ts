@@ -1,0 +1,70 @@
+import Dexie, { type Table } from "dexie";
+import { TABLES, type Changeset, type TableName, type Tables } from "../core/changeset";
+import type { Command, Result } from "../core/command";
+import { fromRecords, type Records, type Snapshot } from "../core/snapshot";
+
+/**
+ * The only file that knows about IndexedDB. A fresh database ("aoi2"), separate from the prototype's "aoi".
+ * Never edit a published version: add a new `this.version(n)` that lists only what changed.
+ */
+export class AoiStore extends Dexie {
+  tasks!: Table<Tables["tasks"], string>;
+  sessions!: Table<Tables["sessions"], string>;
+  slots!: Table<Tables["slots"], string>;
+  events!: Table<Tables["events"], string>;
+  projects!: Table<Tables["projects"], string>;
+  reminders!: Table<Tables["reminders"], string>;
+  missed!: Table<Tables["missed"], string>;
+  meta!: Table<Tables["meta"], string>;
+
+  constructor(name = "aoi2") {
+    super(name);
+    this.version(1).stores({
+      tasks: "id, parentId, projectId",
+      sessions: "id, ownerId",
+      slots: "id, &sessionId, date", // & = unique: a session can have only one slot
+      events: "id, date",
+      projects: "id",
+      reminders: "id",
+      missed: "id, date",
+      meta: "id",
+    });
+  }
+}
+
+const tablesOf = (db: AoiStore) => TABLES.map((t) => db.table(t));
+
+/** Reads everything. Fine at personal scale (thousands of records); revisit if that ever changes. */
+export async function readSnapshot(db: AoiStore): Promise<Snapshot> {
+  const lists = await Promise.all(TABLES.map((t) => db.table(t).toArray()));
+  return fromRecords(Object.fromEntries(TABLES.map((t, i) => [t, lists[i]])) as Records);
+}
+
+/** Writes a changeset: deletes first, then saves. Call inside a transaction (run does). */
+export async function applyChanges(db: AoiStore, c: Changeset): Promise<void> {
+  for (const t of TABLES) {
+    const ids = c.del[t];
+    if (ids?.length) await db.table(t).bulkDelete(ids);
+  }
+  for (const t of TABLES) {
+    const records = c.put[t as TableName];
+    if (records?.length) await db.table(t).bulkPut(records);
+  }
+}
+
+/**
+ * Runs a command in ONE read-write transaction: read the current data, work out the changes, save them.
+ * If anything throws (for example a second slot for the same session), nothing is saved at all.
+ */
+export function run<A>(db: AoiStore, command: Command<A>, args: A, now: Date = new Date()): Promise<Result> {
+  return db.transaction("rw", tablesOf(db), async () => {
+    const snap = await readSnapshot(db);
+    const result = command({ snap, now, newId: () => crypto.randomUUID() }, args);
+    if (result.ok) await applyChanges(db, result.changes);
+    return result;
+  });
+}
+
+let shared: AoiStore | undefined;
+/** One connection per browser tab. Browser only: call after the page has mounted. */
+export const getStore = (): AoiStore => (shared ??= new AoiStore());

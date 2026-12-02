@@ -1,0 +1,94 @@
+import { addDays } from "../../lib/dates";
+import { ChangeBuilder, TABLES } from "../changeset";
+import { done, fail, todayOf, type Command } from "../command";
+import type { CalendarEvent, DateKey, Session, Task } from "../model";
+import { toRecords } from "../snapshot";
+
+/** True when there is nothing of the user's own yet (settings don't count). */
+export const isEmptyData = (s: { tasks: unknown[]; sessions: unknown[]; events: unknown[]; projects: unknown[]; reminders: unknown[] }) =>
+  !s.tasks.length && !s.sessions.length && !s.events.length && !s.projects.length && !s.reminders.length;
+
+/** Deletes every record except settings. The timer and today's queue go back to empty. */
+export const clearAllData: Command<void> = (ctx) => {
+  const b = new ChangeBuilder();
+  const records = toRecords(ctx.snap);
+  for (const table of TABLES) {
+    for (const r of records[table] as { id: string }[]) if (!(table === "meta" && r.id === "settings")) b.del(table, r.id);
+  }
+  return done(b);
+};
+
+/**
+ * Sample data for trying Aoi out, only into an empty Aoi. Every date is an offset from today, so it never goes
+ * stale. Ids start with "demo-". No personal information.
+ */
+export const loadDemoData: Command<void> = (ctx) => {
+  if (!isEmptyData(ctx.snap)) return fail("Demo data can only be loaded into an empty Aoi. Clear your data first.");
+  const d0 = todayOf(ctx);
+  const b = new ChangeBuilder();
+  /** A local time on a day `offset` days from today, as an ISO string. */
+  const at = (offset: number, hhmm = "12:00") => {
+    const [y, m, d] = addDays(d0, offset).split("-").map(Number);
+    const [h, min] = hhmm.split(":").map(Number);
+    return new Date(y, m - 1, d, h, min).toISOString();
+  };
+  const base = (createdOffset = 0) => ({ createdAt: at(createdOffset), updatedAt: at(0), rev: 1 });
+  const time = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3));
+
+  const task = (id: string, title: string, due: number, created: number, extra: Partial<Task> = {}) =>
+    b.put("tasks", { id: `demo-${id}`, ...base(created), title, dueDate: addDays(d0, due), categoryIds: [], tagIds: [], ...extra });
+  const session = (owner: string, seq: number, minutes: number, extra: Partial<Session> = {}) => {
+    const id = `demo-${owner}-s${seq}`;
+    b.put("sessions", { id, ...base(), ownerType: "task", ownerId: `demo-${owner}`, seq, plannedMinutes: minutes, workedMinutes: 0, ...extra });
+    return id;
+  };
+  const slot = (sessionId: string, day: DateKey, start: string, end: string) =>
+    b.put("slots", { id: `${sessionId}-slot`, ...base(), sessionId, date: day, startMinute: time(start), endMinute: time(end) });
+
+  task("t1", "Chemistry lab report", 9, -6, { preferredSessionMinutes: 45, categoryIds: ["school"], tagIds: ["assignment", "high-focus"], notes: "Titration lab write-up: methods, results and discussion." });
+  session("t1", 1, 45, { workedMinutes: 47, closed: { at: at(-1, "09:52"), day: addDays(d0, -1), minutes: 47, timerMinutes: 45, by: "user" } });
+  slot(session("t1", 2, 45, { workedMinutes: 20 }), d0, "11:00", "11:45");
+  slot(session("t1", 3, 45), d0, "17:00", "17:45");
+  slot(session("t1", 4, 45), addDays(d0, 1), "11:00", "11:45");
+
+  task("t2", "Draft methods section", 5, -2, { parentId: "demo-t1", categoryIds: ["school"], tagIds: ["assignment"] });
+  session("t2", 1, 30);
+  session("t2", 2, 30);
+
+  task("t3", "Reply to advisor email", 0, -1, { categoryIds: ["work"], tagIds: ["email"] });
+  session("t3", 1, 15);
+
+  task("t4", "Read chapter 6", -3, -8, { preferredSessionMinutes: 30, categoryIds: ["school"], tagIds: ["reading"] });
+  [1, 2, 3].forEach((n) => session("t4", n, 30));
+
+  task("t5", "Final project outline", 21, -4, { preferredSessionMinutes: 60, categoryIds: ["school"], tagIds: ["assignment"] });
+  session("t5", 1, 60);
+  session("t5", 2, 60);
+
+  task("t6", "Book dentist appointment", 6, -3, { categoryIds: ["personal"] });
+  slot(session("t6", 1, 20), d0, "19:00", "19:20");
+
+  task("t7", "Renew library books", 2, -5, { categoryIds: ["personal"] });
+  session("t7", 1, 10);
+
+  b.put("projects", { id: "demo-p1", ...base(-10), title: "Aoi app", categoryIds: ["personal"], tagIds: [], status: "active", weeklyTargetMinutes: 240 });
+  task("t8", "Build the session board", 4, -1, { projectId: "demo-p1", categoryIds: ["personal"] });
+  session("t8", 1, 60);
+  session("t8", 2, 60);
+  const projectSession = "demo-p1-s1";
+  b.put("sessions", { id: projectSession, ...base(), ownerType: "project", ownerId: "demo-p1", seq: 1, plannedMinutes: 60, workedMinutes: 0 });
+  slot(projectSession, addDays(d0, 1), "14:00", "15:00");
+
+  const event = (id: string, title: string, first: number, start: string, end: string, recurrence: CalendarEvent["recurrence"], overlapPolicy: CalendarEvent["overlapPolicy"], extra: Partial<CalendarEvent> = {}) =>
+    b.put("events", { id: `demo-${id}`, ...base(first), title, date: addDays(d0, first), startMinute: time(start), endMinute: time(end), recurrence, overlapPolicy, categoryIds: [], tagIds: [], ...extra });
+  event("e1", "Chemistry lecture", -14, "09:00", "10:30", "weekly", "exclusive", { categoryIds: ["school"] });
+  event("e2", "Study group", 0, "13:00", "14:00", "never", "allows-parallel-work", { categoryIds: ["school"], tagIds: ["group-work"] });
+  event("e3", "Team standup", -30, "15:30", "16:00", "daily", "exclusive");
+
+  const reminder = (id: string, title: string, daysAgo: number) => b.put("reminders", { id: `demo-${id}`, ...base(-30), title, lastDoneDay: addDays(d0, -daysAgo) });
+  reminder("r1", "Laundry", 6);
+  reminder("r2", "General cleaning", 12);
+  reminder("r3", "Call family", 3);
+
+  return done(b);
+};

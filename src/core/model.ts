@@ -1,0 +1,142 @@
+/**
+ * What Aoi stores. Only facts are stored: "this session has a slot", "this task was completed on this day".
+ * Everything that can be worked out from facts (a task being in progress, a session being scheduled or missed,
+ * a task's total estimate, display numbers) is calculated in derive.ts and never saved.
+ */
+export type ID = string;
+/** A calendar date, "YYYY-MM-DD". Which date counts as "today" is decided in day.ts. */
+export type DateKey = string;
+/** A moment in time, as an ISO string. */
+export type Iso = string;
+
+/** Fields every stored record has. `rev` goes up by one on every edit, ready for sync later. */
+export interface Base {
+  id: ID;
+  createdAt: Iso;
+  updatedAt: Iso;
+  rev: number;
+}
+
+/** When something was closed, and which of the user's days that was. */
+export interface Closed {
+  at: Iso;
+  day: DateKey;
+}
+
+export interface Task extends Base {
+  title: string;
+  notes?: string;
+  dueDate: DateKey;
+  dueTime?: string; // "HH:mm"
+  preferredSessionMinutes?: number;
+  categoryIds: string[];
+  tagIds: string[];
+  parentId?: ID; // a subtask is a full task linked to its parent
+  projectId?: ID;
+  /** Set when the user completes or cancels the task. Open tasks have no `closed`. */
+  closed?: Closed & { kind: "completed" | "cancelled" };
+}
+
+export type OwnerType = "task" | "project";
+
+/**
+ * One block of work on a task or project. A task's sessions add up to its estimate.
+ * `workedMinutes` is progress saved by the timer while the session is open.
+ */
+export interface Session extends Base {
+  ownerType: OwnerType;
+  ownerId: ID;
+  /** Creation order within its owner. Display numbers are worked out separately (derive.ts). */
+  seq: number;
+  plannedMinutes: number;
+  workedMinutes: number;
+  /**
+   * Set when the session is finished. `minutes` is the signed-off time used for reports; `timerMinutes` is kept
+   * only when the timer measured something different. `by` says who closed it:
+   * user = finished in the timer, task = closed because its task was completed, idle = paused too long.
+   */
+  closed?: Closed & { minutes: number; timerMinutes?: number; by: "user" | "task" | "idle" };
+}
+
+/** A session placed on the timebox. The database allows at most one slot per session. */
+export interface Slot extends Base {
+  sessionId: ID;
+  date: DateKey;
+  startMinute: number; // minutes from midnight, 9:05 AM = 545
+  endMinute: number;
+}
+
+export type Recurrence = "never" | "daily" | "weekly" | "monthly";
+
+export interface CalendarEvent extends Base {
+  title: string;
+  notes?: string;
+  date: DateKey; // first occurrence
+  startMinute: number;
+  endMinute: number;
+  recurrence: Recurrence;
+  /** Always chosen by the user. Exclusive events block sessions; the other kind allows parallel work. */
+  overlapPolicy: "exclusive" | "allows-parallel-work";
+  categoryIds: string[];
+  tagIds: string[];
+}
+
+/** A container with no due date. Its sessions exist only while scheduled. */
+export interface Project extends Base {
+  title: string;
+  notes?: string;
+  categoryIds: string[];
+  tagIds: string[];
+  status: "active" | "paused" | "archived";
+  weeklyTargetMinutes?: number;
+}
+
+/** Repeats forever with no deadline. Marking it done resets "days since". */
+export interface Reminder extends Base {
+  title: string;
+  lastDoneDay: DateKey;
+}
+
+/** A scheduled session that was never started before its day ended. Kept for reports; it is not a completion. */
+export interface MissedSession extends Base {
+  sessionId: ID;
+  ownerType: OwnerType;
+  ownerId: ID;
+  date: DateKey;
+  startMinute: number;
+  endMinute: number;
+  plannedMinutes: number;
+}
+
+/**
+ * The session timer, saved so it survives a reload and every open tab sees the same clock.
+ * Running: `runningSince` is set. Paused: it is null and `bankedSeconds` holds the time so far.
+ */
+export interface Timer {
+  id: "timer";
+  sessionId: ID | null;
+  runningSince: Iso | null;
+  bankedSeconds: number;
+  /** Last start, pause or progress save. A session left paused too long is ended from this. */
+  lastActiveAt: Iso | null;
+}
+
+/** Today's queue choices: sessions sent to the back, and one pinned to the front. Reset each day. */
+export interface QueueState {
+  id: "queue";
+  day: DateKey | null;
+  skipped: ID[];
+  pinnedId: ID | null;
+}
+
+export interface Settings {
+  id: "settings";
+  /** Minutes after midnight when the user's day ends. 240 = 4:00 AM, so 1 AM still counts as the day before. */
+  dayEndMinute: number;
+  weekStart: 0 | 1; // 0 = Sunday, 1 = Monday
+  theme: "system" | "light" | "dark";
+  sound: boolean;
+}
+
+/** One-of-a-kind records, kept together in the `meta` table. */
+export type Meta = Timer | QueueState | Settings;

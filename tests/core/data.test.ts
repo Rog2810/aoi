@@ -1,0 +1,35 @@
+import { describe, expect, it } from "vitest";
+import { clearAllData, loadDemoData } from "../../src/core/commands/data";
+import { updateSettings } from "../../src/core/commands/settings";
+import { emptySnapshot } from "../../src/core/snapshot";
+import { at, err, ok } from "./helpers";
+
+describe("demo data", () => {
+  it("loads into an empty Aoi, dated from today", () => {
+    const s = ok(emptySnapshot(), loadDemoData, undefined, at("10:00"));
+    expect(s.tasks.length).toBeGreaterThan(5);
+    expect(s.tasks.find((t) => t.id === "demo-t3")?.dueDate).toBe("2026-12-01");
+    // every slot points at a real session, at most one slot each
+    const ids = new Set(s.sessions.map((x) => x.id));
+    expect(s.slots.every((x) => ids.has(x.sessionId))).toBe(true);
+    expect(new Set(s.slots.map((x) => x.sessionId)).size).toBe(s.slots.length);
+  });
+  it("refuses to mix with existing data", () => {
+    const s = ok(emptySnapshot(), loadDemoData, undefined);
+    expect(err(s, loadDemoData, undefined).error).toMatch(/empty/);
+  });
+  it("clearing removes everything but keeps settings", () => {
+    let s = ok(emptySnapshot(), updateSettings, { weekStart: 0 });
+    s = ok(s, loadDemoData, undefined);
+    s = ok(s, clearAllData, undefined);
+    expect(s.tasks.length + s.sessions.length + s.slots.length + s.events.length + s.reminders.length).toBe(0);
+    expect(s.settings.weekStart).toBe(0);
+  });
+});
+
+describe("settings", () => {
+  it("only accepts a day end between midnight and noon", () => {
+    expect(err(emptySnapshot(), updateSettings, { dayEndMinute: 13 * 60 }).fields?.dayEndMinute).toBeDefined();
+    expect(ok(emptySnapshot(), updateSettings, { dayEndMinute: 0 }).settings.dayEndMinute).toBe(0);
+  });
+});
