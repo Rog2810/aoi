@@ -72,6 +72,8 @@ export interface Session extends Base {
   /** Creation order within its owner. Display numbers are worked out separately (derive.ts). */
   seq: number;
   plannedMinutes: number;
+  /** The length it was created with. Resizing on the timebox changes plannedMinutes; unscheduling puts this back. */
+  defaultMinutes?: number;
   workedMinutes: number;
   /**
    * Set when the session is finished. `minutes` is the signed-off time used for reports; `timerMinutes` is kept
@@ -81,11 +83,16 @@ export interface Session extends Base {
   closed?: Closed & { minutes: number; timerMinutes?: number; by: "user" | "task" | "idle" };
 }
 
-/** A session placed on the timebox. The database allows at most one slot per session. */
+/**
+ * A session placed on the timebox. The database allows at most one slot per session.
+ * `date` is the user's day (see day.ts), and minutes count from midnight at the start of that date. A day runs
+ * from its day-end time to the same time the next morning, so with a 4:00 AM day end the minutes go from 240 to
+ * 1680: 1500 is 1:00 AM on the next calendar date, still part of this day. That is how sessions run past midnight.
+ */
 export interface Slot extends Base {
   sessionId: ID;
   date: DateKey;
-  startMinute: number; // minutes from midnight, 9:05 AM = 545
+  startMinute: number; // 9:05 AM = 545; 1:00 AM after midnight = 1500
   endMinute: number;
 }
 

@@ -72,7 +72,7 @@ export const createTask: Command<TaskInput> = (ctx, i) => {
   };
   b.put("tasks", task);
   splitEstimate(i.estimateMinutes, i.preferredSessionMinutes).forEach((minutes, n) =>
-    b.put("sessions", { id: ctx.newId(), ...stamp(ctx), ownerType: "task", ownerId: task.id, seq: n + 1, plannedMinutes: minutes, workedMinutes: 0 }),
+    b.put("sessions", { id: ctx.newId(), ...stamp(ctx), ownerType: "task", ownerId: task.id, seq: n + 1, plannedMinutes: minutes, defaultMinutes: minutes, workedMinutes: 0 }),
   );
   return done(b);
 };
@@ -82,7 +82,7 @@ export const addTaskSession: Command<{ taskId: ID; minutes: number }> = (ctx, { 
   const task = ctx.snap.tasks.find((t) => t.id === taskId);
   if (!task || task.closed) return fail("That task is no longer open.");
   if (!isWhole(minutes, 1, LIMITS.sessionMinutes)) return fail("Enter whole minutes from 1 to 1440.", { minutes: "Enter whole minutes from 1 to 1440." });
-  const session: Session = { id: ctx.newId(), ...stamp(ctx), ownerType: "task", ownerId: taskId, seq: nextSeq(taskId, ctx.snap.sessions), plannedMinutes: minutes, workedMinutes: 0 };
+  const session: Session = { id: ctx.newId(), ...stamp(ctx), ownerType: "task", ownerId: taskId, seq: nextSeq(taskId, ctx.snap.sessions), plannedMinutes: minutes, defaultMinutes: minutes, workedMinutes: 0 };
   return done(new ChangeBuilder().put("sessions", session));
 };
 

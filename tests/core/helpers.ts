@@ -1,6 +1,6 @@
 import { execute, type Command, type Result } from "../../src/core/command";
 import type { Session, Slot, Task } from "../../src/core/model";
-import type { Snapshot } from "../../src/core/snapshot";
+import { toRecords, type Snapshot } from "../../src/core/snapshot";
 
 /** Local time on 2026-12-01 (a Tuesday) unless another date is given. */
 export const at = (hhmm = "12:00", date = "2026-12-01") => {
@@ -9,14 +9,20 @@ export const at = (hhmm = "12:00", date = "2026-12-01") => {
   return new Date(y, m - 1, d, h, min);
 };
 
-/** Predictable ids: id1, id2, ... */
-export const ids = () => {
+/** Predictable ids: id1, id2, ... skipping any already used in the snapshot. */
+export const ids = (snap?: Snapshot) => {
+  const used = new Set(snap ? Object.values(toRecords(snap)).flat().map((r) => (r as { id: string }).id) : []);
   let n = 0;
-  return () => `id${++n}`;
+  return () => {
+    let id: string;
+    do id = `id${++n}`;
+    while (used.has(id));
+    return id;
+  };
 };
 
 /** Runs a command and fails the test if it did not succeed. */
-export function ok<A>(snap: Snapshot, command: Command<A>, args: A, now = at(), newId = ids()): Snapshot {
+export function ok<A>(snap: Snapshot, command: Command<A>, args: A, now = at(), newId = ids(snap)): Snapshot {
   const { result, snap: next } = execute(snap, command, args, now, newId);
   if (!result.ok) throw new Error(`expected success, got: ${result.error} ${JSON.stringify(result.fields ?? {})}`);
   return next;
