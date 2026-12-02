@@ -4,8 +4,8 @@ import { nextSeq, sessionsOf } from "../derive";
 import type { DateKey, ID, Session, Task } from "../model";
 import type { Snapshot } from "../snapshot";
 
-/** Limits live here, not in the database, so they can change later. */
-export const LIMITS = { categories: 2, tags: 3, estimateMinutes: 100 * 60, sessionMinutes: 24 * 60 } as const;
+/** Limits live here, not in the database, so they can change later. Tags have no limit; a task has at most one type. */
+export const LIMITS = { categories: 2, estimateMinutes: 100 * 60, sessionMinutes: 24 * 60 } as const;
 
 export interface TaskInput {
   title: string;
@@ -15,6 +15,7 @@ export interface TaskInput {
   preferredSessionMinutes?: number;
   categoryIds: string[];
   tagIds: string[];
+  typeId?: ID;
   parentId?: ID;
   projectId?: ID;
   notes?: string;
@@ -27,11 +28,13 @@ export function validateTask(i: TaskInput, snap: Snapshot): Record<string, strin
   const e: Record<string, string> = {};
   if (!i.title.trim()) e.title = "Enter a title.";
   if (!/^\d{4}-\d{2}-\d{2}$/.test(i.dueDate)) e.dueDate = "Choose a due date.";
-  if (i.dueTime !== undefined && i.dueTime !== "" && !/^([01]\d|2[0-3]):[0-5]\d$/.test(i.dueTime)) e.dueTime = "Choose a time, or leave it empty.";
+  if (i.dueTime !== undefined && i.dueTime !== "" && !/^([01]\d|2[0-3]):[0-5]\d$/.test(i.dueTime)) e.dueTime = "Enter a time like 17:30, or leave it empty.";
   if (!isWhole(i.estimateMinutes, 1, LIMITS.estimateMinutes)) e.estimateMinutes = "Enter whole minutes, 1 or more.";
   if (i.preferredSessionMinutes !== undefined && !isWhole(i.preferredSessionMinutes, 1, LIMITS.sessionMinutes)) e.preferredSessionMinutes = "Enter whole minutes, 1 or more, or leave it empty.";
   if (i.categoryIds.length > LIMITS.categories) e.categoryIds = `Choose at most ${LIMITS.categories} categories.`;
-  if (i.tagIds.length > LIMITS.tags) e.tagIds = `Choose at most ${LIMITS.tags} tags.`;
+  else if (i.categoryIds.some((id) => !snap.categories.some((c) => c.id === id))) e.categoryIds = "One of these categories no longer exists.";
+  if (i.tagIds.some((id) => !snap.tags.some((t) => t.id === id))) e.tagIds = "One of these tags no longer exists.";
+  if (i.typeId && !snap.taskTypes.some((t) => t.id === i.typeId)) e.typeId = "That task type no longer exists.";
   if (i.parentId) {
     const parent = snap.tasks.find((t) => t.id === i.parentId);
     if (!parent || parent.closed) e.parentId = "That parent task is no longer open.";
@@ -61,8 +64,9 @@ export const createTask: Command<TaskInput> = (ctx, i) => {
     dueDate: i.dueDate,
     dueTime: i.dueTime || undefined,
     preferredSessionMinutes: i.preferredSessionMinutes,
-    categoryIds: i.categoryIds,
-    tagIds: i.tagIds,
+    categoryIds: [...new Set(i.categoryIds)],
+    tagIds: [...new Set(i.tagIds)],
+    typeId: i.typeId || undefined,
     parentId: i.parentId || undefined,
     projectId: i.projectId || undefined,
   };

@@ -49,6 +49,22 @@ export function subtasksAllDone(parent: Task, tasks: Task[]): boolean {
   return subs.length > 0 && subs.every((t) => t.closed?.kind === "completed");
 }
 
+/**
+ * How long tasks of a type usually take: the median of the real minutes spent on completed tasks of that type,
+ * rounded to 5 minutes. The median, so one unusually long or short task doesn't skew it. Null with no history.
+ */
+export function typicalMinutes(typeId: ID, tasks: Task[], sessions: Session[]): { minutes: number; count: number } | null {
+  const spent = tasks
+    .filter((t) => t.typeId === typeId && t.closed?.kind === "completed")
+    .map((t) => spentMinutes(sessionsOf(t.id, sessions)))
+    .filter((m) => m > 0)
+    .sort((a, b) => a - b);
+  if (!spent.length) return null;
+  const mid = Math.floor(spent.length / 2);
+  const median = spent.length % 2 ? spent[mid] : (spent[mid - 1] + spent[mid]) / 2;
+  return { minutes: Math.max(5, Math.round(median / 5) * 5), count: spent.length };
+}
+
 /** The next creation number for an owner's new session. */
 export const nextSeq = (ownerId: ID, sessions: Session[]): number => Math.max(0, ...sessionsOf(ownerId, sessions).map((s) => s.seq)) + 1;
 

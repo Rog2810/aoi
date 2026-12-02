@@ -1,0 +1,140 @@
+/* Shared components. Two corners are cut (top left, bottom right) with clip-path; sizes 14 / 8 / 6 px. */
+
+/* ---------- Buttons: a dark fill wipes in from the left on hover ---------- */
+.btn {
+  --c: 6px;
+  position: relative; isolation: isolate; overflow: hidden;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 36px; padding: 0 14px; border: 0; border-radius: 0;
+  background: var(--sunk); color: var(--ink);
+  font: 600 13px/1 var(--display); text-transform: uppercase; letter-spacing: 0.08em;
+  cursor: pointer; white-space: nowrap;
+  clip-path: polygon(var(--c) 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%, 0 var(--c));
+  transition: color var(--fast), transform 0.1s;
+}
+.btn::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: var(--block); transform: scaleX(0); transform-origin: left;
+  transition: transform 180ms var(--ease);
+}
+.btn:hover::before { transform: scaleX(1); }
+.btn:hover { color: var(--onblock); }
+.btn:active { transform: translateY(1px); }
+.btn:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--blue); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn:disabled::before { display: none; }
+.btn:disabled:hover { color: var(--ink); }
+.primary { background: var(--block); color: var(--onblock); }
+.primary::before { background: var(--blue); }
+.primary:hover { color: var(--onblue); }
+.attention { background: var(--orange); color: var(--onorange); }
+.attention::before { background: var(--block); }
+.icon { width: 36px; padding: 0; }
+.small { min-height: 28px; padding: 0 10px; font-size: 12px; }
+.small.icon { width: 28px; }
+
+/* ---------- Panel: the widget plate with a tick, title, hairline and code label ---------- */
+.panel {
+  --c: 14px;
+  position: relative; min-width: 0; min-height: 0;
+  display: flex; flex-direction: column; gap: 10px; padding: 12px 14px 14px;
+  background: var(--panel);
+  clip-path: polygon(var(--c) 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%, 0 var(--c));
+  animation: rise 0.5s var(--ease) both; animation-delay: var(--delay, 0ms);
+}
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.head { display: flex; align-items: center; gap: 8px; min-height: 28px; }
+.tick { flex: none; width: 6px; height: 6px; background: var(--ink); transform: rotate(45deg); }
+.title { margin: 0; font: 600 15px/1 var(--display); text-transform: uppercase; letter-spacing: 0.1em; }
+.count { font: 500 13px/1 var(--display); color: var(--ink2); letter-spacing: 0.06em; }
+.rule { flex: 1; height: 1px; background: var(--line); }
+.code { font: 500 10px/1 var(--display); letter-spacing: 0.16em; color: var(--ink2); text-transform: uppercase; }
+.decor {
+  position: absolute; right: 10px; bottom: 10px; width: 54px; height: 22px; pointer-events: none;
+  background-image: radial-gradient(var(--line) 1.2px, transparent 1.4px); background-size: 6px 6px;
+}
+
+/* ---------- Section divider: chip + hairline ---------- */
+.divider { display: flex; align-items: center; gap: 8px; }
+.chip { padding: 4px 8px; background: var(--sunk); color: var(--ink2); font: 600 10px/1 var(--display); letter-spacing: 0.14em; text-transform: uppercase; }
+
+/* ---------- Small labels and badges ---------- */
+.tag { display: inline-block; padding: 3px 6px; background: var(--block); color: var(--onblock); font: 600 9px/1 var(--display); letter-spacing: 0.12em; text-transform: uppercase; }
+.tagSoft { background: var(--sunk); color: var(--ink2); }
+.label { font: 500 10px/1 var(--display); letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink2); }
+/* A diamond drawn with clip-path (not a rotated square), so it never spills out of its box and gets clipped. */
+.catMark { flex: none; display: inline-block; width: 10px; height: 10px; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+
+/* Remaining badge: dark label plate, plain number beside it (matches the due-date text size). */
+.rem {
+  --c: 6px;
+  display: inline-flex; align-items: stretch;
+  clip-path: polygon(var(--c) 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%, 0 var(--c));
+}
+.remLabel { display: grid; place-items: center; padding: 4px 8px; background: var(--block); color: var(--onblock); font: 600 9px/1 var(--display); letter-spacing: 0.14em; text-transform: uppercase; }
+.remLate .remLabel { background: var(--red); color: var(--onred); }
+.remValue { display: grid; place-items: center; padding: 0 8px; font: 600 13px/1 var(--display); letter-spacing: 0.04em; font-variant-numeric: tabular-nums; text-shadow: var(--num-shadow); }
+
+/* COMPLETED stamp over a finished row. */
+.stamp {
+  position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none;
+  font: 400 26px/1 var(--stamp); letter-spacing: 0.2em; color: var(--ink);
+  animation: stamp 0.5s var(--ease) both;
+}
+.stamp::before { content: ""; position: absolute; left: 12px; right: 12px; top: 50%; height: 1px; background: var(--ink); opacity: 0.35; }
+.stamp span { position: relative; padding: 0 10px; background: var(--sunk); }
+@keyframes stamp { from { opacity: 0; transform: scale(1.2); letter-spacing: 0.45em; } to { opacity: 0.85; transform: none; letter-spacing: 0.2em; } }
+
+/* ---------- Side panel: fades in from the right; the page behind stays usable ---------- */
+.side {
+  --c: 14px;
+  position: fixed; top: 68px; right: 20px; bottom: 20px; z-index: 20;
+  width: min(400px, calc(100vw - 40px));
+  display: flex; flex-direction: column; gap: 14px; padding: 16px;
+  background: var(--panel); box-shadow: var(--lift); overflow: auto;
+  clip-path: polygon(var(--c) 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%, 0 var(--c));
+  animation: slidein var(--slow) var(--ease) both;
+}
+@keyframes slidein { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: none; } }
+.sideHead { display: flex; align-items: flex-start; gap: 10px; }
+.plate { flex: 1; margin: 0; padding: 8px 12px; background: var(--block); color: var(--onblock); font: 600 18px/1.2 var(--display); letter-spacing: 0.02em; overflow-wrap: anywhere; }
+.plate:focus { outline: none; }
+
+/* ---------- Dialog (native <dialog>: focus trap and Esc come from the browser) ---------- */
+.dialog {
+  --c: 14px;
+  width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 48px); padding: 0; border: 0;
+  background: var(--panel); color: var(--ink);
+  clip-path: polygon(var(--c) 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%, 0 var(--c));
+}
+.dialog[open] { animation: drop var(--slow) var(--ease) both; }
+.dialog::backdrop { background: var(--shade); backdrop-filter: blur(3px); }
+@keyframes drop { from { opacity: 0; transform: translateY(-12px); } to { opacity: 1; transform: none; } }
+.dialogBody { display: flex; flex-direction: column; gap: 14px; padding: 18px 20px 20px; max-height: inherit; overflow: auto; }
+
+/* ---------- Form fields ---------- */
+.form { display: grid; gap: 12px; }
+.field { display: grid; gap: 5px; min-width: 0; }
+.fieldLabel { font: 600 11px/1 var(--display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink2); }
+.input {
+  width: 100%; min-height: 36px; padding: 6px 10px; border: 0; border-radius: 0;
+  background: var(--sunk); color: var(--ink); box-shadow: inset 0 -1px 0 var(--line);
+  transition: box-shadow var(--fast);
+}
+.input:focus { outline: none; box-shadow: inset 0 -2px 0 var(--blue); }
+.input[aria-invalid="true"] { box-shadow: inset 0 -2px 0 var(--red); }
+textarea.input { resize: vertical; min-height: 64px; }
+.row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.fieldset { margin: 0; padding: 0; border: 0; display: grid; gap: 6px; }
+.choices { display: flex; flex-wrap: wrap; gap: 6px; }
+.choice { position: relative; display: inline-flex; }
+.choice input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.choice span {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 10px;
+  background: var(--sunk); color: var(--ink2); font: 600 12px/1 var(--display); letter-spacing: 0.08em; text-transform: uppercase;
+  transition: background-color var(--fast), color var(--fast);
+}
+.choice input:checked + span { background: var(--block); color: var(--onblock); }
+.choice input:focus-visible + span { box-shadow: inset 0 0 0 2px var(--blue); }
+.error { display: flex; gap: 6px; align-items: center; color: var(--red); font-size: 12.5px; }
+.actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }

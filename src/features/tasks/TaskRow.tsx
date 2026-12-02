@@ -1,0 +1,51 @@
+"use client";
+import type { DateKey, Session, Task } from "@/core/model";
+import { daysLeft, hm, longDate, shortDate } from "@/ui/format";
+import { Icon } from "@/ui/icons";
+import { CatMark, Stamp } from "@/ui/parts";
+import { sessionCount } from "./view";
+import s from "./tasks.module.css";
+
+interface Props {
+  task: Task;
+  own: Session[];
+  parent?: Task;
+  /** CSS colour of the task's first category. */
+  color: string;
+  today: DateKey;
+  selected: boolean;
+  onOpen: () => void;
+  onToggle: () => void;
+}
+
+/** One task on the board. Completed rows grey out under a COMPLETED stamp and offer Undo. */
+export default function TaskRow({ task, own, parent, color, today, selected, onOpen, onToggle }: Props) {
+  const done = Boolean(task.closed);
+  const left = daysLeft(task.dueDate, today);
+  const count = sessionCount(own);
+  const completedAt = task.closed ? new Date(task.closed.at) : null;
+  const meta = completedAt
+    ? `Completed ${hm(completedAt.getHours() * 60 + completedAt.getMinutes())}`
+    : `${shortDate(task.dueDate)}${task.dueTime ? ` ${task.dueTime}` : ""} · ${count.total ? `${count.done}/${count.total} sessions` : "no sessions"}`;
+  const dueWords = left.late ? `${left.n} ${left.n === 1 ? "day" : "days"} overdue` : left.n === 0 ? "due today" : `${left.n} ${left.n === 1 ? "day" : "days"} left`;
+
+  return (
+    <li className={[s.row, selected && s.selected, done && s.done].filter(Boolean).join(" ")}>
+      <button className={s.open} onClick={onOpen} aria-label={`${task.title}${done ? ", completed" : `, due ${longDate(task.dueDate)}, ${dueWords}`}. Open details.`}>
+        <span className={s.title}><CatMark color={color} />{task.title}</span>
+        <span className={s.meta}>{meta}</span>
+        {parent && <span className={s.meta}>Subtask of {parent.title}</span>}
+      </button>
+      {!done && (
+        <span className={`${s.days} ${left.late ? s.late : ""}`} aria-hidden="true">
+          <b>{left.n}</b>
+          <small>{left.label}</small>
+        </span>
+      )}
+      <button className={s.check} onClick={onToggle} aria-label={done ? `Undo completing ${task.title}` : `Complete ${task.title}`}>
+        <Icon name={done ? "undo" : "check"} />
+      </button>
+      {done && <Stamp />}
+    </li>
+  );
+}

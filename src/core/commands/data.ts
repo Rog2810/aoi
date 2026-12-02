@@ -2,11 +2,14 @@ import { addDays } from "../../lib/dates";
 import { ChangeBuilder, TABLES } from "../changeset";
 import { done, fail, todayOf, type Command } from "../command";
 import type { CalendarEvent, DateKey, Session, Task } from "../model";
-import { toRecords } from "../snapshot";
+import { toRecords, type Snapshot } from "../snapshot";
 
 /** True when there is nothing of the user's own yet (settings don't count). */
-export const isEmptyData = (s: { tasks: unknown[]; sessions: unknown[]; events: unknown[]; projects: unknown[]; reminders: unknown[] }) =>
-  !s.tasks.length && !s.sessions.length && !s.events.length && !s.projects.length && !s.reminders.length;
+export const isEmptyData = (s: Snapshot) =>
+  !s.tasks.length && !s.sessions.length && !s.events.length && !s.projects.length && !s.reminders.length && !s.categories.length && !s.tags.length && !s.taskTypes.length;
+
+/** True when there are no tasks, events or projects yet (the Tasks page shows its welcome panel then). */
+export const hasNoWork = (s: Snapshot) => !s.tasks.length && !s.events.length && !s.projects.length;
 
 /** Deletes every record except settings. The timer and today's queue go back to empty. */
 export const clearAllData: Command<void> = (ctx) => {
@@ -45,7 +48,24 @@ export const loadDemoData: Command<void> = (ctx) => {
   const slot = (sessionId: string, day: DateKey, start: string, end: string) =>
     b.put("slots", { id: `${sessionId}-slot`, ...base(), sessionId, date: day, startMinute: time(start), endMinute: time(end) });
 
-  task("t1", "Chemistry lab report", 9, -6, { preferredSessionMinutes: 45, categoryIds: ["school"], tagIds: ["assignment", "high-focus"], notes: "Titration lab write-up: methods, results and discussion." });
+  ([["school", "School", "slate"], ["personal", "Personal", "clay"], ["work", "Work", "sage"]] as const).forEach(([id, name, color], i) =>
+    b.put("categories", { id, ...base(-30), name, color, order: i + 1 }));
+  [["assignment", "Assignment"], ["email", "Email"], ["reading", "Reading"], ["high-focus", "High Focus"], ["group-work", "Group Work"]].forEach(([id, name], i) =>
+    b.put("tags", { id, ...base(-30), name, order: i + 1 }));
+  [["lab-report", "Lab report"], ["reading-type", "Reading"], ["admin", "Admin"]].forEach(([id, name]) => b.put("taskTypes", { id, ...base(-30), name }));
+
+  // Finished lab reports from earlier weeks, so the form can say how long a lab report usually takes (3 h here).
+  const history = (n: number, weeksAgo: number, worked: number[]) => {
+    const day = addDays(d0, -7 * weeksAgo);
+    const closedAt = at(-7 * weeksAgo, "18:00");
+    task(`h${n}`, `Lab report ${n}`, -7 * weeksAgo, -7 * weeksAgo - 7, { typeId: "lab-report", categoryIds: ["school"], tagIds: ["assignment"], closed: { at: closedAt, day, kind: "completed" } });
+    worked.forEach((minutes, i) => session(`h${n}`, i + 1, 60, { workedMinutes: minutes, closed: { at: closedAt, day, minutes, by: "user" } }));
+  };
+  history(1, 3, [60, 55, 35]);
+  history(2, 2, [60, 60, 60, 30]);
+  history(3, 1, [60, 60, 60]);
+
+  task("t1", "Chemistry lab report", 9, -6, { typeId: "lab-report", preferredSessionMinutes: 45, categoryIds: ["school"], tagIds: ["assignment", "high-focus"], notes: "Titration lab write-up: methods, results and discussion." });
   session("t1", 1, 45, { workedMinutes: 47, closed: { at: at(-1, "09:52"), day: addDays(d0, -1), minutes: 47, timerMinutes: 45, by: "user" } });
   slot(session("t1", 2, 45, { workedMinutes: 20 }), d0, "11:00", "11:45");
   slot(session("t1", 3, 45), d0, "17:00", "17:45");
@@ -55,10 +75,10 @@ export const loadDemoData: Command<void> = (ctx) => {
   session("t2", 1, 30);
   session("t2", 2, 30);
 
-  task("t3", "Reply to advisor email", 0, -1, { categoryIds: ["work"], tagIds: ["email"] });
+  task("t3", "Reply to advisor email", 0, -1, { typeId: "admin", categoryIds: ["work"], tagIds: ["email"] });
   session("t3", 1, 15);
 
-  task("t4", "Read chapter 6", -3, -8, { preferredSessionMinutes: 30, categoryIds: ["school"], tagIds: ["reading"] });
+  task("t4", "Read chapter 6", -3, -8, { typeId: "reading-type", preferredSessionMinutes: 30, categoryIds: ["school"], tagIds: ["reading"] });
   [1, 2, 3].forEach((n) => session("t4", n, 30));
 
   task("t5", "Final project outline", 21, -4, { preferredSessionMinutes: 60, categoryIds: ["school"], tagIds: ["assignment"] });

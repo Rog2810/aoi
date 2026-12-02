@@ -1,0 +1,75 @@
+.toolbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 4px 0 14px; }
+.pageTitle { font: 600 28px/1 var(--display); letter-spacing: 0.12em; text-transform: uppercase; }
+.toolbar .grow { flex: 1; }
+
+.notice { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; padding: 8px 12px; background: var(--panel); color: var(--red); }
+.notice span { flex: 1; }
+
+/* Leave room on the right for the side panel on wide screens, so the board stays usable behind it. */
+.board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; transition: margin-right var(--slow) var(--ease); }
+.withPanel { margin-right: 420px; }
+@media (max-width: 1100px) { .board { grid-template-columns: minmax(0, 1fr); } .withPanel { margin-right: 0; } }
+
+.list { list-style: none; margin: 0; padding: 0 2px 0 0; display: flex; flex-direction: column; gap: 6px; max-height: calc(100vh - 200px); overflow: auto; }
+.empty { color: var(--ink2); font-size: 13px; padding: 6px 0; }
+
+/* Task row: title and meta on the left, days left on the right (no box), then the complete button. */
+.row {
+  --c: 8px;
+  position: relative; display: flex; align-items: stretch; min-height: 58px;
+  background: var(--sunk);
+  clip-path: polygon(var(--c) 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%, 0 var(--c));
+  transition: background-color var(--fast);
+}
+.row:hover, .selected { background: var(--hov); }
+.selected { box-shadow: inset 3px 0 0 var(--blue); }
+.open {
+  flex: 1; min-width: 0; display: grid; gap: 2px; align-content: center;
+  padding: 8px 10px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.open:focus-visible, .check:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--blue); }
+.title { display: flex; align-items: center; gap: 7px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.meta { font-size: 12px; color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.days { flex: none; width: 52px; display: grid; place-content: center; justify-items: center; gap: 2px; }
+.days b { font: 600 21px/1 var(--display); font-variant-numeric: tabular-nums; text-shadow: var(--num-shadow); }
+.days small { font: 600 8px/1 var(--display); letter-spacing: 0.14em; color: var(--ink2); }
+.late b, .late small { color: var(--red); }
+.check { flex: none; width: 38px; display: grid; place-items: center; border: 0; background: none; color: var(--ink2); cursor: pointer; transition: color var(--fast), background-color var(--fast); }
+.check:hover { color: var(--onsage); background: var(--sage); }
+.done .open, .done .days { opacity: 0.32; }
+.done .check:hover { color: var(--onblock); background: var(--block); }
+
+/* Estimate suggestion from past tasks of the same type */
+.suggest { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: -4px; padding: 8px 10px; background: var(--sunk); box-shadow: inset 2px 0 0 var(--blue); font-size: 13px; }
+.suggest > span:first-child { flex: 1; }
+.suggestNote { color: var(--ink2); }
+
+/* Empty board */
+.welcome { max-width: 560px; display: grid; gap: 12px; }
+.welcome p { color: var(--ink2); }
+
+/* Detail panel */
+.sub { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.metaLine { font-size: 12px; color: var(--ink2); }
+.notes { font-size: 13.5px; line-height: 1.5; white-space: pre-wrap; }
+.linkish { padding: 0; border: 0; background: none; color: var(--blue); font: inherit; font-size: 12px; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.sessions { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+.sessions li { display: flex; align-items: center; gap: 10px; padding: 7px 10px; background: var(--sunk); }
+.seg { flex: none; width: 22px; height: 8px; border: 1.5px solid var(--ink); }
+.seg[data-state="done"] { background: var(--sage); border-color: var(--sage); }
+.seg[data-state="started"] { background: linear-gradient(90deg, var(--blue) 50%, transparent 50%); border-color: var(--blue); }
+.seg[data-state="missed"] { border-style: dashed; border-color: var(--red); }
+.seg[data-state="waiting"] { border-color: var(--line); }
+.sn { flex: none; width: 74px; font: 600 13px/1 var(--display); letter-spacing: 0.06em; text-transform: uppercase; }
+.sw { flex: 1; font-size: 12px; color: var(--ink2); }
+.addSession { display: flex; gap: 6px; align-items: flex-end; }
+.addSession > div { flex: 1; }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; font-size: 13px; }
+.kv dt { font: 500 10px/1.7 var(--display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink2); }
+.kv dd { margin: 0; }
+.subtasks { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.subtasks button { width: 100%; display: flex; align-items: center; gap: 8px; padding: 6px 10px; border: 0; background: var(--sunk); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.subtasks button:hover { background: var(--hov); }
+.subtasks .doneSub { color: var(--ink2); text-decoration: line-through; }
+.panelActions { margin-top: auto; display: flex; gap: 6px; }
+.panelActions > * { flex: 1; }

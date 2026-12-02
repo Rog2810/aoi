@@ -23,6 +23,28 @@ export interface Closed {
   day: DateKey;
 }
 
+/** Colour keys for categories. Each maps to a design token (--cat-<key>) with a light and a dark shade. */
+export const CATEGORY_COLORS = ["slate", "clay", "sage", "plum", "ochre", "teal", "rose", "stone"] as const;
+export type CategoryColor = (typeof CATEGORY_COLORS)[number];
+
+/** A broad area of life or work (School, Work). A task or event has at most two. Its colour marks it everywhere. */
+export interface Category extends Base {
+  name: string;
+  color: CategoryColor;
+  order: number;
+}
+
+/** A free label (Reading, Group Work). No limit per task. */
+export interface Tag extends Base {
+  name: string;
+  order: number;
+}
+
+/** What kind of work a task is (Essay, Lab report). One per task; past ones of the same type suggest an estimate. */
+export interface TaskType extends Base {
+  name: string;
+}
+
 export interface Task extends Base {
   title: string;
   notes?: string;
@@ -31,6 +53,7 @@ export interface Task extends Base {
   preferredSessionMinutes?: number;
   categoryIds: string[];
   tagIds: string[];
+  typeId?: ID;
   parentId?: ID; // a subtask is a full task linked to its parent
   projectId?: ID;
   /** Set when the user completes or cancels the task. Open tasks have no `closed`. */

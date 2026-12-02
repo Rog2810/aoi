@@ -1,0 +1,109 @@
+/*
+ * Aoi design tokens and base styles. Colours, fonts and motion come from the design canvas
+ * ("Aoi design direction"). Components use these variables, never raw colours.
+ * Light is the default; dark applies with the system setting or when Settings forces it (data-theme on <html>).
+ */
+:root {
+  --bg: #e9e6e0;
+  --panel: #f5f3ef;
+  --sunk: #e2ded6;
+  --hov: #d8d3ca;
+  --ink: #24221f;
+  --ink2: #5c5750;
+  --line: #d3cec5;
+  --block: #2c2a27; /* inverted plates: title tags, dark buttons */
+  --onblock: #f1eee8;
+  --blue: #3a7398; /* current, progress */
+  --onblue: #ffffff;
+  --orange: #a85a22; /* needs you now */
+  --onorange: #ffffff;
+  --red: #a9433a; /* overdue */
+  --onred: #ffffff;
+  --sage: #5e7f62; /* done */
+  --onsage: #ffffff;
+  /* Category palette: muted, similar strength, distinct in lightness as well as hue. */
+  --cat-slate: #5e7896;
+  --cat-clay: #a06e4e;
+  --cat-sage: #6b8a6e;
+  --cat-plum: #7e6a8e;
+  --cat-ochre: #94783a;
+  --cat-teal: #4f8584;
+  --cat-rose: #a2626c;
+  --cat-stone: #6f6a62;
+  --cat-none: #8a847b;
+  --shade: rgba(36, 34, 31, 0.62);
+  --num-shadow: 0 1px 2px rgba(36, 34, 31, 0.28);
+  --lift: 0 18px 40px rgba(0, 0, 0, 0.18);
+
+  --body: var(--font-inter), Inter, system-ui, sans-serif;
+  --display: var(--font-saira), "Saira Semi Condensed", "Arial Narrow", sans-serif;
+  --stamp: var(--font-bodoni), "Bodoni Moda", Didot, serif;
+
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --fast: 160ms;
+  --mid: 240ms;
+  --slow: 320ms;
+  color-scheme: light;
+}
+
+/* Dark: written twice so it works both from the system setting and when forced. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #161513; --panel: #201e1b; --sunk: #2a2724; --hov: #34312c; --ink: #ece8e1; --ink2: #a39d93; --line: #37332e;
+    --block: #e6e1d8; --onblock: #1d1b18; --blue: #6fa3c4; --onblue: #141311; --orange: #d08a4e; --onorange: #141311;
+    --red: #cf6a5e; --onred: #141311; --sage: #84a486; --onsage: #141311;
+    --cat-slate: #8ea6c2; --cat-clay: #c79677; --cat-sage: #95b297; --cat-plum: #a794b6; --cat-ochre: #c3a566; --cat-teal: #84b2b0; --cat-rose: #c9909a; --cat-stone: #a39d93; --cat-none: #9d978d;
+    --shade: rgba(0, 0, 0, 0.66); --num-shadow: 0 2px 3px rgba(0, 0, 0, 0.6); --lift: 0 18px 40px rgba(0, 0, 0, 0.5);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #161513; --panel: #201e1b; --sunk: #2a2724; --hov: #34312c; --ink: #ece8e1; --ink2: #a39d93; --line: #37332e;
+  --block: #e6e1d8; --onblock: #1d1b18; --blue: #6fa3c4; --onblue: #141311; --orange: #d08a4e; --onorange: #141311;
+  --red: #cf6a5e; --onred: #141311; --sage: #84a486; --onsage: #141311;
+  --cat-slate: #8ea6c2; --cat-clay: #c79677; --cat-sage: #95b297; --cat-plum: #a794b6; --cat-ochre: #c3a566; --cat-teal: #84b2b0; --cat-rose: #c9909a; --cat-stone: #a39d93; --cat-none: #9d978d;
+  --shade: rgba(0, 0, 0, 0.66); --num-shadow: 0 2px 3px rgba(0, 0, 0, 0.6); --lift: 0 18px 40px rgba(0, 0, 0, 0.5);
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font: 14px/1.45 var(--body);
+  transition: background-color 0.35s, color 0.35s;
+}
+h1, h2, h3, p { margin: 0; }
+button, input, select, textarea { font: inherit; color: inherit; }
+::selection { background: var(--blue); color: var(--onblue); }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+.skip { position: absolute; left: -999px; top: 8px; z-index: 200; padding: 8px 12px; background: var(--block); color: var(--onblock); }
+.skip:focus { left: 8px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/*
+ * Scrollbars: a thin square bar that only shows while you hover or scroll, then fades.
+ * The bar's colour is inherited from border-color, which can be animated (the scrollbar itself can't).
+ * Applies to the page and to anything marked data-scroll. ui/scrolling.ts adds .scrolling while scrolling.
+ */
+html, [data-scroll] { border-color: transparent; transition: border-color 0.3s ease; }
+html:hover, html.scrolling, [data-scroll]:hover, [data-scroll].scrolling { border-color: var(--ink2); }
+html::-webkit-scrollbar, [data-scroll]::-webkit-scrollbar { width: 6px; height: 6px; }
+html::-webkit-scrollbar-track, [data-scroll]::-webkit-scrollbar-track,
+html::-webkit-scrollbar-corner, [data-scroll]::-webkit-scrollbar-corner { background: transparent; }
+html::-webkit-scrollbar-thumb, [data-scroll]::-webkit-scrollbar-thumb { border: 3px solid; border-color: inherit; border-radius: 0; }
+@supports (-moz-appearance: none) {
+  html, [data-scroll] { scrollbar-width: thin; scrollbar-color: transparent transparent; }
+  html:hover, html.scrolling, [data-scroll]:hover, [data-scroll].scrolling { scrollbar-color: var(--ink2) transparent; }
+}
+/* Drag to scroll with the mouse (ui/scrolling.ts). */
+[data-scroll="drag"] { cursor: grab; }
+.dragging { user-select: none; }
+.dragging, .dragging * { cursor: grabbing !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --fast: 1ms; --mid: 1ms; --slow: 1ms; }
+  *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0ms !important; transition-duration: 1ms !important; }
+}

@@ -1,0 +1,62 @@
+.top {
+  position: sticky; top: 0; z-index: 30; height: 56px;
+  display: flex; align-items: center; gap: 16px; padding: 0 20px;
+  background: var(--bg);
+  animation: fadein 0.4s ease both;
+}
+@keyframes fadein { from { opacity: 0; } }
+.brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; }
+/* Placeholder until the real logo exists. */
+.logo { width: 30px; height: 30px; display: grid; place-items: center; border: 1.5px dashed var(--ink2); color: var(--ink2); font: 600 7px/1 var(--display); letter-spacing: 0.1em; }
+.word { font: 600 19px/1 var(--display); letter-spacing: 0.42em; }
+.clock { display: flex; align-items: baseline; gap: 10px; padding-left: 16px; border-left: 1px solid var(--line); font: 600 22px/1 var(--display); font-variant-numeric: tabular-nums; letter-spacing: 0.02em; text-shadow: var(--num-shadow); }
+.clock small { font: 500 10px/1 var(--display); letter-spacing: 0.14em; color: var(--ink2); text-shadow: none; }
+.spacer { flex: 1; }
+.alert {
+  --c: 6px;
+  display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 10px;
+  background: var(--red); color: var(--onred); text-decoration: none;
+  clip-path: polygon(var(--c) 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%, 0 var(--c));
+  transition: transform 0.12s var(--ease), filter var(--fast);
+}
+.alert:hover { transform: translateY(-1px); filter: brightness(1.08); }
+.alert:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--onred); }
+.alert b { font: 600 19px/1 var(--display); font-variant-numeric: tabular-nums; }
+.alert small { font: 600 9px/1 var(--display); letter-spacing: 0.14em; }
+.sep { width: 1px; height: 28px; background: var(--line); }
+
+/* Hidden menu: drops down and fades in; the page behind dims. */
+.scrim { position: fixed; inset: 56px 0 0; z-index: 39; border: 0; padding: 0; background: var(--shade); opacity: 0.55; backdrop-filter: blur(3px); cursor: default; animation: fadein 0.25s ease both; }
+.menu { position: fixed; left: 0; right: 0; top: 56px; z-index: 40; height: 132px; background: var(--panel); box-shadow: var(--lift); animation: drop var(--slow) var(--ease) both; }
+@keyframes drop { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
+/* The line runs through the exact middle; each item has three equal-height rows (icon, diamond, label)
+   around a fixed middle row, so every diamond sits on the line. */
+.track { position: absolute; left: 60px; right: 60px; top: 50%; height: 1px; margin-top: -0.5px; background: var(--line); }
+.items { position: absolute; inset: 0 60px; margin: 0; padding: 0; list-style: none; display: flex; justify-content: space-between; }
+.item {
+  position: relative; width: 110px; height: 100%;
+  display: grid; grid-template-rows: 1fr 11px 1fr; justify-items: center; row-gap: 10px;
+  color: var(--ink); text-decoration: none;
+  animation: drop 0.36s var(--ease) both; animation-delay: var(--d);
+}
+.item > svg { align-self: end; }
+.item > .itemLabel { align-self: start; }
+.item svg { transition: transform 0.18s var(--ease); }
+.node { width: 11px; height: 11px; border: 1.5px solid var(--ink); background: var(--panel); transform: rotate(45deg); transition: background-color var(--fast), transform 0.18s var(--ease); }
+.itemLabel { font: 600 13px/1 var(--display); letter-spacing: 0.14em; text-transform: uppercase; }
+a.item:hover svg { transform: translateY(-3px); }
+a.item:hover .node, .current .node { background: var(--ink); transform: rotate(45deg) scale(1.15); }
+.current .itemLabel { color: var(--blue); }
+.soon { color: var(--ink2); }
+.soon .itemLabel::after { content: " · soon"; font-weight: 500; letter-spacing: 0.06em; }
+a.item:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--blue); }
+
+.main { padding: 12px 20px 24px; }
+
+@media (max-width: 760px) {
+  .clock small, .word { display: none; }
+  .menu { height: auto; }
+  .track { display: none; }
+  .items { position: static; display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); padding: 12px; }
+  .item { width: auto; height: 96px; }
+}

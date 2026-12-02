@@ -15,6 +15,9 @@ export class AoiStore extends Dexie {
   projects!: Table<Tables["projects"], string>;
   reminders!: Table<Tables["reminders"], string>;
   missed!: Table<Tables["missed"], string>;
+  categories!: Table<Tables["categories"], string>;
+  tags!: Table<Tables["tags"], string>;
+  taskTypes!: Table<Tables["taskTypes"], string>;
   meta!: Table<Tables["meta"], string>;
 
   constructor(name = "aoi2") {
@@ -29,6 +32,8 @@ export class AoiStore extends Dexie {
       missed: "id, date",
       meta: "id",
     });
+    // v2: categories, tags and task types are stored (created inline from forms) instead of fixed in code.
+    this.version(2).stores({ categories: "id", tags: "id", taskTypes: "id" });
   }
 }
 

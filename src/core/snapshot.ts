@@ -1,6 +1,6 @@
 import { TABLES, type Changeset, type TableName, type Tables } from "./changeset";
 import { DEFAULT_DAY_END_MINUTE } from "./day";
-import type { CalendarEvent, MissedSession, Project, QueueState, Reminder, Session, Settings, Slot, Task, Timer } from "./model";
+import type { CalendarEvent, Category, MissedSession, Project, QueueState, Reminder, Session, Settings, Slot, Tag, Task, TaskType, Timer } from "./model";
 
 /** All of the user's data at one moment. Commands read it; the screen is drawn from it. */
 export interface Snapshot {
@@ -11,6 +11,9 @@ export interface Snapshot {
   projects: Project[];
   reminders: Reminder[];
   missed: MissedSession[];
+  categories: Category[];
+  tags: Tag[];
+  taskTypes: TaskType[];
   timer: Timer;
   queue: QueueState;
   settings: Settings;
@@ -33,6 +36,9 @@ export function fromRecords(r: Records): Snapshot {
     projects: r.projects,
     reminders: r.reminders,
     missed: r.missed,
+    categories: [...r.categories].sort((a, b) => a.order - b.order),
+    tags: [...r.tags].sort((a, b) => a.order - b.order),
+    taskTypes: [...r.taskTypes].sort((a, b) => a.name.localeCompare(b.name)),
     timer: { ...DEFAULT_TIMER, ...(meta("timer") as Timer | undefined) },
     queue: { ...DEFAULT_QUEUE, ...(meta("queue") as QueueState | undefined) },
     settings: { ...DEFAULT_SETTINGS, ...(meta("settings") as Settings | undefined) },
@@ -48,11 +54,15 @@ export function toRecords(s: Snapshot): Records {
     projects: s.projects,
     reminders: s.reminders,
     missed: s.missed,
+    categories: s.categories,
+    tags: s.tags,
+    taskTypes: s.taskTypes,
     meta: [s.timer, s.queue, s.settings],
   };
 }
 
-export const emptySnapshot = (): Snapshot => fromRecords({ tasks: [], sessions: [], slots: [], events: [], projects: [], reminders: [], missed: [], meta: [] });
+export const emptySnapshot = (): Snapshot =>
+  fromRecords({ tasks: [], sessions: [], slots: [], events: [], projects: [], reminders: [], missed: [], categories: [], tags: [], taskTypes: [], meta: [] });
 
 /** The snapshot after a changeset, computed in memory (deletes first, then saves, like the database). */
 export function applyToSnapshot(s: Snapshot, c: Changeset): Snapshot {
