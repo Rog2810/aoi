@@ -150,3 +150,55 @@ export function Choices({ legend, options, value, onChange, error, id }: {
 }
 
 export const formStyles = { form: s.form, row: s.row, actions: s.actions, input: s.input };
+
+/**
+ * Tabs: the active one fills dark from the bottom. Left/Right arrows move between them (roving tabindex).
+ * The caller renders the panel with id `${idBase}-panel` and aria-labelledby `${idBase}-tab-${value}`.
+ */
+export function Tabs<T extends string>({ idBase, label, tabs, value, onChange }: {
+  idBase: string; label: string; tabs: { id: T; label: string; count?: number }[]; value: T; onChange: (id: T) => void;
+}) {
+  const move = (i: number) => {
+    const next = tabs[(i + tabs.length) % tabs.length];
+    onChange(next.id);
+    document.getElementById(`${idBase}-tab-${next.id}`)?.focus();
+  };
+  return (
+    <div className={s.tabs} role="tablist" aria-label={label}>
+      {tabs.map((t, i) => (
+        <button
+          key={t.id}
+          id={`${idBase}-tab-${t.id}`}
+          type="button"
+          role="tab"
+          aria-selected={t.id === value}
+          aria-controls={`${idBase}-panel`}
+          tabIndex={t.id === value ? 0 : -1}
+          className={cx(s.tab, t.id === value && s.tabOn)}
+          onClick={() => onChange(t.id)}
+          onKeyDown={(e) => {
+            if (e.key === "ArrowRight") move(i + 1);
+            if (e.key === "ArrowLeft") move(i - 1);
+          }}
+        >
+          {t.label}
+          {t.count !== undefined && <b>{t.count}</b>}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** A short notice at the bottom of the screen that disappears by itself. Errors use the red tone. */
+export function Toast({ message, tone = "info", onDone }: { message: string; tone?: "info" | "error"; onDone: () => void }) {
+  useEffect(() => {
+    const id = window.setTimeout(onDone, tone === "error" ? 4500 : 2800);
+    return () => window.clearTimeout(id);
+  }, [message, tone, onDone]);
+  return (
+    <div className={cx(s.toast, tone === "error" && s.toastError)} role={tone === "error" ? "alert" : "status"}>
+      {tone === "error" && <Icon name="alert" size={16} />}
+      {message}
+    </div>
+  );
+}

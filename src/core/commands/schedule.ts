@@ -3,14 +3,15 @@ import { occursOn } from "../../lib/events";
 import { ChangeBuilder } from "../changeset";
 import { done, fail, stamp, todayOf, touch, type Command, type Ctx } from "../command";
 import { displayNumbers, nextSeq, slotsBySession } from "../derive";
+import { MIN_SESSION_MINUTES } from "../limits";
 import type { DateKey, ID, Session, Slot } from "../model";
 
 /** Times on the timebox snap to this many minutes. */
 export const SNAP_MINUTES = 5;
 /** Projects have no estimate, so their sessions get this length (they can be resized afterwards). */
 export const PROJECT_SESSION_MINUTES = 60;
-/** The smallest piece a session can be split into when only part of it fits. */
-export const MIN_PART_MINUTES = 5;
+/** The smallest piece a session can be split into when only part of it fits (the session minimum). */
+export const MIN_PART_MINUTES = MIN_SESSION_MINUTES;
 export const DAY_MINUTES = 24 * 60;
 
 /**
@@ -151,7 +152,7 @@ export const resizeSession: Command<{ sessionId: ID; startMinute: number; endMin
   const slot = slotOf(ctx, sessionId);
   if (!slot) return fail("That session isn't on the timebox.");
   const minutes = endMinute - startMinute;
-  if (minutes < Math.max(SNAP_MINUTES, s.workedMinutes)) return fail(s.workedMinutes > SNAP_MINUTES ? `It can't be shorter than the ${s.workedMinutes} minutes already worked.` : `A session lasts at least ${SNAP_MINUTES} minutes.`);
+  if (minutes < Math.max(MIN_SESSION_MINUTES, s.workedMinutes)) return fail(s.workedMinutes > MIN_SESSION_MINUTES ? `It can't be shorter than the ${s.workedMinutes} minutes already worked.` : `A session lasts at least ${MIN_SESSION_MINUTES} minutes.`);
   const problem = placementProblem(ctx, { sessionId, date: slot.date, startMinute, endMinute }, { allowPast: startMinute === slot.startMinute });
   if (problem) return fail(problem);
   return done(new ChangeBuilder().put("slots", { ...touch(slot, ctx), startMinute, endMinute }).put("sessions", { ...touch(s, ctx), plannedMinutes: minutes }));

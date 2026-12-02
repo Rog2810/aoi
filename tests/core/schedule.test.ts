@@ -97,6 +97,10 @@ describe("placing part of a session in a short gap", () => {
     expect(own.find((x) => x.seq === 3)).toMatchObject({ plannedMinutes: 30, workedMinutes: 0 });
     expect(estimateMinutes(own)).toBe(45 + 60);
   });
+  it("won't make either part shorter than 15 minutes", () => {
+    expect(no(gap, scheduleSession, { sessionId: "b", date: today, startMinute: 660, minutes: 10 }).error).toMatch(/15 minutes/);
+    expect(no(gap, scheduleSession, { sessionId: "b", date: today, startMinute: 660, minutes: 50 }).error).toMatch(/15 minutes/); // leaves 10
+  });
   it("won't split a started session or leave a sliver", () => {
     const started: Snapshot = { ...gap, sessions: gap.sessions.map((x) => (x.id === "b" ? { ...x, workedMinutes: 10 } : x)) };
     expect(no(started, scheduleSession, { sessionId: "b", date: today, startMinute: 660, minutes: 30 }).error).toMatch(/started/);

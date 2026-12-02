@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { hasNoWork, isEmptyData, loadDemoData } from "@/core/commands/data";
 import { completeTask, reopenTask } from "@/core/commands/tasks";
 import { sessionsOf, subtasksAllDone } from "@/core/derive";
@@ -28,6 +28,11 @@ export default function TasksPage() {
   const [adding, setAdding] = useState(false);
   const [askParent, setAskParent] = useState<Task | null>(null);
   const [notice, setNotice] = useState<string>();
+  // "/tasks?task=<id>" (from the Timebox's "Open task") opens that task's panel.
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("task");
+    if (id) setSelected(id);
+  }, []);
 
   if (!snap || !clock) return <p role="status">Loading…</p>;
   const { today } = clock;

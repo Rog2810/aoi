@@ -89,7 +89,7 @@ export const loadDemoData: Command<void> = (ctx) => {
   slot(session("t6", 1, 20), d0, "19:00", "19:20");
 
   task("t7", "Renew library books", 2, -5, { categoryIds: ["personal"] });
-  session("t7", 1, 10);
+  session("t7", 1, 15);
 
   b.put("projects", { id: "demo-p1", ...base(-10), title: "Aoi app", categoryIds: ["personal"], tagIds: [], status: "active", weeklyTargetMinutes: 240 });
   task("t8", "Build the session board", 4, -1, { projectId: "demo-p1", categoryIds: ["personal"] });

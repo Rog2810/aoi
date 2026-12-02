@@ -1,0 +1,169 @@
+"use client";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
+import { dayWindow } from "@/core/commands/schedule";
+import type { DateKey, ID } from "@/core/model";
+import type { Snapshot } from "@/core/snapshot";
+import { addDays } from "@/lib/dates";
+import { dayName, duration, hm } from "@/ui/format";
+import { Button, Panel } from "@/ui/parts";
+import { daySummary, eventsInDay, nowMinute, range, sessionsInDay, type Drop, type Dragged, type SessionBlock } from "./view";
+import s from "./timebox.module.css";
+
+/** Pixels per minute on the column: one hour = 72 px. */
+export const PX = 1.2;
+/** Blocks shorter than this (in minutes) show their title and time on one line, since two lines don't fit. */
+const COMPACT_BELOW = 25;
+
+interface Props {
+  snap: Snapshot;
+  day: DateKey;
+  today: DateKey;
+  now: Date;
+  onDay: (day: DateKey) => void;
+  scrollerRef: RefObject<HTMLDivElement | null>;
+  colRef: RefObject<HTMLDivElement | null>;
+  selected: ID | null;
+  onSelect: (id: ID | null) => void;
+  /** The session being moved or resized (drawn faded), and the outline of where it would land. */
+  liftedId: ID | null;
+  drop: Drop | null;
+  onDragStart: (e: ReactPointerEvent<HTMLElement>, what: Dragged, label: string, grab?: number) => void;
+  onUnschedule: (b: SessionBlock) => void;
+}
+
+const STATE_WORDS = { done: "finished", started: "started", scheduled: "scheduled", missed: "missed", waiting: "waiting", dropped: "dropped" } as const;
+
+/** One day, from the day-end time to the next morning, as a single tall column. */
+export default function DayColumn({ snap, day, today, now, onDay, scrollerRef, colRef, selected, onSelect, liftedId, drop, onDragStart, onUnschedule }: Props) {
+  const router = useRouter();
+  const win = dayWindow(snap.settings.dayEndMinute);
+  const y = (m: number) => (m - win.from) * PX;
+  const events = eventsInDay(snap, day);
+  const sessions = sessionsInDay(snap, day, today);
+  const sum = daySummary(snap, day, today, now);
+  const nowM = nowMinute(day, today, now);
+  const sel = sessions.find((b) => b.sessionId === selected);
+  const popRef = useRef<HTMLDivElement>(null);
+  const [yy, mm, dd] = day.split("-").map(Number);
+  const date = new Date(Date.UTC(yy, mm - 1, dd));
+
+  // The options box closes on any press outside it (or on its block, which toggles it).
+  useEffect(() => {
+    if (!selected) return;
+    const away = (e: PointerEvent) => {
+      const t = e.target as Element | null;
+      if (popRef.current?.contains(t) || t?.closest?.(`[data-session="${selected}"]`)) return;
+      onSelect(null);
+    };
+    document.addEventListener("pointerdown", away, true);
+    return () => document.removeEventListener("pointerdown", away, true);
+  }, [selected, onSelect]);
+  useEffect(() => {
+    if (sel) popRef.current?.querySelector<HTMLElement>("button, a")?.focus();
+  }, [sel?.sessionId]); // eslint-disable-line react-hooks/exhaustive-deps -- focus when a block is chosen
+
+  const lines = [];
+  for (let m = win.from; m < win.to; m += 30) {
+    const midnight = m === 24 * 60;
+    lines.push(
+      <div key={m} className={`${s.hr} ${m % 60 ? s.half : ""} ${midnight ? s.midnight : ""}`} style={{ top: y(m) }}>
+        {m % 60 === 0 && <span className={s.hl}>{midnight ? "00:00 ▸" : hm(m)}</span>}
+      </div>,
+    );
+  }
+
+  const blockClass = (b: SessionBlock) =>
+    [s.blk, s.session, b.end - b.start < COMPACT_BELOW && s.compact, b.movable && s.movable, b.state === "started" && s.started, b.state === "done" && s.done, b.state === "missed" && s.missed, selected === b.sessionId && s.selected, liftedId === b.sessionId && s.lifted]
+      .filter(Boolean)
+      .join(" ");
+
+  return (
+    <Panel title={dayName(day, today)} id="day-h" code="02 / DAY">
+      <div className={s.dayBar}>
+        <span className={s.dnum} aria-hidden="true">{dd}</span>
+        <div className={s.dname}>
+          <b>{new Intl.DateTimeFormat(undefined, { weekday: "long", timeZone: "UTC" }).format(date)}</b>
+          <span className={s.meta}>{new Intl.DateTimeFormat(undefined, { dateStyle: "long", timeZone: "UTC" }).format(date)}</span>
+        </div>
+        <Button icon="left" aria-label="Previous day" onClick={() => onDay(addDays(day, -1))} />
+        <Button icon="right" aria-label="Next day" onClick={() => onDay(addDays(day, 1))} />
+        {day !== today && <Button onClick={() => onDay(today)}>Today</Button>}
+        <div className={s.sum}>
+          <span><b>{sum.sessions}</b><small>Sessions</small></span>
+          <span><b>{duration(sum.planned)}</b><small>Planned</small></span>
+          <span><b>{duration(sum.free)}</b><small>Free</small></span>
+        </div>
+      </div>
+
+      <div className={s.scroller} ref={scrollerRef} data-scroll="">
+        <div className={s.col} ref={colRef} style={{ height: y(win.to) }} aria-label={`Timebox for ${dayName(day, today)}, ${hm(win.from)} to ${hm(win.to)} the next morning`}>
+          {nowM !== null && nowM > win.from && <div className={s.past} style={{ height: y(Math.min(nowM, win.to)) }} aria-hidden="true" />}
+          {lines}
+
+          {events.map((e) => (
+            <div key={e.id} className={`${s.blk} ${s.event} ${e.parallel ? s.parallel : ""} ${e.end - e.start < COMPACT_BELOW ? s.compact : ""}`} style={{ top: y(e.start), height: y(e.end) - y(e.start), left: 0, right: 0 }}>
+              <span className={s.bt}>{e.title}</span>
+              <span className={s.bm}>{range(e.start, e.end)}{e.parallel ? " · parallel work OK" : ""}</span>
+            </div>
+          ))}
+
+          {sessions.map((b) => (
+            <button
+              key={b.sessionId}
+              type="button"
+              data-session={b.sessionId}
+              className={blockClass(b)}
+              style={{ top: y(b.start), height: y(b.end) - y(b.start), left: b.beside ? "42%" : 0, right: 0 }}
+              aria-label={`${b.owner.title}, session ${b.number}, ${range(b.start, b.end)}, ${STATE_WORDS[b.state]}. Options.`}
+              onPointerDown={(e) => {
+                if (!b.movable) return;
+                const grab = Math.round((e.clientY - e.currentTarget.getBoundingClientRect().top) / PX);
+                onDragStart(e, { kind: "session", sessionId: b.sessionId, minutes: b.end - b.start, worked: b.worked, placed: true }, `${b.owner.title} · S${b.number}`, grab);
+              }}
+              onClick={(e) => {
+                // Mouse presses are handled by the drag code (a press without moving selects); keyboard opens here.
+                if (e.detail === 0 || !b.movable) onSelect(selected === b.sessionId ? null : b.sessionId);
+              }}
+            >
+              <span className={s.bt}>{b.state === "done" ? "✓ " : ""}{b.owner.title} · S{b.number}</span>
+              <span className={s.bm}>{range(b.start, b.end)} · {b.state === "started" ? `${b.worked} of ${b.planned} min` : duration(b.end - b.start)}</span>
+              {b.movable && (
+                <span
+                  className={s.edge}
+                  aria-hidden="true"
+                  onPointerDown={(e) => {
+                    e.stopPropagation();
+                    onDragStart(e, { kind: "resize", sessionId: b.sessionId, start: b.start, worked: b.worked }, "");
+                  }}
+                />
+              )}
+            </button>
+          ))}
+
+          {drop && (
+            <div className={`${s.ghost} ${!drop.ok ? s.ghostBad : drop.part ? s.ghostPart : ""}`} style={{ top: y(drop.start), height: Math.max(12, y(drop.end) - y(drop.start)) }} aria-hidden="true">
+              {range(drop.start, drop.end)}
+              {" · "}
+              {!drop.ok ? drop.problem : drop.part ? `Fits ${duration(drop.end - drop.start)} of ${duration(drop.total)}; the rest stays unscheduled` : duration(drop.end - drop.start)}
+            </div>
+          )}
+
+          {nowM !== null && nowM >= win.from && nowM <= win.to && <div className={s.now} style={{ top: y(nowM) }} aria-hidden="true" />}
+
+          {sel && (
+            <div ref={popRef} className={s.pop} style={{ top: y(sel.start) }} role="dialog" aria-label="Session options" onKeyDown={(e) => e.key === "Escape" && onSelect(null)}>
+              <span className={s.popKind}>{STATE_WORDS[sel.state]} session</span>
+              <span className={s.popTitle}>{sel.owner.title} · Session {sel.number}</span>
+              <span className={s.meta}>{dayName(day, today)} {range(sel.start, sel.end)} · {duration(sel.end - sel.start)}</span>
+              <div className={s.popActions}>
+                {sel.movable && <Button size="small" onClick={() => onUnschedule(sel)}>Unschedule</Button>}
+                {sel.owner.type === "task" && <Button size="small" onClick={() => router.push(`/tasks?task=${sel.owner.id}`)}>Open task</Button>}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </Panel>
+  );
+}

@@ -54,6 +54,34 @@
   background-image: radial-gradient(var(--line) 1.2px, transparent 1.4px); background-size: 6px 6px;
 }
 
+/* ---------- Tabs: the dark fill rises from the bottom ---------- */
+.tabs { display: flex; gap: 4px; }
+.tab {
+  position: relative; isolation: isolate; overflow: hidden; flex: 1; height: 34px; border: 0;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  background: var(--sunk); color: var(--ink2); font: 600 13px/1 var(--display); letter-spacing: 0.1em; text-transform: uppercase;
+  cursor: pointer; transition: color 0.2s;
+}
+.tab::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--block); transform: scaleY(0); transform-origin: bottom; transition: transform var(--mid) var(--ease); }
+.tab b { font: 600 13px/1 var(--display); opacity: 0.75; }
+.tabOn::before { transform: scaleY(1); }
+.tabOn { color: var(--onblock); }
+.tabOn::after { content: ""; position: absolute; left: 50%; bottom: 0; width: 10px; height: 3px; background: var(--blue); transform: translateX(-50%); }
+.tab:hover:not(.tabOn) { color: var(--ink); }
+.tab:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--blue); }
+
+/* ---------- Toast ---------- */
+.toast {
+  --c: 8px;
+  position: fixed; left: 50%; bottom: 28px; z-index: 70; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 10px; max-width: min(560px, calc(100vw - 32px)); padding: 10px 16px;
+  background: var(--block); color: var(--onblock); font-size: 13px; box-shadow: var(--lift);
+  clip-path: polygon(var(--c) 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%, 0 var(--c));
+  animation: toast var(--mid) var(--ease) both;
+}
+.toastError { background: var(--red); color: var(--onred); }
+@keyframes toast { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+
 /* ---------- Section divider: chip + hairline ---------- */
 .divider { display: flex; align-items: center; gap: 8px; }
 .chip { padding: 4px 8px; background: var(--sunk); color: var(--ink2); font: 600 10px/1 var(--display); letter-spacing: 0.14em; text-transform: uppercase; }

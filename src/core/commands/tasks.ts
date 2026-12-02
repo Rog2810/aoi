@@ -1,11 +1,12 @@
 import { ChangeBuilder } from "../changeset";
 import { done, fail, stamp, todayOf, touch, type Command } from "../command";
 import { nextSeq, sessionsOf } from "../derive";
+import { MIN_SESSION_MINUTES } from "../limits";
 import type { DateKey, ID, Session, Task } from "../model";
 import type { Snapshot } from "../snapshot";
 
 /** Limits live here, not in the database, so they can change later. Tags have no limit; a task has at most one type. */
-export const LIMITS = { categories: 2, estimateMinutes: 100 * 60, sessionMinutes: 24 * 60 } as const;
+export const LIMITS = { categories: 2, estimateMinutes: 100 * 60, sessionMinutes: 24 * 60, minSessionMinutes: MIN_SESSION_MINUTES } as const;
 
 export interface TaskInput {
   title: string;
@@ -29,8 +30,8 @@ export function validateTask(i: TaskInput, snap: Snapshot): Record<string, strin
   if (!i.title.trim()) e.title = "Enter a title.";
   if (!/^\d{4}-\d{2}-\d{2}$/.test(i.dueDate)) e.dueDate = "Choose a due date.";
   if (i.dueTime !== undefined && i.dueTime !== "" && !/^([01]\d|2[0-3]):[0-5]\d$/.test(i.dueTime)) e.dueTime = "Enter a time like 17:30, or leave it empty.";
-  if (!isWhole(i.estimateMinutes, 1, LIMITS.estimateMinutes)) e.estimateMinutes = "Enter whole minutes, 1 or more.";
-  if (i.preferredSessionMinutes !== undefined && !isWhole(i.preferredSessionMinutes, 1, LIMITS.sessionMinutes)) e.preferredSessionMinutes = "Enter whole minutes, 1 or more, or leave it empty.";
+  if (!isWhole(i.estimateMinutes, MIN_SESSION_MINUTES, LIMITS.estimateMinutes)) e.estimateMinutes = `Enter whole minutes, ${MIN_SESSION_MINUTES} or more.`;
+  if (i.preferredSessionMinutes !== undefined && !isWhole(i.preferredSessionMinutes, MIN_SESSION_MINUTES, LIMITS.sessionMinutes)) e.preferredSessionMinutes = `Enter whole minutes, ${MIN_SESSION_MINUTES} or more, or leave it empty.`;
   if (i.categoryIds.length > LIMITS.categories) e.categoryIds = `Choose at most ${LIMITS.categories} categories.`;
   else if (i.categoryIds.some((id) => !snap.categories.some((c) => c.id === id))) e.categoryIds = "One of these categories no longer exists.";
   if (i.tagIds.some((id) => !snap.tags.some((t) => t.id === id))) e.tagIds = "One of these tags no longer exists.";
@@ -44,11 +45,16 @@ export function validateTask(i: TaskInput, snap: Snapshot): Record<string, strin
   return e;
 }
 
-/** An estimate cut into session lengths: 180 min at 45 => 45, 45, 45, 45. The last one takes any remainder. */
+/**
+ * An estimate cut into session lengths: 180 min at 45 => 45, 45, 45, 45. The last one takes any remainder, and a
+ * remainder shorter than the session minimum joins the one before it (100 at 45 => 45, 55, not 45, 45, 10).
+ */
 export function splitEstimate(estimate: number, preferred?: number): number[] {
   const size = preferred && preferred > 0 ? Math.min(preferred, estimate) : estimate;
   const count = Math.ceil(estimate / size);
-  return Array.from({ length: count }, (_, i) => (i === count - 1 ? estimate - size * i : size));
+  const parts = Array.from({ length: count }, (_, i) => (i === count - 1 ? estimate - size * i : size));
+  if (parts.length > 1 && parts[parts.length - 1] < MIN_SESSION_MINUTES) parts[parts.length - 2] += parts.pop()!;
+  return parts;
 }
 
 /** Creates a task and its waiting sessions. Scheduling them is a separate step. */
@@ -81,7 +87,8 @@ export const createTask: Command<TaskInput> = (ctx, i) => {
 export const addTaskSession: Command<{ taskId: ID; minutes: number }> = (ctx, { taskId, minutes }) => {
   const task = ctx.snap.tasks.find((t) => t.id === taskId);
   if (!task || task.closed) return fail("That task is no longer open.");
-  if (!isWhole(minutes, 1, LIMITS.sessionMinutes)) return fail("Enter whole minutes from 1 to 1440.", { minutes: "Enter whole minutes from 1 to 1440." });
+  const msg = `Enter whole minutes from ${MIN_SESSION_MINUTES} to ${LIMITS.sessionMinutes}.`;
+  if (!isWhole(minutes, MIN_SESSION_MINUTES, LIMITS.sessionMinutes)) return fail(msg, { minutes: msg });
   const session: Session = { id: ctx.newId(), ...stamp(ctx), ownerType: "task", ownerId: taskId, seq: nextSeq(taskId, ctx.snap.sessions), plannedMinutes: minutes, defaultMinutes: minutes, workedMinutes: 0 };
   return done(new ChangeBuilder().put("sessions", session));
 };

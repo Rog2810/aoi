@@ -9,7 +9,8 @@ const input = (extra: Partial<TaskInput> = {}): TaskInput => ({ title: "Lab repo
 describe("splitEstimate", () => {
   it("cuts an estimate into preferred lengths, the last taking the remainder", () => {
     expect(splitEstimate(180, 45)).toEqual([45, 45, 45, 45]);
-    expect(splitEstimate(100, 45)).toEqual([45, 45, 10]);
+    expect(splitEstimate(100, 45)).toEqual([45, 55]); // a 10-minute remainder joins the session before it
+    expect(splitEstimate(105, 45)).toEqual([45, 45, 15]);
     expect(splitEstimate(60)).toEqual([60]);
     expect(splitEstimate(20, 45)).toEqual([20]);
   });
@@ -40,6 +41,11 @@ describe("addTaskSession", () => {
     const added = s.sessions.find((x) => x.id === "id1")!;
     expect(added.seq).toBe(3);
     expect(estimateMinutes(sessionsOf("t", s.sessions))).toBe(85);
+  });
+  it("refuses sessions under 15 minutes", () => {
+    const snap: Snapshot = { ...emptySnapshot(), tasks: [task("t")] };
+    expect(err(snap, addTaskSession, { taskId: "t", minutes: 10 }).error).toMatch(/15/);
+    expect(err(snap, createTask, input({ estimateMinutes: 10 })).fields?.estimateMinutes).toMatch(/15/);
   });
 });
 

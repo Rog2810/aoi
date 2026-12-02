@@ -1,0 +1,252 @@
+"use client";
+import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import type { Ctx } from "@/core/command";
+import { dayWindow, resizeSession, scheduleProjectSession, scheduleSession, SNAP_MINUTES, unscheduleSession } from "@/core/commands/schedule";
+import type { DateKey, ID } from "@/core/model";
+import type { Snapshot } from "@/core/snapshot";
+import { useClock, useDispatch, useSnapshot } from "@/store/react";
+import { dayName, duration } from "@/ui/format";
+import { Toast } from "@/ui/parts";
+import Backlog, { type BacklogTab } from "./Backlog";
+import DayColumn, { PX } from "./DayColumn";
+import ScheduleDialog, { type ScheduleTarget } from "./ScheduleDialog";
+import NewSessionDialog from "./NewSessionDialog";
+import { nowMinute, planDrop, range, sessionsInDay, type Drop, type Dragged, type SessionBlock } from "./view";
+import s from "./timebox.module.css";
+
+interface DragState { what: Dragged; label: string; grab: number; x0: number; y0: number; moved: boolean }
+type Notice = { message: string; tone: "info" | "error" } | null;
+
+export default function TimeboxPage() {
+  const snap = useSnapshot();
+  const clock = useClock();
+  return snap && clock ? <Board snap={snap} now={clock.now} today={clock.today} /> : <p role="status">Loading…</p>;
+}
+
+function Board({ snap, now, today }: { snap: Snapshot; now: Date; today: DateKey }) {
+  const dispatch = useDispatch();
+  const [day, setDay] = useState<DateKey>(today);
+  const [tab, setTab] = useState<BacklogTab>("unscheduled");
+  const [selected, setSelected] = useState<ID | null>(null);
+  const [target, setTarget] = useState<ScheduleTarget | null>(null);
+  const [notice, setNotice] = useState<Notice>(null);
+  const [drop, setDropState] = useState<Drop | null>(null);
+  const dropRef = useRef<Drop | null>(null); // the same value, readable when the pointer is released
+  const setDrop = (d: Drop | null) => {
+    dropRef.current = d;
+    setDropState(d);
+  };
+  const [pointer, setPointer] = useState<{ x: number; y: number; label: string } | null>(null);
+  const [dragId, setDragId] = useState<ID | null>(null);
+  const [newFor, setNewFor] = useState<ID | "" | null>(null);
+  const [overBacklog, setOverBacklogState] = useState(false);
+  const overBacklogRef = useRef(false);
+  const setOverBacklog = (v: boolean) => {
+    overBacklogRef.current = v;
+    setOverBacklogState(v);
+  };
+  const backlogRef = useRef<HTMLDivElement>(null);
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const colRef = useRef<HTMLDivElement>(null);
+  const drag = useRef<DragState | null>(null);
+
+  // Drag handlers live outside React's render, so they read the latest data through refs.
+  const live = useRef({ snap, now, day, today });
+  live.current = { snap, now, day, today };
+  const ctx = (): Ctx => ({ snap: live.current.snap, now: live.current.now, newId: () => "" });
+  const win = dayWindow(snap.settings.dayEndMinute);
+
+  const say = (message: string, tone: "info" | "error" = "info") => setNotice({ message, tone });
+  const clearNotice = useCallback(() => setNotice(null), []);
+
+  /** Scrolls the day so `minute` sits near the top. */
+  const scrollTo = useCallback((minute: number) => {
+    const el = scrollerRef.current;
+    if (el) el.scrollTop = Math.max(0, (minute - dayWindow(live.current.snap.settings.dayEndMinute).from) * PX - 60);
+  }, []);
+  useEffect(() => {
+    scrollTo(nowMinute(day, today, new Date()) ?? 8 * 60);
+  }, [day]); // eslint-disable-line react-hooks/exhaustive-deps -- only when the day changes
+
+  /* ---------------- placing ---------------- */
+
+  const placeDrop = async (what: Dragged, date: DateKey, d: Extract<Drop, { ok: true }>): Promise<string | null> => {
+    const minutes = d.end - d.start;
+    const r =
+      what.kind === "resize"
+        ? await dispatch(resizeSession, { sessionId: what.sessionId, startMinute: d.start, endMinute: d.end })
+        : what.kind === "project"
+          ? await dispatch(scheduleProjectSession, { projectId: what.projectId, date, startMinute: d.start, minutes })
+          : await dispatch(scheduleSession, { sessionId: what.sessionId, date, startMinute: d.start, minutes: d.part ? minutes : undefined });
+    if (!r.ok) return r.error;
+    const when = `${dayName(date, today)} ${range(d.start, d.end)}`;
+    say(
+      what.kind === "resize"
+        ? `Now ${duration(minutes)} long. The task's estimate follows.`
+        : d.part
+          ? `Placed ${duration(minutes)} at ${when}. The other ${duration(d.total - minutes)} stays unscheduled.`
+          : `Placed at ${when}.`,
+    );
+    return null;
+  };
+
+  /* ---------------- dragging ---------------- */
+
+  const minuteAt = (clientY: number) => {
+    const r = colRef.current!.getBoundingClientRect();
+    return dayWindow(live.current.snap.settings.dayEndMinute).from + (clientY - r.top) / PX;
+  };
+  const snapTo = (m: number) => Math.round(m / SNAP_MINUTES) * SNAP_MINUTES;
+
+  const onMove = useCallback((e: PointerEvent) => {
+    const d = drag.current;
+    if (!d) return;
+    if (!d.moved && Math.hypot(e.clientX - d.x0, e.clientY - d.y0) < 4) return;
+    d.moved = true;
+    const sc = scrollerRef.current!;
+    const r = sc.getBoundingClientRect();
+    // Scroll the day while dragging near its top or bottom edge.
+    if (e.clientY < r.top + 40) sc.scrollTop -= 14;
+    else if (e.clientY > r.bottom - 40) sc.scrollTop += 14;
+    const inside = (rect: DOMRect) => e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom;
+    const over = inside(r);
+    const { day: dday } = live.current;
+    if (d.what.kind === "resize") setDrop(planDrop(ctx(), dday, d.what, snapTo(minuteAt(e.clientY))));
+    else {
+      // A block dragged from the timebox onto the backlog will be unscheduled on release.
+      const toBacklog = d.what.kind === "session" && Boolean(d.what.placed) && Boolean(backlogRef.current && inside(backlogRef.current.getBoundingClientRect()));
+      setOverBacklog(toBacklog);
+      setDrop(over && !toBacklog ? planDrop(ctx(), dday, d.what, snapTo(minuteAt(e.clientY) - d.grab)) : null);
+      setPointer({ x: e.clientX, y: e.clientY, label: toBacklog ? `${d.label} · unschedule` : d.label });
+    }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- reads everything through refs
+
+  const onUp = useCallback(() => {
+    window.removeEventListener("pointermove", onMove);
+    const d = drag.current;
+    const current = dropRef.current;
+    const toBacklog = overBacklogRef.current;
+    drag.current = null;
+    setPointer(null);
+    setDragId(null);
+    setDrop(null);
+    setOverBacklog(false);
+    if (!d) return;
+    if (d.moved && toBacklog && d.what.kind === "session") {
+      const b = sessionsInDay(live.current.snap, live.current.day, live.current.today).find((x) => x.sessionId === (d.what as { sessionId: ID }).sessionId);
+      if (b) void unschedule(b);
+      return;
+    }
+    if (!d.moved) {
+      // A press without moving on a block opens (or closes) its options.
+      const what = d.what;
+      if (what.kind === "session") setSelected((sel) => (sel === what.sessionId ? null : what.sessionId));
+      return;
+    }
+    if (!current) return;
+    if (!current.ok) return say(current.problem, "error");
+    void placeDrop(d.what, live.current.day, current).then((problem) => problem && say(problem, "error"));
+  }, [onMove]); // eslint-disable-line react-hooks/exhaustive-deps -- placeDrop and say only use stable setters and refs
+
+  useEffect(() => () => window.removeEventListener("pointermove", onMove), [onMove]);
+
+  const startDrag = (e: ReactPointerEvent<HTMLElement>, what: Dragged, label: string, grab = 0) => {
+    if (e.button !== 0) return;
+    // Presses on a button inside the row (its Schedule button) are clicks, not drags.
+    const btn = (e.target as Element).closest("button");
+    if (btn && btn !== e.currentTarget && e.currentTarget.contains(btn)) return;
+    e.preventDefault();
+    drag.current = { what, label, grab, x0: e.clientX, y0: e.clientY, moved: false };
+    setDragId(what.kind === "project" ? null : what.sessionId);
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp, { once: true });
+  };
+
+  /* ---------------- block options ---------------- */
+
+  const unschedule = async (b: SessionBlock) => {
+    const r = await dispatch(unscheduleSession, { sessionId: b.sessionId });
+    setSelected(null);
+    if (!r.ok) return say(r.error, "error");
+    say(b.owner.type === "project" ? `Removed ${b.owner.title} · S${b.number}. Project sessions only exist while scheduled.` : `${b.owner.title} · S${b.number} is back in Unscheduled.`);
+  };
+  const show = (date: DateKey, sessionId: ID, start: number) => {
+    setDay(date);
+    setSelected(sessionId);
+    requestAnimationFrame(() => scrollTo(start));
+  };
+
+  return (
+    <>
+      <div className={s.toolbar}>
+        <h1 className={s.pageTitle}>Timebox</h1>
+        <span className={s.hint}>Drag a session onto the day. Drag a block to move it, or its bottom edge to change its length. Days run {String(Math.floor(win.from / 60)).padStart(2, "0")}:00 to {String(Math.floor(win.from / 60)).padStart(2, "0")}:00.</span>
+      </div>
+
+      <div className={s.layout}>
+        <div ref={backlogRef} style={{ minHeight: 0 }}>
+          <Backlog
+            snap={snap}
+            today={today}
+            tab={tab}
+            onTab={setTab}
+            draggingId={dragId}
+            onDragStart={startDrag}
+            onSchedule={(what, title) => setTarget({ what: what as ScheduleTarget["what"], title, date: day < today ? today : day })}
+            onShow={show}
+            onNewSession={setNewFor}
+            unscheduleHint={overBacklog}
+          />
+        </div>
+        <DayColumn
+          snap={snap}
+          day={day}
+          today={today}
+          now={now}
+          onDay={(d) => {
+            setSelected(null);
+            setDay(d);
+          }}
+          scrollerRef={scrollerRef}
+          colRef={colRef}
+          selected={selected}
+          onSelect={setSelected}
+          liftedId={drop && dragId ? dragId : null}
+          drop={drop}
+          onDragStart={startDrag}
+          onUnschedule={(b) => void unschedule(b)}
+        />
+      </div>
+
+      {pointer && (
+        <div className={s.drag} style={{ left: pointer.x, top: pointer.y }} aria-hidden="true">
+          <span className={s.grip} style={{ backgroundImage: "radial-gradient(currentColor 1.4px, transparent 1.6px)" }} />
+          {pointer.label}
+        </div>
+      )}
+
+      <ScheduleDialog
+        target={target}
+        ctx={{ snap, now, newId: () => "" }}
+        today={today}
+        onClose={() => setTarget(null)}
+        onPlace={(t, date, d) => {
+          setDay(date);
+          return placeDrop(t.what, date, d);
+        }}
+      />
+
+      <NewSessionDialog
+        taskId={newFor}
+        snap={snap}
+        onClose={() => setNewFor(null)}
+        onAdded={(message) => {
+          setTab("unscheduled");
+          say(message);
+        }}
+      />
+
+      {notice && <Toast message={notice.message} tone={notice.tone} onDone={clearNotice} />}
+    </>
+  );
+}
