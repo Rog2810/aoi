@@ -34,6 +34,11 @@
   --shade: rgba(36, 34, 31, 0.62);
   --num-shadow: 0 1px 2px rgba(36, 34, 31, 0.28);
   --lift: 0 18px 40px rgba(0, 0, 0, 0.18);
+  /* Workload shading on the Home calendar: four steps of the blue (follows the theme's blue). */
+  --l1: color-mix(in srgb, var(--blue) 11%, transparent);
+  --l2: color-mix(in srgb, var(--blue) 21%, transparent);
+  --l3: color-mix(in srgb, var(--blue) 33%, transparent);
+  --l4: color-mix(in srgb, var(--blue) 48%, transparent);
 
   --body: var(--font-inter), Inter, system-ui, sans-serif;
   --display: var(--font-saira), "Saira Semi Condensed", "Arial Narrow", sans-serif;
@@ -102,6 +107,10 @@ html::-webkit-scrollbar-thumb, [data-scroll]::-webkit-scrollbar-thumb { border: 
 [data-scroll="drag"] { cursor: grab; }
 .dragging { user-select: none; }
 .dragging, .dragging * { cursor: grabbing !important; }
+
+/* Popups closing: a quick fade (see useExit.ts). Wins over the popup's own opening animation. */
+@keyframes aoi-leave { to { opacity: 0; } }
+.is-leaving, .is-leaving::backdrop { animation: aoi-leave 150ms ease forwards !important; pointer-events: none; }
 
 @media (prefers-reduced-motion: reduce) {
   :root { --fast: 1ms; --mid: 1ms; --slow: 1ms; }

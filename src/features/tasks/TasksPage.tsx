@@ -1,16 +1,16 @@
 "use client";
 import { useEffect, useState } from "react";
 import { hasNoWork, isEmptyData, loadDemoData } from "@/core/commands/data";
-import { completeTask, reopenTask } from "@/core/commands/tasks";
-import { sessionsOf, subtasksAllDone } from "@/core/derive";
-import type { ID, Task } from "@/core/model";
+import { sessionsOf } from "@/core/derive";
+import type { ID } from "@/core/model";
 import { useClock, useDispatch, useSnapshot } from "@/store/react";
 import { categoryColor } from "@/ui/categories";
 import { plural } from "@/ui/format";
-import { Button, Dialog, Panel, formStyles } from "@/ui/parts";
+import { Button, Panel, formStyles } from "@/ui/parts";
 import NewTaskDialog from "./NewTaskDialog";
 import TaskDetail from "./TaskDetail";
 import TaskRow from "./TaskRow";
+import { useTaskToggle } from "./useTaskToggle";
 import { taskBoard } from "./view";
 import s from "./tasks.module.css";
 
@@ -26,8 +26,8 @@ export default function TasksPage() {
   const dispatch = useDispatch();
   const [selected, setSelected] = useState<ID | null>(null);
   const [adding, setAdding] = useState(false);
-  const [askParent, setAskParent] = useState<Task | null>(null);
   const [notice, setNotice] = useState<string>();
+  const { toggle, dialog } = useTaskToggle(snap, clock?.today, setNotice);
   // "/tasks?task=<id>" (from the Timebox's "Open task") opens that task's panel.
   useEffect(() => {
     const id = new URLSearchParams(window.location.search).get("task");
@@ -38,24 +38,6 @@ export default function TasksPage() {
   const { today } = clock;
   const board = taskBoard(snap, today);
   const task = snap.tasks.find((t) => t.id === selected);
-
-  /** Completes or reopens. After completing the last open subtask, asks whether the parent is done too. */
-  const toggle = async (t: Task) => {
-    const r = await dispatch(t.closed ? reopenTask : completeTask, { taskId: t.id });
-    if (!r.ok) return setNotice(r.error);
-    setNotice(undefined);
-    if (t.closed || !t.parentId) return;
-    const parent = snap.tasks.find((x) => x.id === t.parentId);
-    const after = snap.tasks.map((x) => (x.id === t.id ? { ...x, closed: { at: "", day: today, kind: "completed" as const } } : x));
-    if (parent && subtasksAllDone(parent, after)) setAskParent(parent);
-  };
-  const completeParent = async () => {
-    if (askParent) {
-      const r = await dispatch(completeTask, { taskId: askParent.id });
-      if (!r.ok) setNotice(r.error);
-    }
-    setAskParent(null);
-  };
 
   const open = board.notStarted.length + board.inProgress.length;
 
@@ -118,13 +100,7 @@ export default function TasksPage() {
 
       <NewTaskDialog open={adding} onClose={() => setAdding(false)} today={today} snap={snap} />
 
-      <Dialog open={askParent !== null} title="Complete the parent too?" onClose={() => setAskParent(null)}>
-        <p>Every subtask of “{askParent?.title}” is done. Complete it as well, or keep it open for work that isn’t listed, like a final review.</p>
-        <div className={formStyles.actions}>
-          <Button onClick={() => setAskParent(null)}>Keep it open</Button>
-          <Button variant="primary" icon="check" onClick={() => void completeParent()}>Complete parent</Button>
-        </div>
-      </Dialog>
+      {dialog}
     </>
   );
 }

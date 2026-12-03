@@ -7,12 +7,12 @@ import type { Snapshot } from "@/core/snapshot";
 import { addDays } from "@/lib/dates";
 import { dayName, duration, hm } from "@/ui/format";
 import { Button, Panel } from "@/ui/parts";
+import { LEAVING, useExit } from "@/ui/useExit";
 import { daySummary, eventsInDay, nowMinute, range, sessionsInDay, type Drop, type Dragged, type SessionBlock } from "./view";
 import s from "./timebox.module.css";
 
 /** Pixels per minute on the column: one hour = 72 px. */
 export const PX = 1.2;
-/** Blocks shorter than this (in minutes) show their title and time on one line, since two lines don't fit. */
 /** Blocks this long or shorter show title and time on one line. */
 const COMPACT_UP_TO = 25;
 
@@ -44,7 +44,12 @@ export default function DayColumn({ snap, day, today, now, onDay, scrollerRef, c
   const sessions = sessionsInDay(snap, day, today);
   const sum = daySummary(snap, day, today, now);
   const nowM = nowMinute(day, today, now);
-  const sel = sessions.find((b) => b.sessionId === selected);
+  const chosen = sessions.find((b) => b.sessionId === selected);
+  // Keep the last chosen block so its options box can fade out after it closes.
+  const lastSel = useRef(chosen);
+  if (chosen) lastSel.current = chosen;
+  const shown = useExit(Boolean(chosen));
+  const sel = chosen ?? (shown.mounted ? lastSel.current : undefined);
   const popRef = useRef<HTMLDivElement>(null);
   const [yy, mm, dd] = day.split("-").map(Number);
   const date = new Date(Date.UTC(yy, mm - 1, dd));
@@ -61,8 +66,8 @@ export default function DayColumn({ snap, day, today, now, onDay, scrollerRef, c
     return () => document.removeEventListener("pointerdown", away, true);
   }, [selected, onSelect]);
   useEffect(() => {
-    if (sel) popRef.current?.querySelector<HTMLElement>("button, a")?.focus();
-  }, [sel?.sessionId]); // eslint-disable-line react-hooks/exhaustive-deps -- focus when a block is chosen
+    if (chosen) popRef.current?.querySelector<HTMLElement>("button, a")?.focus();
+  }, [chosen?.sessionId]); // eslint-disable-line react-hooks/exhaustive-deps -- focus when a block is chosen
 
   const lines = [];
   for (let m = win.from; m < win.to; m += 30) {
@@ -153,7 +158,7 @@ export default function DayColumn({ snap, day, today, now, onDay, scrollerRef, c
           {nowM !== null && nowM >= win.from && nowM <= win.to && <div className={s.now} style={{ top: y(nowM) }} aria-hidden="true" />}
 
           {sel && (
-            <div ref={popRef} className={s.pop} style={{ top: y(sel.start) }} role="dialog" aria-label="Session options" onKeyDown={(e) => e.key === "Escape" && onSelect(null)}>
+            <div ref={popRef} className={`${s.pop} ${shown.leaving ? LEAVING : ""}`} style={{ top: y(sel.start) }} role="dialog" aria-label="Session options" onKeyDown={(e) => e.key === "Escape" && onSelect(null)}>
               <span className={s.popKind}>{STATE_WORDS[sel.state]} session</span>
               <span className={s.popTitle}>{sel.owner.title} · Session {sel.number}</span>
               <span className={s.meta}>{dayName(day, today)} {range(sel.start, sel.end)} · {duration(sel.end - sel.start)}</span>

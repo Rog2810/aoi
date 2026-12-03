@@ -125,6 +125,10 @@ export interface Project extends Base {
 export interface Reminder extends Base {
   title: string;
   lastDoneDay: DateKey;
+  /** How often it should be done, in days (laundry 7, wash sheets 30). On that day it is due; after it, overdue. */
+  everyDays: number;
+  /** The day it was done before the latest Done, so that Done can be undone the same day. */
+  previousDoneDay?: DateKey;
 }
 
 /** A scheduled session that was never started before its day ended. Kept for reports; it is not a completion. */
@@ -168,5 +172,14 @@ export interface Settings {
   sound: boolean;
 }
 
+/**
+ * Missions the user has claimed. Progress itself is worked out from sessions and tasks (missions.ts); only the
+ * claim is a fact. Keys are "<mission>@<period>", e.g. "daily-session@2026-12-02" or "weekly-hours@2026-11-30".
+ */
+export interface MissionClaims {
+  id: "missions";
+  claimed: string[];
+}
+
 /** One-of-a-kind records, kept together in the `meta` table. */
-export type Meta = Timer | QueueState | Settings;
+export type Meta = Timer | QueueState | Settings | MissionClaims;

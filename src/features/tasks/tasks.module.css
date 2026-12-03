@@ -52,7 +52,6 @@
 .sub { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .metaLine { font-size: 12px; color: var(--ink2); }
 .notes { font-size: 13.5px; line-height: 1.5; white-space: pre-wrap; }
-.linkish { padding: 0; border: 0; background: none; color: var(--blue); font: inherit; font-size: 12px; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 .sessions { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
 .sessions li { display: flex; align-items: center; gap: 10px; padding: 7px 10px; background: var(--sunk); }
 .seg { flex: none; width: 22px; height: 8px; border: 1.5px solid var(--ink); }
@@ -73,3 +72,8 @@
 .subtasks .doneSub { color: var(--ink2); text-decoration: line-through; }
 .panelActions { margin-top: auto; display: flex; gap: 6px; }
 .panelActions > * { flex: 1; }
+
+/* "Subtask of [Parent]": the parent is a button that opens it in the panel. */
+.parentRow { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.parentBtn { min-width: 0; max-width: 100%; text-transform: none; letter-spacing: 0.02em; }
+.parentBtn span:last-child { overflow: hidden; text-overflow: ellipsis; }

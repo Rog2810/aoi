@@ -16,10 +16,12 @@ interface Props {
   selected: boolean;
   onOpen: () => void;
   onToggle: () => void;
+  /** Called with true while the pointer is over the row (Home lights the task up on its calendar). */
+  onHover?: (on: boolean) => void;
 }
 
 /** One task on the board. Completed rows grey out under a COMPLETED stamp and offer Undo. */
-export default function TaskRow({ task, own, parent, color, today, selected, onOpen, onToggle }: Props) {
+export default function TaskRow({ task, own, parent, color, today, selected, onOpen, onToggle, onHover }: Props) {
   const done = Boolean(task.closed);
   const left = daysLeft(task.dueDate, today);
   const count = sessionCount(own);
@@ -30,7 +32,11 @@ export default function TaskRow({ task, own, parent, color, today, selected, onO
   const dueWords = left.late ? `${left.n} ${left.n === 1 ? "day" : "days"} overdue` : left.n === 0 ? "due today" : `${left.n} ${left.n === 1 ? "day" : "days"} left`;
 
   return (
-    <li className={[s.row, selected && s.selected, done && s.done].filter(Boolean).join(" ")}>
+    <li
+      className={[s.row, selected && s.selected, done && s.done].filter(Boolean).join(" ")}
+      onMouseEnter={onHover && (() => onHover(true))}
+      onMouseLeave={onHover && (() => onHover(false))}
+    >
       <button className={s.open} onClick={onOpen} aria-label={`${task.title}${done ? ", completed" : `, due ${longDate(task.dueDate)}, ${dueWords}`}. Open details.`}>
         <span className={s.title}><CatMark color={color} />{task.title}</span>
         <span className={s.meta}>{meta}</span>

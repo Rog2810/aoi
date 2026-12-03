@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addTaskSession, completeTask, createTask, reopenTask, splitEstimate, type TaskInput } from "../../src/core/commands/tasks";
+import { addTaskSession, completeTask, createTask, reopenTask, splitEstimate, updateTask, type TaskInput } from "../../src/core/commands/tasks";
 import { estimateMinutes, sessionsOf } from "../../src/core/derive";
 import { emptySnapshot, type Snapshot } from "../../src/core/snapshot";
 import { at, err, ok, session, slot, task } from "./helpers";
@@ -92,5 +92,20 @@ describe("completing and reopening a task", () => {
   it("refuses to complete a task twice", () => {
     const closed = ok(snap, completeTask, { taskId: "t" });
     expect(err(closed, completeTask, { taskId: "t" }).error).toMatch(/already closed/);
+  });
+});
+
+describe("editing a task", () => {
+  const base = { ...emptySnapshot(), tasks: [task("t", { title: "Old", typeId: "x" })], taskTypes: [], categories: [], tags: [] };
+  it("changes name, due date and time, type, categories and tags", () => {
+    const s = ok(base, updateTask, { taskId: "t", title: " New ", dueDate: "2026-12-20", dueTime: "17:30", typeId: undefined, categoryIds: [], tagIds: [] });
+    expect(s.tasks[0]).toMatchObject({ title: "New", dueDate: "2026-12-20", dueTime: "17:30" });
+    expect(s.tasks[0].typeId).toBeUndefined();
+    expect(s.tasks[0].rev).toBe(2);
+  });
+  it("checks the edited fields only", () => {
+    const r = err(base, updateTask, { taskId: "t", title: " ", dueDate: "nope", dueTime: "25:00", categoryIds: ["missing"], tagIds: [] });
+    expect(Object.keys(r.fields ?? {}).sort()).toEqual(["categoryIds", "dueDate", "dueTime", "title"]);
+    expect(err(base, updateTask, { taskId: "gone", title: "x", dueDate: "2026-12-20", categoryIds: [], tagIds: [] }).error).toMatch(/no longer/);
   });
 });

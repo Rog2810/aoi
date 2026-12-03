@@ -1,6 +1,8 @@
 "use client";
-import { useEffect, useId, useRef, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { Icon, type IconName } from "./icons";
+import { EXIT_MS, LEAVING } from "./useExit";
 import s from "./ui.module.css";
 
 const cx = (...names: (string | false | undefined)[]) => names.filter(Boolean).join(" ");
@@ -19,11 +21,14 @@ export function Button({ variant = "plain", size = "normal", icon, className, ch
 }
 
 /** The widget plate: tick, title, count, hairline and a small code label on the right. */
-export function Panel({ title, id, count, code, actions, decor, delay, className, style, children }: {
-  title: string; id: string; count?: ReactNode; code?: string; actions?: ReactNode; decor?: boolean; delay?: number; className?: string; style?: CSSProperties; children: ReactNode;
+export function Panel({ title, id, count, code, actions, decor, delay, className, style, guide, children }: {
+  title: string; id: string; count?: ReactNode; code?: string; actions?: ReactNode; decor?: boolean; delay?: number; className?: string; style?: CSSProperties;
+  /** Marks the panel as a stop of the page's ⓘ guide (see guide.tsx). */
+  guide?: string;
+  children: ReactNode;
 }) {
   return (
-    <section className={cx(s.panel, className)} aria-labelledby={id} style={{ ...style, ...(delay ? ({ "--delay": `${delay}ms` } as CSSProperties) : {}) }}>
+    <section className={cx(s.panel, className)} aria-labelledby={id} data-guide={guide} style={{ ...style, ...(delay ? ({ "--delay": `${delay}ms` } as CSSProperties) : {}) }}>
       <div className={s.head}>
         <span className={s.tick} aria-hidden="true" />
         <h2 className={s.title} id={id}>{title}</h2>
@@ -70,43 +75,106 @@ export const Stamp = () => (
 );
 
 /**
- * Side panel that fades in from the right while the page stays usable. Focus moves to its title when it opens,
- * and Esc inside it closes it.
+ * Side panel that fades in from the right while the page stays usable. Focus moves to its title when it opens.
+ * Esc inside it, the close button, or a press anywhere outside it closes it: it fades out, then calls onClose.
+ * Presses inside a dialog or picker opened from the panel (top layer) don't count as outside.
+ * It is drawn into <body> (a portal), so a widget's clipping or animation can never shrink it into the widget.
  */
 export function SidePanel({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   const id = useId();
   const head = useRef<HTMLHeadingElement>(null);
+  const box = useRef<HTMLElement>(null);
+  const [leaving, setLeaving] = useState(false);
+  const close = useRef(onClose);
+  close.current = onClose;
+  const timer = useRef<number | undefined>(undefined);
+  const requestClose = useRef(() => {
+    if (timer.current !== undefined) return;
+    setLeaving(true);
+    timer.current = window.setTimeout(() => close.current(), EXIT_MS);
+  });
+  useEffect(() => () => window.clearTimeout(timer.current), []);
   useEffect(() => head.current?.focus(), [title]);
-  return (
-    <aside className={s.side} aria-labelledby={id} data-scroll="" onKeyDown={(e) => e.key === "Escape" && onClose()}>
+  useEffect(() => {
+    const away = (e: PointerEvent) => {
+      const t = e.target as Element | null;
+      if (!t || box.current?.contains(t) || t.closest("dialog, [popover]")) return;
+      requestClose.current();
+    };
+    document.addEventListener("pointerdown", away, true);
+    return () => document.removeEventListener("pointerdown", away, true);
+  }, []);
+  const [host, setHost] = useState<HTMLElement | null>(null);
+  useEffect(() => setHost(document.body), []);
+  if (!host) return null;
+  return createPortal(
+    <aside ref={box} className={cx(s.side, leaving && LEAVING)} aria-labelledby={id} data-scroll="" onKeyDown={(e) => e.key === "Escape" && requestClose.current()}>
       <div className={s.sideHead}>
         <h2 className={s.plate} id={id} ref={head} tabIndex={-1}>{title}</h2>
-        <Button icon="close" aria-label="Close details" onClick={onClose} />
+        <Button icon="close" aria-label="Close details" onClick={() => requestClose.current()} />
       </div>
       {children}
-    </aside>
+    </aside>,
+    host,
   );
 }
 
-/** Native dialog: the browser traps focus, closes on Esc and returns focus to the button that opened it. */
+/**
+ * Native dialog: the browser traps focus, closes on Esc and returns focus to the button that opened it.
+ * A click on the dimmed backdrop closes it too (only when the press also started there, so dragging a text
+ * selection out of a field doesn't close it).
+ */
 export function Dialog({ open, title, onClose, children }: { open: boolean; title: string; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const downOnBackdrop = useRef(false);
   const id = useId();
+  const [leaving, setLeaving] = useState(false);
+  // While it fades out, keep showing what it showed last (the caller may already have cleared its state).
+  const last = useRef(children);
+  if (open) last.current = children;
+  const openRef = useRef(open);
+  openRef.current = open;
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
-    if (open && !d.open) d.showModal();
-    if (!open && d.open) d.close();
+    if (open) {
+      setLeaving(false);
+      if (!d.open) d.showModal();
+      return;
+    }
+    if (!d.open) return;
+    setLeaving(true);
+    const t = window.setTimeout(() => {
+      d.close();
+      setLeaving(false);
+    }, EXIT_MS);
+    return () => window.clearTimeout(t);
   }, [open]);
   return (
-    <dialog ref={ref} className={s.dialog} aria-labelledby={id} onClose={onClose}>
-      {open && (
+    <dialog
+      ref={ref}
+      className={cx(s.dialog, leaving && LEAVING)}
+      aria-labelledby={id}
+      // If the browser closes it by itself (it may on a repeated Esc), tell the caller so the two stay in step.
+      onClose={() => openRef.current && onClose()}
+      // Esc: don't let the browser close it at once; ask the caller, and it fades out from there.
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
+      onPointerDown={(e) => (downOnBackdrop.current = e.target === e.currentTarget)}
+      onClick={(e) => {
+        if (downOnBackdrop.current && e.target === e.currentTarget) onClose();
+        downOnBackdrop.current = false;
+      }}
+    >
+      {(open || leaving) && (
         <div className={s.dialogBody} data-scroll="">
           <div className={s.sideHead}>
             <h2 className={s.plate} id={id}>{title}</h2>
             <Button icon="close" aria-label="Close" onClick={onClose} />
           </div>
-          {children}
+          {open ? children : last.current}
         </div>
       )}
     </dialog>

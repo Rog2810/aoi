@@ -1,5 +1,6 @@
 /** What the Timebox page shows, worked out from the snapshot. Pure functions, so they are easy to test. */
 import type { Ctx } from "@/core/command";
+import { weekStartOf } from "@/core/day";
 import { MIN_SESSION_MINUTES } from "@/core/limits";
 import { DAY_MINUTES, dayWindow, freeMinutesFrom, MIN_PART_MINUTES, placementProblem, SNAP_MINUTES } from "@/core/commands/schedule";
 import { displayNumbers, isDropped, sessionState, sessionsOf, slotsBySession, type SessionState } from "@/core/derive";
@@ -171,14 +172,10 @@ export function scheduledDays(snap: Snapshot, today: DateKey): ScheduledDay[] {
     .filter((d) => d.rows.length > 0);
 }
 
+export { weekStartOf };
+
 export interface ProjectCard { project: Project; owner: Owner; next: number; weekMinutes: number; target?: number }
 
-/** The first day of the week holding `day`; weekStart 1 = Monday, 0 = Sunday. */
-export function weekStartOf(day: DateKey, weekStart: 0 | 1): DateKey {
-  const [y, m, d] = day.split("-").map(Number);
-  const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
-  return addDays(day, -((dow - weekStart + 7) % 7));
-}
 
 /** Active projects with this week's worked minutes and the number their next session will get. */
 export function projectCards(snap: Snapshot, today: DateKey): ProjectCard[] {

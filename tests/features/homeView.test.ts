@@ -1,0 +1,85 @@
+import { describe, expect, it } from "vitest";
+import { emptySnapshot, type Snapshot } from "../../src/core/snapshot";
+import { attention, calendarMonth, reminderCards, shiftMonth, todayRange, upcomingEvents, weekdayNames } from "../../src/features/home/view";
+import { at, session, slot, task } from "../core/helpers";
+
+const today = "2026-12-01";
+const stamp = { createdAt: "2026-11-20T12:00:00.000Z", updatedAt: "2026-11-20T12:00:00.000Z", rev: 1 };
+
+describe("month calendar", () => {
+  it("six weeks from the week start, with open tasks spanning creation to due date", () => {
+    const s: Snapshot = {
+      ...emptySnapshot(),
+      tasks: [
+        task("a", { createdAt: new Date(2026, 10, 30, 12).toISOString(), dueDate: "2026-12-03" }),
+        task("b", { createdAt: new Date(2026, 11, 2, 12).toISOString(), dueDate: "2026-12-02" }),
+        task("done", { dueDate: "2026-12-02", closed: { at: "", day: today, kind: "completed" } }),
+      ],
+    };
+    const weeks = calendarMonth(s, "2026-12", today);
+    expect(weeks).toHaveLength(6);
+    expect(weeks[0][0].date).toBe("2026-11-30"); // Monday
+    const cell = (d: string) => weeks.flat().find((c) => c.date === d)!;
+    expect(cell("2026-11-30")).toMatchObject({ inMonth: false, level: 1 });
+    expect(cell("2026-11-30").spans.map((x) => x.taskId)).toEqual(["a"]);
+    expect(cell("2026-12-02").spans.map((x) => x.taskId)).toEqual(["b", "a"]); // soonest due first; completed left out
+    expect(cell("2026-12-02").dues.map((x) => x.taskId)).toEqual(["b"]);
+    expect(cell(today).isToday).toBe(true);
+    expect(cell("2026-12-04").level).toBe(0);
+  });
+  it("orders a day's tasks like the agenda: due date, due time, then title (not creation order)", () => {
+    const made = (h: number) => new Date(2026, 10, 25, h).toISOString();
+    const s: Snapshot = {
+      ...emptySnapshot(),
+      tasks: [task("zebra", { title: "Zebra", createdAt: made(1), dueDate: "2026-12-04" }), task("apple", { title: "Apple", createdAt: made(2), dueDate: "2026-12-04" }), task("timed", { title: "Moon", createdAt: made(3), dueDate: "2026-12-04", dueTime: "09:00" })],
+    };
+    const cell = calendarMonth(s, "2026-12", today).flat().find((c) => c.date === "2026-12-04")!;
+    expect(cell.dues.map((x) => x.taskId)).toEqual(["timed", "apple", "zebra"]);
+  });
+  it("starts on Sunday when the week does", () => {
+    const s = { ...emptySnapshot(), settings: { ...emptySnapshot().settings, weekStart: 0 as const } };
+    expect(calendarMonth(s, "2026-12", today)[0][0].date).toBe("2026-11-29");
+    expect(weekdayNames(0)[0]).toMatch(/^Sun/);
+    expect(weekdayNames(1)[0]).toMatch(/^Mon/);
+  });
+  it("moves between months across years", () => {
+    expect(shiftMonth("2026-12", 1)).toBe("2027-01");
+    expect(shiftMonth("2026-01", -1)).toBe("2025-12");
+  });
+});
+
+describe("agenda events", () => {
+  it("lists the coming week's occurrences in order, without today's finished ones", () => {
+    const e = (id: string, extra: object) => ({ id, ...stamp, title: id, date: today, startMinute: 540, endMinute: 600, recurrence: "never" as const, overlapPolicy: "exclusive" as const, categoryIds: [], tagIds: [], ...extra });
+    const s: Snapshot = { ...emptySnapshot(), events: [e("weekly", { recurrence: "weekly", startMinute: 900, endMinute: 960 }), e("past", {}), e("later", { date: "2026-12-03" })] };
+    const list = upcomingEvents(s, today, 720);
+    expect(list.map((x) => x.key)).toEqual(["weekly@2026-12-01", "later@2026-12-03"]);
+  });
+});
+
+describe("today's timebox range", () => {
+  it("defaults to 07:00–23:00 and stretches to whole hours around anything outside", () => {
+    expect(todayRange(emptySnapshot(), today, at("12:00"))).toEqual({ from: 420, to: 1380 });
+    const s: Snapshot = { ...emptySnapshot(), tasks: [task("t")], sessions: [session("a", "t", 1)], slots: [slot("a", today, 390, 420), slot("x", today, 1400, 1450)] };
+    s.sessions.push(session("x", "t", 2));
+    expect(todayRange(s, today, at("12:00"))).toEqual({ from: 360, to: 1500 });
+  });
+});
+
+describe("reminders and attention", () => {
+  const r = (id: string, last: string, everyDays: number) => ({ id, ...stamp, title: id, lastDoneDay: last, everyDays });
+  const s: Snapshot = {
+    ...emptySnapshot(),
+    reminders: [r("ok", "2026-11-28", 7), r("due", "2026-11-24", 7), r("late", "2026-10-30", 30), r("fresh", today, 3)],
+    tasks: [task("t1", { dueDate: today }), task("t2", { dueDate: "2026-11-30" }), task("t3", { dueDate: "2026-11-29", closed: { at: "", day: today, kind: "completed" } })],
+  };
+  it("a reminder is due on its interval day and overdue after it; most overdue first", () => {
+    expect(reminderCards(s, today).map((c) => [c.reminder.id, c.days, c.status, c.doneToday])).toEqual([
+      ["late", 32, "overdue", false], ["due", 7, "due", false], ["fresh", 0, "ok", true], ["ok", 3, "ok", false],
+    ]);
+  });
+  it("counts overdue and due-today tasks and reminders apart (closed tasks left out)", () => {
+    const later = { ...s, reminders: [...s.reminders, r("over", "2026-11-20", 7)] };
+    expect(attention(later, today)).toEqual({ overdue: { tasks: 1, reminders: 2 }, today: { tasks: 1, reminders: 1 } });
+  });
+});

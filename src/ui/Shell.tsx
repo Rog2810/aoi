@@ -3,10 +3,14 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { updateSettings } from "@/core/commands/settings";
-import { daysBetween } from "@/lib/dates";
+import { attention, todayStats } from "@/features/home/view";
 import SessionBar from "@/features/timer/SessionBar";
 import { useClock, useDispatch, useSnapshot } from "@/store/react";
+import AttentionTag from "./AttentionTag";
+import Boot from "./Boot";
+import { LEAVING, useExit } from "./useExit";
 import { clockParts } from "./format";
+import { GuideOverlay, GuideProvider, useGuideSteps } from "./guide";
 import { Icon, type IconName } from "./icons";
 import { Button } from "./parts";
 import { installScrolling } from "./scrolling";
@@ -41,14 +45,26 @@ function useTheme(theme: "system" | "light" | "dark" | undefined) {
   }, [theme]);
 }
 
-/** Frame for every rebuilt page: top bar, hidden menu, then the page. */
+/** Frame for every rebuilt page: start animation, top bar, hidden menu, then the page. */
 export default function Shell({ children }: { children: ReactNode }) {
+  return (
+    <GuideProvider>
+      <Boot />
+      <Frame>{children}</Frame>
+    </GuideProvider>
+  );
+}
+
+function Frame({ children }: { children: ReactNode }) {
   const snap = useSnapshot();
   const clock = useClock();
   const dispatch = useDispatch();
   const path = usePathname();
   const [menu, setMenu] = useState(false);
   const [systemDark, setSystemDark] = useState(false);
+  const [guide, setGuide] = useState(false);
+  const steps = useGuideSteps();
+  const menuShown = useExit(menu);
 
   useEffect(() => installScrolling(), []);
   useTheme(snap?.settings.theme);
@@ -59,12 +75,18 @@ export default function Shell({ children }: { children: ReactNode }) {
     q.addEventListener("change", update);
     return () => q.removeEventListener("change", update);
   }, []);
-  useEffect(() => setMenu(false), [path]);
+  useEffect(() => {
+    setMenu(false);
+    setGuide(false);
+  }, [path]);
 
   const theme = snap?.settings.theme ?? "system";
   const dark = theme === "dark" || (theme === "system" && systemDark);
-  const overdue = snap && clock ? snap.tasks.filter((t) => !t.closed && daysBetween(clock.today, t.dueDate) < 0).length : 0;
+  const need = snap && clock ? attention(snap, clock.today) : null;
   const parts = clock ? clockParts(clock.now) : null;
+  // Home has its own Session widget, so the strip hides there and today's numbers take its place.
+  const home = path === "/";
+  const stats = home && snap && clock ? todayStats(snap, clock.today) : null;
 
   return (
     <>
@@ -82,27 +104,29 @@ export default function Shell({ children }: { children: ReactNode }) {
             <small aria-hidden="true">{parts.weekday}</small>
           </div>
         )}
-        <SessionBar />
+        <SessionBar hidden={home} />
         <div className={s.spacer} />
-        {overdue > 0 && (
-          <Link href="/tasks" className={s.alert} aria-label={`${overdue} overdue ${overdue === 1 ? "task" : "tasks"}. Open Tasks.`}>
-            <Icon name="alert" />
-            <b>{overdue}</b>
-            <small>OVERDUE</small>
-          </Link>
+        {stats && (
+          <>
+            <span className={s.stat}><b>{stats.sessions}</b><small>{stats.sessions === 1 ? "Session" : "Sessions"} today</small></span>
+            <span className={s.stat}><b>{stats.minutes}</b><small>Min worked</small></span>
+          </>
         )}
+        {need && <AttentionTag tone="red" icon="alert" label="OVERDUE" words="overdue" {...need.overdue} />}
+        {need && <AttentionTag tone="blue" icon="bell" label="TODAY" words="due today" {...need.today} />}
         <span className={s.sep} aria-hidden="true" />
         <Button
           icon={dark ? "sun" : "moon"}
           aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
           onClick={() => void dispatch(updateSettings, { theme: dark ? "light" : "dark" })}
         />
+        {steps.length > 0 && <Button icon="info" aria-label="How this page works" onClick={() => { setMenu(false); setGuide(true); }} />}
       </header>
 
-      {menu && (
+      {menuShown.mounted && (
         <>
-          <button className={s.scrim} aria-label="Close menu" onClick={() => setMenu(false)} />
-          <nav className={s.menu} id="main-menu" aria-label="Main" onKeyDown={(e) => e.key === "Escape" && setMenu(false)}>
+          <button className={`${s.scrim} ${menuShown.leaving ? LEAVING : ""}`} aria-label="Close menu" onClick={() => setMenu(false)} />
+          <nav className={`${s.menu} ${menuShown.leaving ? LEAVING : ""}`} id="main-menu" aria-label="Main" onKeyDown={(e) => e.key === "Escape" && setMenu(false)}>
             <span className={s.track} aria-hidden="true" />
             <ul className={s.items}>
               {NAV.map((n, i) => {
@@ -131,6 +155,7 @@ export default function Shell({ children }: { children: ReactNode }) {
       )}
 
       <main id="main" className={s.main}>{children}</main>
+      {guide && steps.length > 0 && <GuideOverlay steps={steps} onClose={() => setGuide(false)} />}
     </>
   );
 }

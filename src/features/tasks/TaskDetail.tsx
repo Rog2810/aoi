@@ -1,4 +1,5 @@
 "use client";
+import { usePathname, useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { addTaskSession } from "@/core/commands/tasks";
 import { estimateMinutes, sessionsOf, spentMinutes } from "@/core/derive";
@@ -8,6 +9,7 @@ import { useDispatch } from "@/store/react";
 import { categoryColor, namesOf } from "@/ui/categories";
 import { daysLeft, duration, longDate } from "@/ui/format";
 import { Button, CatMark, Divider, Field, Label, RemainingBadge, SidePanel } from "@/ui/parts";
+import EditTaskDialog from "./EditTaskDialog";
 import { sessionCount, sessionItems } from "./view";
 import s from "./tasks.module.css";
 
@@ -25,8 +27,11 @@ interface Props {
 /** Everything about one task, in the side panel. */
 export default function TaskDetail({ task, snap, today, onClose, onOpen, onToggle }: Props) {
   const dispatch = useDispatch();
+  const router = useRouter();
+  const onTasksPage = usePathname() === "/tasks";
   const [minutes, setMinutes] = useState(String(task.preferredSessionMinutes ?? 30));
   const [error, setError] = useState<string>();
+  const [editing, setEditing] = useState(false);
 
   const own = sessionsOf(task.id, snap.sessions);
   const items = sessionItems(snap, task.id, today);
@@ -56,9 +61,13 @@ export default function TaskDetail({ task, snap, today, onClose, onOpen, onToggl
         <span className={s.metaLine}>Due {longDate(task.dueDate)}{task.dueTime ? `, ${task.dueTime}` : ""}</span>
       </div>
       {parent && (
-        <span className={s.metaLine}>
-          Subtask of <button className={s.linkish} onClick={() => onOpen(parent.id)}>{parent.title}</button>
-        </span>
+        <div className={s.parentRow}>
+          <span className={s.metaLine}>Subtask of</span>
+          <Button size="small" className={s.parentBtn} onClick={() => onOpen(parent.id)} aria-label={`Subtask of ${parent.title}. Open the parent task.`}>
+            <CatMark color={categoryColor(parent.categoryIds, snap.categories)} />
+            <span>{parent.title}</span>
+          </Button>
+        </div>
       )}
       {project && <span className={s.metaLine}>Project: {project.title}</span>}
       {task.notes && <p className={s.notes}>{task.notes}</p>}
@@ -113,10 +122,13 @@ export default function TaskDetail({ task, snap, today, onClose, onOpen, onToggl
       )}
 
       <div className={s.panelActions}>
+        {/* On the Tasks page this spot holds Edit; elsewhere it takes you to the task there. */}
+        {onTasksPage ? <Button onClick={() => setEditing(true)}>Edit</Button> : <Button icon="tasks" onClick={() => router.push(`/tasks?task=${task.id}`)}>Open in Tasks</Button>}
         <Button variant="primary" icon={task.closed ? "undo" : "check"} onClick={() => onToggle(task)}>
           {task.closed ? "Reopen task" : "Complete task"}
         </Button>
       </div>
+      <EditTaskDialog task={task} open={editing} onClose={() => setEditing(false)} snap={snap} today={today} />
     </SidePanel>
   );
 }

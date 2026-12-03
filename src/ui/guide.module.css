@@ -1,0 +1,25 @@
+/* Guide overlay: everything dims except one region, outlined with corner brackets; a tip card sits beside it.
+   The tip and its outline always use the light palette so they read the same in both themes. */
+.guide { position: fixed; inset: 0; z-index: 90; animation: fade 0.25s ease both; }
+@keyframes fade { from { opacity: 0; } }
+.shade { position: absolute; inset: 0; background: var(--shade); }
+.hole {
+  position: absolute; box-shadow: 0 0 0 4000px var(--shade); outline: 1.5px solid #f1eee8; outline-offset: 3px;
+  transition: left 0.4s var(--ease), top 0.4s var(--ease), width 0.4s var(--ease), height 0.4s var(--ease);
+}
+.hole::before, .hole::after { content: ""; position: absolute; width: 14px; height: 14px; border: 2px solid #f1eee8; }
+.hole::before { left: -9px; top: -9px; border-right: 0; border-bottom: 0; }
+.hole::after { right: -9px; bottom: -9px; border-left: 0; border-top: 0; }
+.tip {
+  --c: 10px;
+  position: absolute; display: grid; gap: 8px; padding: 14px 16px; background: #f5f3ef; color: #24221f;
+  clip-path: polygon(var(--c) 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%, 0 var(--c));
+  transition: left 0.4s var(--ease), top 0.4s var(--ease);
+}
+.tip h3 { margin: 0; font: 600 18px/1.1 var(--display); letter-spacing: 0.04em; text-transform: uppercase; }
+.tip p { margin: 0; font-size: 13.5px; line-height: 1.5; }
+.close { position: absolute; left: 20px; top: 10px; }
+.nav { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; }
+.pips { display: flex; gap: 6px; }
+.pip, .pipOn { width: 26px; height: 3px; background: rgba(241, 238, 232, 0.35); }
+.pipOn { background: #f1eee8; }

@@ -83,6 +83,36 @@ export const createTask: Command<TaskInput> = (ctx, i) => {
   return done(b);
 };
 
+/** What the Edit form can change. Sessions, estimate and parent are managed elsewhere. */
+export interface TaskEdit {
+  taskId: ID;
+  title: string;
+  dueDate: DateKey;
+  dueTime?: string;
+  typeId?: ID;
+  categoryIds: string[];
+  tagIds: string[];
+}
+const EDITABLE = ["title", "dueDate", "dueTime", "typeId", "categoryIds", "tagIds"] as const;
+
+/** Changes a task's name, due date and time, type, categories and tags, with the same checks as creating one. */
+export const updateTask: Command<TaskEdit> = (ctx, { taskId, ...i }) => {
+  const task = ctx.snap.tasks.find((t) => t.id === taskId);
+  if (!task) return fail("That task no longer exists.");
+  const all = validateTask({ ...i, estimateMinutes: MIN_SESSION_MINUTES }, ctx.snap);
+  const fields = Object.fromEntries(Object.entries(all).filter(([k]) => (EDITABLE as readonly string[]).includes(k)));
+  if (Object.keys(fields).length) return fail("Check the highlighted fields.", fields);
+  return done(new ChangeBuilder().put("tasks", {
+    ...touch(task, ctx),
+    title: i.title.trim(),
+    dueDate: i.dueDate,
+    dueTime: i.dueTime || undefined,
+    typeId: i.typeId || undefined,
+    categoryIds: [...new Set(i.categoryIds)],
+    tagIds: [...new Set(i.tagIds)],
+  }));
+};
+
 /** Adds one more waiting session to an open task. The task's estimate grows with it (estimates are sums). */
 export const addTaskSession: Command<{ taskId: ID; minutes: number }> = (ctx, { taskId, minutes }) => {
   const task = ctx.snap.tasks.find((t) => t.id === taskId);
