@@ -13,7 +13,8 @@ import s from "./timebox.module.css";
 /** Pixels per minute on the column: one hour = 72 px. */
 export const PX = 1.2;
 /** Blocks shorter than this (in minutes) show their title and time on one line, since two lines don't fit. */
-const COMPACT_BELOW = 25;
+/** Blocks this long or shorter show title and time on one line. */
+const COMPACT_UP_TO = 25;
 
 interface Props {
   snap: Snapshot;
@@ -74,7 +75,7 @@ export default function DayColumn({ snap, day, today, now, onDay, scrollerRef, c
   }
 
   const blockClass = (b: SessionBlock) =>
-    [s.blk, s.session, b.end - b.start < COMPACT_BELOW && s.compact, b.movable && s.movable, b.state === "started" && s.started, b.state === "done" && s.done, b.state === "missed" && s.missed, selected === b.sessionId && s.selected, liftedId === b.sessionId && s.lifted]
+    [s.blk, s.session, b.end - b.start <= COMPACT_UP_TO && s.compact, b.movable && s.movable, b.state === "started" && s.started, b.state === "done" && s.done, b.state === "missed" && s.missed, selected === b.sessionId && s.selected, liftedId === b.sessionId && s.lifted]
       .filter(Boolean)
       .join(" ");
 
@@ -102,7 +103,7 @@ export default function DayColumn({ snap, day, today, now, onDay, scrollerRef, c
           {lines}
 
           {events.map((e) => (
-            <div key={e.id} className={`${s.blk} ${s.event} ${e.parallel ? s.parallel : ""} ${e.end - e.start < COMPACT_BELOW ? s.compact : ""}`} style={{ top: y(e.start), height: y(e.end) - y(e.start), left: 0, right: 0 }}>
+            <div key={e.id} className={`${s.blk} ${s.event} ${e.parallel ? s.parallel : ""} ${e.end - e.start <= COMPACT_UP_TO ? s.compact : ""}`} style={{ top: y(e.start), height: y(e.end) - y(e.start), left: 0, right: 0 }}>
               <span className={s.bt}>{e.title}</span>
               <span className={s.bm}>{range(e.start, e.end)}{e.parallel ? " · parallel work OK" : ""}</span>
             </div>

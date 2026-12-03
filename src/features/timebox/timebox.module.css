@@ -84,7 +84,7 @@
 }
 .bt { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bm { font: 500 11px/1.2 var(--display); letter-spacing: 0.06em; opacity: 0.85; white-space: nowrap; }
-/* Short blocks (under 25 min): title and time side by side on one line, centred in the block. */
+/* Short blocks (25 min or less): title and time side by side on one line, centred in the block. */
 .compact { flex-direction: row; align-items: center; gap: 10px; padding-top: 0; padding-bottom: 0; }
 .compact .bt { flex: 0 1 auto; min-width: 0; line-height: 1; }
 .compact .bm { flex: none; line-height: 1; }

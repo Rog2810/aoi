@@ -12,6 +12,8 @@
 .clock { display: flex; align-items: baseline; gap: 10px; padding-left: 16px; border-left: 1px solid var(--line); font: 600 22px/1 var(--display); font-variant-numeric: tabular-nums; letter-spacing: 0.02em; text-shadow: var(--num-shadow); }
 .clock small { font: 500 10px/1 var(--display); letter-spacing: 0.14em; color: var(--ink2); text-shadow: none; }
 .spacer { flex: 1; }
+/* While the session clock is showing, it fills this space itself. */
+.top:has([data-session-bar]) .spacer { display: none; }
 .alert {
   --c: 6px;
   display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 10px;

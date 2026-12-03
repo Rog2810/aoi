@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { updateSettings } from "@/core/commands/settings";
 import { daysBetween } from "@/lib/dates";
+import SessionBar from "@/features/timer/SessionBar";
 import { useClock, useDispatch, useSnapshot } from "@/store/react";
 import { clockParts } from "./format";
 import { Icon, type IconName } from "./icons";
@@ -81,6 +82,7 @@ export default function Shell({ children }: { children: ReactNode }) {
             <small aria-hidden="true">{parts.weekday}</small>
           </div>
         )}
+        <SessionBar />
         <div className={s.spacer} />
         {overdue > 0 && (
           <Link href="/tasks" className={s.alert} aria-label={`${overdue} overdue ${overdue === 1 ? "task" : "tasks"}. Open Tasks.`}>
