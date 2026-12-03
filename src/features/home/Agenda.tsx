@@ -21,13 +21,16 @@ interface Props {
   nowMinute: number;
   selected: ID | null;
   onOpen: (id: ID) => void;
+  /** The event whose panel is open, and opening one. */
+  selectedEvent: ID | null;
+  onOpenEvent: (id: ID) => void;
   onToggle: (t: Task) => void;
   onHover: (id: ID | null) => void;
   onError: (message: string) => void;
 }
 
 /** Open tasks by due date (today's completions at the bottom), or the coming week's events. */
-export default function Agenda({ snap, today, nowMinute, selected, onOpen, onToggle, onHover, onError }: Props) {
+export default function Agenda({ snap, today, nowMinute, selected, onOpen, selectedEvent, onOpenEvent, onToggle, onHover, onError }: Props) {
   const dispatch = useDispatch();
   const [tab, setTab] = useState<Tab>("tasks");
   const board = taskBoard(snap, today);
@@ -66,10 +69,13 @@ export default function Agenda({ snap, today, nowMinute, selected, onOpen, onTog
         ) : (
           <ul className={s.list} data-scroll="drag">
             {events.map(({ key, event: e, date }) => (
-              <li key={key} className={s.ev}>
-                <span className={s.evTitle}><CatMark color={categoryColor(e.categoryIds, snap.categories)} />{e.title}</span>
-                <span className={s.meta}>{dayName(date, today)} {hm(e.startMinute)}–{hm(e.endMinute)} · {RECURRENCE_WORDS[e.recurrence]}</span>
-                <span>{e.overlapPolicy === "exclusive" ? <Tag>Exclusive</Tag> : <Tag soft>Parallel work</Tag>}</span>
+              <li key={key}>
+                <button type="button" className={`${s.ev} ${e.id === selectedEvent ? s.evSel : ""}`} onClick={() => onOpenEvent(e.id)}
+                  aria-label={`${e.title}, ${dayName(date, today)} ${hm(e.startMinute)} to ${hm(e.endMinute)}. Open details.`}>
+                  <span className={s.evTitle}><CatMark color={categoryColor(e.categoryIds, snap.categories)} />{e.title}</span>
+                  <span className={s.meta}>{dayName(date, today)} {hm(e.startMinute)}–{hm(e.endMinute)} · {RECURRENCE_WORDS[e.recurrence]}</span>
+                  <span>{e.overlapPolicy === "exclusive" ? <Tag>Exclusive</Tag> : <Tag soft>Parallel work</Tag>}</span>
+                </button>
               </li>
             ))}
           </ul>

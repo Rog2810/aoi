@@ -96,8 +96,8 @@ function ReminderDetail({ reminder: r, today, onClose, act }: { reminder: Remind
         <dt>{status === "overdue" ? "Was due" : "Next due"}</dt><dd>{longDate(nextDue)}</dd>
       </dl>
       <div className={s.panelActions}>
-        <Button onClick={() => setRemoving(true)}>Remove</Button>
         <Button onClick={() => setEditing(true)}>Edit</Button>
+        <Button variant="danger" onClick={() => setRemoving(true)}>Remove</Button>
         {doneToday ? (
           <Button variant="primary" icon="undo" disabled={!r.previousDoneDay} onClick={() => void act(dispatch(undoReminder, { id: r.id }))}>Undo</Button>
         ) : (
@@ -110,7 +110,7 @@ function ReminderDetail({ reminder: r, today, onClose, act }: { reminder: Remind
         <p>“{r.title}” will be removed. This can't be undone.</p>
         <div className={formStyles.actions}>
           <Button onClick={() => setRemoving(false)}>Keep it</Button>
-          <Button variant="primary" onClick={async () => { await act(dispatch(deleteReminder, { id: r.id })); setRemoving(false); onClose(); }}>Remove</Button>
+          <Button variant="danger" onClick={async () => { await act(dispatch(deleteReminder, { id: r.id })); setRemoving(false); onClose(); }}>Remove</Button>
         </div>
       </Dialog>
     </SidePanel>

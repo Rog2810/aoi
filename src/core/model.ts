@@ -105,6 +105,8 @@ export interface CalendarEvent extends Base {
   startMinute: number;
   endMinute: number;
   recurrence: Recurrence;
+  /** Last day a repeating event may fall on (inclusive). Missing means it repeats forever. Never set on one-off events. */
+  repeatUntil?: DateKey;
   /** Always chosen by the user. Exclusive events block sessions; the other kind allows parallel work. */
   overlapPolicy: "exclusive" | "allows-parallel-work";
   categoryIds: string[];

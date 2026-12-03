@@ -104,6 +104,8 @@ export const loadDemoData: Command<void> = (ctx) => {
   event("e1", "Chemistry lecture", -14, "09:00", "10:30", "weekly", "exclusive", { categoryIds: ["school"] });
   event("e2", "Study group", 0, "13:00", "14:00", "never", "allows-parallel-work", { categoryIds: ["school"], tagIds: ["group-work"] });
   event("e3", "Team standup", -30, "15:30", "16:00", "daily", "exclusive");
+  event("e4", "Lab session", -26, "14:00", "17:00", "weekly", "exclusive", { categoryIds: ["school"], repeatUntil: addDays(d0, 9), notes: "Last one before the winter break." });
+  event("e5", "Dentist appointment", 8, "10:00", "10:45", "never", "exclusive", { notes: "Check-up and cleaning." });
 
   const reminder = (id: string, title: string, daysAgo: number, everyDays: number) => b.put("reminders", { id: `demo-${id}`, ...base(-30), title, lastDoneDay: addDays(d0, -daysAgo), everyDays });
   reminder("r1", "Laundry", 7, 7); // due today

@@ -60,6 +60,7 @@ export default function AttentionTag({ tone, icon, label, words, tasks, reminder
         <span className={`${s.breakdown} ${shown.leaving ? LEAVING : ""}`} id={id}>
           {rows.map((r) => (
             <Link key={r.key} href={r.href} className={`${cls} ${r.n === 0 ? s.zero : ""}`} onClick={() => setOpen(false)} aria-label={`${r.n} ${r.name.toLowerCase()} ${words}. Open ${r.key === "tasks" ? "Tasks" : "Home reminders"}.`}>
+              <Icon name={icon} />
               <b>{r.n}</b>
               <small>{r.name.toUpperCase()}</small>
               <Icon name="right" size={14} />

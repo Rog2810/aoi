@@ -49,9 +49,13 @@
 /* ---------- Agenda: events ---------- */
 .ev {
   --c: 8px;
-  flex: none; display: grid; gap: 3px; padding: 8px 10px; background: var(--sunk);
+  width: 100%; flex: none; display: grid; gap: 3px; padding: 8px 10px; border: 0; background: var(--sunk); color: inherit; font: inherit; text-align: left; cursor: pointer;
+  transition: background-color var(--fast);
   clip-path: polygon(var(--c) 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%, 0 var(--c));
 }
+.ev:hover, .evSel { background: var(--hov); }
+.evSel { box-shadow: inset 3px 0 0 var(--blue); }
+.ev:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--blue); }
 .evTitle { display: flex; align-items: center; gap: 7px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .meta { font-size: 12px; color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 

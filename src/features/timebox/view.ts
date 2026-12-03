@@ -24,7 +24,8 @@ export function ownerOf(snap: Snapshot, s: Session): Owner {
 
 /* ---------------------------------------------------------------- the day column */
 
-export interface EventBlock { id: string; title: string; start: number; end: number; parallel: boolean }
+/** An event drawn on a day. `id` is unique per occurrence; `eventId` and `date` say which event and which of its days. */
+export interface EventBlock { id: string; eventId: ID; date: DateKey; title: string; start: number; end: number; parallel: boolean }
 export interface SessionBlock {
   sessionId: ID;
   owner: Owner;
@@ -47,8 +48,8 @@ export function eventsInDay(snap: Snapshot, day: DateKey): EventBlock[] {
   const out: EventBlock[] = [];
   for (const e of snap.events) {
     const parallel = e.overlapPolicy !== "exclusive";
-    if (occursOn(e, day)) out.push({ id: `${e.id}@${day}`, title: e.title, start: e.startMinute, end: e.endMinute, parallel });
-    if (occursOn(e, next)) out.push({ id: `${e.id}@${next}`, title: e.title, start: e.startMinute + DAY_MINUTES, end: e.endMinute + DAY_MINUTES, parallel });
+    if (occursOn(e, day)) out.push({ id: `${e.id}@${day}`, eventId: e.id, date: day, title: e.title, start: e.startMinute, end: e.endMinute, parallel });
+    if (occursOn(e, next)) out.push({ id: `${e.id}@${next}`, eventId: e.id, date: next, title: e.title, start: e.startMinute + DAY_MINUTES, end: e.endMinute + DAY_MINUTES, parallel });
   }
   return out.filter((e) => e.end > win.from && e.start < win.to).sort((a, b) => a.start - b.start);
 }

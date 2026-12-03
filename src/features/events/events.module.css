@@ -1,0 +1,91 @@
+/* Events page. Its normal layout fits the window: the toolbar on top, the panel fills the rest and its list scrolls. */
+.page { display: flex; flex-direction: column; height: calc(100dvh - 56px - 12px - 24px); min-height: 0; }
+.toolbar { flex: none; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 4px 0 12px; }
+.pageTitle { font: 600 28px/1 var(--display); letter-spacing: 0.12em; text-transform: uppercase; }
+.count { font: 500 13px/1 var(--display); letter-spacing: 0.06em; color: var(--ink2); }
+.grow { flex: 1; }
+
+/* Leave room on the right for the side panel on wide screens, so the list stays usable behind it. */
+.panel { flex: 1; min-height: 0; transition: margin-right var(--slow) var(--ease); }
+.withPanel { margin-right: 420px; }
+@media (max-width: 1100px) { .withPanel { margin-right: 0; } }
+
+/* Tabs, then the category filter, then (All events) Show past. */
+.bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.tabs { width: 340px; max-width: 100%; }
+.sep { width: 1px; height: 24px; background: var(--line); margin: 0 2px; }
+.filters { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.fl { font: 500 10px/1 var(--display); letter-spacing: 0.16em; color: var(--ink2); text-transform: uppercase; }
+
+/* Toggle chip (filters, Show past, and the form's Repeats / On the timebox choices). Pressed = dark. */
+.chip {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 10px; border: 0;
+  background: var(--sunk); color: var(--ink2); font: 600 12px/1 var(--display); letter-spacing: 0.08em; text-transform: uppercase;
+  cursor: pointer; white-space: nowrap; transition: background-color var(--fast), color var(--fast);
+}
+.chip:hover { color: var(--ink); background: var(--hov); }
+.chip[aria-pressed="true"] { background: var(--block); color: var(--onblock); }
+.chip:focus-visible, .clear:focus-visible, .row:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--blue); }
+.clear { border: 0; background: none; padding: 4px 6px; color: var(--ink2); font: 600 11px/1 var(--display); letter-spacing: 0.1em; text-transform: uppercase; text-decoration: underline; cursor: pointer; }
+.clear:hover { color: var(--ink); }
+
+/* The list */
+.list { flex: 1; min-height: 0; overflow: auto; padding-right: 4px; display: flex; flex-direction: column; gap: 10px; }
+.day { display: flex; flex-direction: column; gap: 6px; }
+.dayHead { display: flex; align-items: center; gap: 8px; margin-top: 2px; }
+.dayChip { padding: 4px 8px; background: var(--sunk); color: var(--ink2); font: 600 10px/1 var(--display); letter-spacing: 0.14em; text-transform: uppercase; }
+.dayToday { background: var(--block); color: var(--onblock); }
+.rule { flex: 1; height: 1px; background: var(--line); }
+.code { font: 500 10px/1 var(--display); letter-spacing: 0.16em; color: var(--ink2); text-transform: uppercase; }
+.empty { color: var(--ink2); font-size: 13px; padding: 6px 2px; }
+
+.row {
+  --c: 8px;
+  flex: none; display: grid; grid-template-columns: 110px minmax(0, 1fr) minmax(0, 150px) 110px 70px; align-items: center; gap: 14px;
+  min-height: 50px; padding: 6px 12px; border: 0; background: var(--sunk); color: inherit; font: inherit; text-align: left; cursor: pointer;
+  clip-path: polygon(var(--c) 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%, 0 var(--c));
+  transition: background-color var(--fast);
+}
+.row:hover, .sel { background: var(--hov); }
+.sel { box-shadow: inset 3px 0 0 var(--blue); }
+.ended > * { opacity: 0.4; }
+.all { grid-template-columns: minmax(0, 1fr) 140px minmax(0, 150px) 110px; }
+.tm { font: 600 15px/1 var(--display); font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
+.ti { display: grid; gap: 3px; min-width: 0; }
+.tt { display: flex; align-items: center; gap: 8px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.meta { font-size: 12px; color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.endTag { display: inline-block; padding: 3px 6px; color: var(--ink2); box-shadow: inset 0 0 0 1px var(--line); font: 600 9px/1 var(--display); letter-spacing: 0.12em; text-transform: uppercase; }
+.nx { display: grid; gap: 3px; }
+.nx b { font: 600 15px/1 var(--display); letter-spacing: 0.02em; }
+@media (max-width: 800px) {
+  .row { grid-template-columns: 90px minmax(0, 1fr) auto; }
+  .row > :nth-child(3), .row > :nth-child(4) { display: none; }
+  .all { grid-template-columns: minmax(0, 1fr) auto; }
+  .all > :nth-child(4) { display: none; }
+}
+
+/* Details panel */
+.sub { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.metaLine { font-size: 12px; color: var(--ink2); }
+.notes { font-size: 13.5px; line-height: 1.5; white-space: pre-wrap; }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 7px 14px; margin: 0; font-size: 13px; }
+.kv dt { font: 500 10px/1.7 var(--display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink2); }
+.kv dd { margin: 0; }
+.policy { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.dates { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.dates li { display: flex; align-items: center; gap: 10px; padding: 7px 10px; background: var(--sunk); font-size: 13px; }
+.dates b { flex: none; width: 92px; font: 600 13px/1 var(--display); letter-spacing: 0.06em; text-transform: uppercase; }
+.panelActions { margin-top: auto; display: flex; gap: 6px; }
+.panelActions > * { flex: 1; }
+
+/* Form */
+.timeRow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: -6px; }
+.fieldset { margin: 0; padding: 0; border: 0; display: grid; gap: 6px; min-width: 0; }
+.legend { padding: 0; margin-bottom: 6px; font: 600 11px/1 var(--display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink2); }
+/* The Repeats chips and the end date share one line, so choosing a repeat never moves anything. */
+.repeatRow { display: flex; align-items: center; gap: 6px; }
+.repeatRow .chip { min-height: 36px; }
+.until { flex: 1; min-width: 0; }
+/* Two lines are kept for the help text, so its length changing doesn't resize the dialog. */
+.help { margin: 0; min-height: 2.8em; font-size: 12px; line-height: 1.4; color: var(--ink2); }
+@media (max-width: 560px) { .repeatRow { flex-wrap: wrap; } .until { flex-basis: 100%; } .timeRow { grid-template-columns: 1fr 1fr; } }

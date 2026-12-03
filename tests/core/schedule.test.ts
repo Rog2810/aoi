@@ -161,4 +161,13 @@ describe("events", () => {
   it("checks its fields", () => {
     expect(Object.keys(no(emptySnapshot(), saveEvent, input({ title: "", endMinute: 600 })).fields ?? {}).sort()).toEqual(["endMinute", "title"]);
   });
+  it("can stop repeating on a date after its first day", () => {
+    const s = go(emptySnapshot(), saveEvent, input({ recurrence: "weekly", repeatUntil: "2026-12-15" }));
+    expect(s.events[0].repeatUntil).toBe("2026-12-15");
+    expect(no(emptySnapshot(), saveEvent, input({ recurrence: "weekly", repeatUntil: today })).fields?.repeatUntil).toMatch(/after its first day/);
+    // A one-off event keeps no end date, and an ended repeat no longer blocks sessions after it.
+    expect(go(emptySnapshot(), saveEvent, input({ repeatUntil: "2026-12-15" })).events[0].repeatUntil).toBeUndefined();
+    const placed = go(base, scheduleSession, { sessionId: "a", date: "2026-12-15", startMinute: 600 });
+    expect(go(placed, saveEvent, input({ recurrence: "weekly", repeatUntil: "2026-12-14" })).events).toHaveLength(3);
+  });
 });

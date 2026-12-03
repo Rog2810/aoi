@@ -27,6 +27,10 @@
 .primary { background: var(--block); color: var(--onblock); }
 .primary::before { background: var(--blue); }
 .primary:hover { color: var(--onblue); }
+/* Danger (Delete, Remove): dark like primary, but the hover wipe is red. */
+.danger { background: var(--block); color: var(--onblock); }
+.danger::before { background: var(--red); }
+.danger:hover { color: var(--onred); }
 .attention { background: var(--orange); color: var(--onorange); }
 .attention::before { background: var(--block); }
 .icon { width: 36px; padding: 0; }

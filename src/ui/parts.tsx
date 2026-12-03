@@ -7,13 +7,13 @@ import s from "./ui.module.css";
 
 const cx = (...names: (string | false | undefined)[]) => names.filter(Boolean).join(" ");
 
-type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "plain" | "primary" | "attention"; size?: "normal" | "small"; icon?: IconName };
+type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "plain" | "primary" | "attention" | "danger"; size?: "normal" | "small"; icon?: IconName };
 
 /** Buttons wipe a dark fill in from the left on hover. Give icon-only buttons an aria-label. */
 export function Button({ variant = "plain", size = "normal", icon, className, children, type = "button", ...rest }: ButtonProps) {
   const iconOnly = icon && !children;
   return (
-    <button type={type} className={cx(s.btn, variant === "primary" && s.primary, variant === "attention" && s.attention, size === "small" && s.small, iconOnly && s.icon, className)} {...rest}>
+    <button type={type} className={cx(s.btn, variant === "primary" && s.primary, variant === "attention" && s.attention, variant === "danger" && s.danger, size === "small" && s.small, iconOnly && s.icon, className)} {...rest}>
       {icon && <Icon name={icon} size={size === "small" ? 15 : 18} />}
       {children}
     </button>

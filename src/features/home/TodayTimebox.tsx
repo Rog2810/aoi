@@ -11,8 +11,8 @@ import s from "./home.module.css";
 const STATE_CLASS = { done: s.done, started: s.started, scheduled: "", missed: s.missed, waiting: "", dropped: s.done } as const;
 const STATE_WORDS = { done: ", finished", started: ", started", scheduled: "", missed: ", missed", waiting: "", dropped: "" } as const;
 
-/** Today's events and placed sessions, read-only. Clicking a task's session opens the task; planning happens on the Timebox page. */
-export default function TodayTimebox({ snap, today, now, onOpen }: { snap: Snapshot; today: DateKey; now: Date; onOpen: (taskId: ID) => void }) {
+/** Today's events and placed sessions, read-only. Clicking an event or a task's session opens its details; planning happens on the Timebox page. */
+export default function TodayTimebox({ snap, today, now, onOpen, onOpenEvent }: { snap: Snapshot; today: DateKey; now: Date; onOpen: (taskId: ID) => void; onOpenEvent: (eventId: ID) => void }) {
   const router = useRouter();
   const { from, to } = todayRange(snap, today, now);
   const span = to - from;
@@ -35,10 +35,11 @@ export default function TodayTimebox({ snap, today, now, onOpen }: { snap: Snaps
       <div className={s.tb} aria-label={`Today's timebox, ${hm(from)} to ${hm(to)}`} role="group">
         {hours.map((h) => <div key={h} className={s.hr} style={{ top: pos(h) }}><span>{hm(h)}</span></div>)}
         {events.map((e) => (
-          <div key={e.id} className={`${s.blk} ${e.parallel ? s.parallel : s.event}`} style={{ top: pos(Math.max(e.start, from)), height: len(Math.max(e.start, from), Math.min(e.end, to)) }} aria-label={`${e.title}, ${range(e.start, e.end)}${e.parallel ? ", allows parallel work" : ""}`}>
+          <button key={e.id} type="button" className={`${s.blk} ${e.parallel ? s.parallel : s.event}`} style={{ top: pos(Math.max(e.start, from)), height: len(Math.max(e.start, from), Math.min(e.end, to)) }}
+            onClick={() => onOpenEvent(e.eventId)} aria-label={`${e.title}, ${range(e.start, e.end)}${e.parallel ? ", allows parallel work" : ""}. Open details.`}>
             <span className={s.bt}>{e.title}</span>
             <span className={s.bm}>{range(e.start, e.end)}</span>
-          </div>
+          </button>
         ))}
         {sessions.map((b) => {
           const cls = [s.blk, s.ses, STATE_CLASS[b.state], b.beside && s.beside].filter(Boolean).join(" ");

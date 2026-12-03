@@ -1,6 +1,6 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
 import { dayWindow } from "@/core/commands/schedule";
 import type { DateKey, ID } from "@/core/model";
 import type { Snapshot } from "@/core/snapshot";
@@ -8,7 +8,8 @@ import { addDays } from "@/lib/dates";
 import { dayName, duration, hm } from "@/ui/format";
 import { Button, Panel } from "@/ui/parts";
 import { LEAVING, useExit } from "@/ui/useExit";
-import { daySummary, eventsInDay, nowMinute, range, sessionsInDay, type Drop, type Dragged, type SessionBlock } from "./view";
+import { ruleText } from "@/features/events/view";
+import { daySummary, eventsInDay, nowMinute, range, sessionsInDay, type Drop, type Dragged, type EventBlock, type SessionBlock } from "./view";
 import s from "./timebox.module.css";
 
 /** Pixels per minute on the column: one hour = 72 px. */
@@ -51,6 +52,33 @@ export default function DayColumn({ snap, day, today, now, onDay, scrollerRef, c
   const shown = useExit(Boolean(chosen));
   const sel = chosen ?? (shown.mounted ? lastSel.current : undefined);
   const popRef = useRef<HTMLDivElement>(null);
+
+  // An event's info box works like a session's options box: one at a time, closes on an outside press, fades out.
+  const [eventKey, setEventKey] = useState<string | null>(null);
+  const chosenEvent = events.find((e) => e.id === eventKey);
+  const lastEvent = useRef<EventBlock | undefined>(chosenEvent);
+  if (chosenEvent) lastEvent.current = chosenEvent;
+  const eventShown = useExit(Boolean(chosenEvent));
+  const evSel = chosenEvent ?? (eventShown.mounted ? lastEvent.current : undefined);
+  const evRecord = evSel && snap.events.find((x) => x.id === evSel.eventId);
+  const evPopRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (selected) setEventKey(null); // choosing a session closes the event box
+  }, [selected]);
+  useEffect(() => setEventKey(null), [day]);
+  useEffect(() => {
+    if (!eventKey) return;
+    const away = (e: PointerEvent) => {
+      const t = e.target as Element | null;
+      if (evPopRef.current?.contains(t) || t?.closest?.(`[data-event="${eventKey}"]`)) return;
+      setEventKey(null);
+    };
+    document.addEventListener("pointerdown", away, true);
+    return () => document.removeEventListener("pointerdown", away, true);
+  }, [eventKey]);
+  useEffect(() => {
+    if (chosenEvent) evPopRef.current?.querySelector<HTMLElement>("button, a")?.focus();
+  }, [chosenEvent?.id]); // eslint-disable-line react-hooks/exhaustive-deps -- focus when an event is chosen
   const [yy, mm, dd] = day.split("-").map(Number);
   const date = new Date(Date.UTC(yy, mm - 1, dd));
 
@@ -108,10 +136,21 @@ export default function DayColumn({ snap, day, today, now, onDay, scrollerRef, c
           {lines}
 
           {events.map((e) => (
-            <div key={e.id} className={`${s.blk} ${s.event} ${e.parallel ? s.parallel : ""} ${e.end - e.start <= COMPACT_UP_TO ? s.compact : ""}`} style={{ top: y(e.start), height: y(e.end) - y(e.start), left: 0, right: 0 }}>
+            <button
+              key={e.id}
+              type="button"
+              data-event={e.id}
+              className={`${s.blk} ${s.event} ${e.parallel ? s.parallel : ""} ${e.end - e.start <= COMPACT_UP_TO ? s.compact : ""} ${eventKey === e.id ? s.selected : ""}`}
+              style={{ top: y(e.start), height: y(e.end) - y(e.start), left: 0, right: 0 }}
+              aria-label={`${e.title}, event, ${range(e.start, e.end)}${e.parallel ? ", allows parallel work" : ""}. Details.`}
+              onClick={() => {
+                onSelect(null);
+                setEventKey((k) => (k === e.id ? null : e.id));
+              }}
+            >
               <span className={s.bt}>{e.title}</span>
               <span className={s.bm}>{range(e.start, e.end)}{e.parallel ? " · parallel work OK" : ""}</span>
-            </div>
+            </button>
           ))}
 
           {sessions.map((b) => (
@@ -165,6 +204,19 @@ export default function DayColumn({ snap, day, today, now, onDay, scrollerRef, c
               <div className={s.popActions}>
                 {sel.movable && <Button size="small" onClick={() => onUnschedule(sel)}>Unschedule</Button>}
                 {sel.owner.type === "task" && <Button size="small" onClick={() => router.push(`/tasks?task=${sel.owner.id}`)}>Open task</Button>}
+              </div>
+            </div>
+          )}
+
+          {evSel && (
+            <div ref={evPopRef} className={`${s.pop} ${eventShown.leaving ? LEAVING : ""}`} style={{ top: y(evSel.start) }} role="dialog" aria-label="Event details" onKeyDown={(e) => e.key === "Escape" && setEventKey(null)}>
+              <span className={s.popKind}>{evSel.parallel ? "Event · parallel work OK" : "Exclusive event"}</span>
+              <span className={s.popTitle}>{evSel.title}</span>
+              <span className={s.meta}>{dayName(evSel.date, today)} {range(evSel.start, evSel.end)} · {duration(evSel.end - evSel.start)}</span>
+              {evRecord && <span className={s.meta}>{ruleText(evRecord)}</span>}
+              <span className={s.meta}>{evSel.parallel ? "Sessions can be placed over it." : "Sessions can't be placed over it."}</span>
+              <div className={s.popActions}>
+                <Button size="small" icon="events" onClick={() => router.push(`/events?event=${evSel.eventId}`)}>Open in Events</Button>
               </div>
             </div>
           )}

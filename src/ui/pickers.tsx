@@ -116,8 +116,8 @@ function addMonths(key: DateKey, n: number): DateKey {
 }
 const fmt = (opts: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(undefined, { ...opts, timeZone: "UTC" });
 
-function Trigger({ id, popId, open, invalid, describedBy, anchor, events, empty, children }: Common & {
-  popId: string; open: boolean; anchor: RefObject<HTMLButtonElement | null>; events: ReturnType<typeof usePopover>["triggerEvents"]; empty: boolean; children: ReactNode;
+function Trigger({ id, popId, open, invalid, describedBy, anchor, events, empty, disabled, children }: Common & {
+  popId: string; open: boolean; anchor: RefObject<HTMLButtonElement | null>; events: ReturnType<typeof usePopover>["triggerEvents"]; empty: boolean; disabled?: boolean; children: ReactNode;
 }) {
   return (
     <button
@@ -125,6 +125,7 @@ function Trigger({ id, popId, open, invalid, describedBy, anchor, events, empty,
       id={id}
       ref={anchor}
       className={s.trigger}
+      disabled={disabled}
       aria-haspopup="dialog"
       aria-expanded={open}
       aria-controls={popId}
@@ -139,8 +140,10 @@ function Trigger({ id, popId, open, invalid, describedBy, anchor, events, empty,
   );
 }
 
-export function DateInput({ id, value, onChange, today, weekStart = 1, placeholder = "Choose a date", clearable, invalid, describedBy }: Common & {
+export function DateInput({ id, value, onChange, today, weekStart = 1, placeholder = "Choose a date", clearable, disabled, invalid, describedBy }: Common & {
   value: DateKey | ""; onChange: (value: DateKey | "") => void; today: DateKey; weekStart?: WeekStart; placeholder?: string; clearable?: boolean;
+  /** Greyed out and can't be opened (the field stays in place, so the layout doesn't move). */
+  disabled?: boolean;
 }) {
   const p = usePopover();
   const popId = useId();
@@ -189,7 +192,7 @@ export function DateInput({ id, value, onChange, today, weekStart = 1, placehold
 
   return (
     <>
-      <Trigger id={id} popId={popId} open={p.open} invalid={invalid} describedBy={describedBy} anchor={p.anchor} events={p.triggerEvents} empty={!value}>
+      <Trigger id={id} popId={popId} open={p.open} invalid={invalid} describedBy={describedBy} anchor={p.anchor} events={p.triggerEvents} empty={!value} disabled={disabled}>
         {value ? fmt({ weekday: "short", month: "short", day: "numeric", year: "numeric" }).format(utc(value)) : placeholder}
       </Trigger>
       <div ref={p.pop} popover="auto" id={popId} className={s.pop} role="dialog" aria-labelledby={monthId}>

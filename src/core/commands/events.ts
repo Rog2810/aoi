@@ -13,6 +13,8 @@ export interface EventInput {
   startMinute: number;
   endMinute: number;
   recurrence: Recurrence;
+  /** Optional last day for a repeating event. Ignored (and dropped) for one-off events. */
+  repeatUntil?: string;
   overlapPolicy: CalendarEvent["overlapPolicy"];
   categoryIds: string[];
   tagIds: string[];
@@ -27,6 +29,10 @@ export function validateEvent(i: EventInput, ctx: Ctx): Record<string, string> {
   if (!whole(i.startMinute)) e.startMinute = "Enter a start time.";
   if (!whole(i.endMinute)) e.endMinute = "Enter an end time.";
   else if (whole(i.startMinute) && i.endMinute <= i.startMinute) e.endMinute = "The end has to be after the start (events stay within one day).";
+  if (i.recurrence !== "never" && i.repeatUntil) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(i.repeatUntil)) e.repeatUntil = "Choose a date.";
+    else if (i.repeatUntil <= i.date) e.repeatUntil = "It has to stop repeating after its first day.";
+  }
   if (i.categoryIds.length > LIMITS.categories) e.categoryIds = `Choose at most ${LIMITS.categories} categories.`;
   else if (i.categoryIds.some((id) => !ctx.snap.categories.some((c) => c.id === id))) e.categoryIds = "One of these categories no longer exists.";
   if (i.tagIds.some((id) => !ctx.snap.tags.some((t) => t.id === id))) e.tagIds = "One of these tags no longer exists.";
@@ -37,7 +43,7 @@ export function validateEvent(i: EventInput, ctx: Ctx): Record<string, string> {
  * Placed sessions from today on that an EXCLUSIVE event would cover on any of its days, earliest first.
  * A slot can run past midnight into the next calendar date (see Slot), so both dates are checked.
  */
-export function sessionsCovered(ctx: Ctx, e: Pick<CalendarEvent, "date" | "recurrence" | "startMinute" | "endMinute" | "overlapPolicy">): Slot[] {
+export function sessionsCovered(ctx: Ctx, e: Pick<CalendarEvent, "date" | "recurrence" | "repeatUntil" | "startMinute" | "endMinute" | "overlapPolicy">): Slot[] {
   if (e.overlapPolicy !== "exclusive") return [];
   const today = todayOf(ctx);
   const hits = (s: Slot) =>
@@ -56,7 +62,8 @@ export const saveEvent: Command<EventInput & { id?: ID }> = (ctx, { id, ...i }) 
   if (id && !existing) return fail("That event no longer exists.");
   const fields = validateEvent(i, ctx);
   if (Object.keys(fields).length) return fail("Check the highlighted fields.", fields);
-  const covered = sessionsCovered(ctx, i);
+  const repeatUntil = i.recurrence === "never" ? undefined : i.repeatUntil || undefined;
+  const covered = sessionsCovered(ctx, { ...i, repeatUntil });
   if (covered.length) {
     const msg = `This covers ${covered.length} placed session${covered.length === 1 ? "" : "s"}, the first on ${covered[0].date}. Move ${covered.length === 1 ? "it" : "them"} first, or allow parallel work.`;
     return fail(msg, { overlapPolicy: msg });
@@ -69,6 +76,7 @@ export const saveEvent: Command<EventInput & { id?: ID }> = (ctx, { id, ...i }) 
     startMinute: i.startMinute,
     endMinute: i.endMinute,
     recurrence: i.recurrence,
+    repeatUntil,
     overlapPolicy: i.overlapPolicy,
     categoryIds: [...new Set(i.categoryIds)],
     tagIds: [...new Set(i.tagIds)],
