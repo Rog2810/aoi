@@ -60,15 +60,33 @@ export const figureStep = (view: number, k: number): number => (view - 2 * FIGUR
 /** Total width of the figure for k sessions in a view `view` px wide (wider than the view when k > 6). */
 export const figureWidth = (view: number, k: number): number => (k <= MAX_SHOWN ? view : 2 * FIGURE.pad + (k - 1) * figureStep(view, k));
 
+/**
+ * The figure's arc (route "arc"): a horizon at y = 72 and one quadratic curve from just inside its left end, up
+ * over the drawing, to just inside its right end. Marks are placed on this same curve, so they sit on the line.
+ */
+const ARC = { base: 72, top: -12, inset: 5.6 } as const;
+const onArc = (w: number, u: number): Point => {
+  const x0 = ARC.inset;
+  const x1 = w - ARC.inset;
+  // A quadratic Bezier whose control point sits halfway across: x moves evenly with u, and y follows the curve.
+  return { x: x0 + u * (x1 - x0), y: (1 - u) ** 2 * ARC.base + 2 * u * (1 - u) * ARC.top + u ** 2 * ARC.base };
+};
+
+/** The figure's arc and horizon as an SVG path, for a figure `w` px wide. */
+export const figureArcPath = (w: number): string =>
+  `M0 ${ARC.base}H${w}M${ARC.inset} ${ARC.base}Q${w / 2} ${ARC.top} ${w - ARC.inset} ${ARC.base}`;
+
 /** Where each of k marks sits in the figure. */
 export function figurePoints(k: number, view: number, route: MarkRoute): Point[] {
   const w = figureWidth(view, k);
-  if (k === 1) return [{ x: w / 2, y: route === "arc" ? 30 : FIG_ZIG[0] }];
+  if (route === "arc") {
+    // From a little after sunrise to a little before sunset, evenly along the arc.
+    return Array.from({ length: k }, (_, i) => onArc(w, k === 1 ? 0.5 : 0.12 + 0.76 * (i / (k - 1))));
+  }
+  if (k === 1) return [{ x: w / 2, y: FIG_ZIG[0] }];
   return Array.from({ length: k }, (_, i) => {
     const t = i / (k - 1);
-    const x = FIGURE.pad + t * (w - 2 * FIGURE.pad);
-    if (route === "zigzag") return { x, y: FIG_ZIG[i % FIG_ZIG.length] };
-    return { x, y: 68 - 200 * (0.12 + 0.76 * t) * (1 - (0.12 + 0.76 * t)) };
+    return { x: FIGURE.pad + t * (w - 2 * FIGURE.pad), y: FIG_ZIG[i % FIG_ZIG.length] };
   });
 }
 

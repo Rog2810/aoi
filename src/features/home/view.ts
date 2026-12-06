@@ -133,9 +133,15 @@ export function reminderCards(snap: Snapshot, today: DateKey): ReminderCard[] {
     .sort((a, b) => b.days - b.reminder.everyDays - (a.days - a.reminder.everyDays) || a.reminder.title.localeCompare(b.reminder.title));
 }
 
-/** Open tasks past their due date, the most overdue first, for the top bar's overdue marker. Reminders stay in their widget. */
-export const overdueTasks = (snap: Snapshot, today: DateKey): Task[] =>
-  snap.tasks.filter((t) => !t.closed && t.dueDate < today).sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.title.localeCompare(b.title));
+/** What needs attention, for the top bar's Overdue and Today tags: open tasks and reminders, counted apart. */
+export function attention(snap: Snapshot, today: DateKey) {
+  const open = snap.tasks.filter((t) => !t.closed);
+  const rem = snap.reminders.map((r) => reminderStatus(r, today).status);
+  return {
+    overdue: { tasks: open.filter((t) => t.dueDate < today).length, reminders: rem.filter((x) => x === "overdue").length },
+    today: { tasks: open.filter((t) => t.dueDate === today).length, reminders: rem.filter((x) => x === "due").length },
+  };
+}
 
 /** Today's numbers for the top bar on Home. */
 export const todayStats = (snap: Snapshot, today: DateKey) => ({ sessions: sessionsFinished(snap, today, 1), minutes: minutesWorked(snap, today, 1) });

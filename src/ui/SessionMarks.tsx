@@ -2,7 +2,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useSnapshot } from "@/store/react";
 import {
-  FIGURE, MARK_OF, MAX_SHOWN, ROW, figurePoints, figureStep, figureWidth, marksText, polygon, routePath, rowPoints, rowWidth, windowStart,
+  FIGURE, MARK_OF, MAX_SHOWN, figureArcPath, ROW, figurePoints, figureStep, figureWidth, marksText, polygon, routePath, rowPoints, rowWidth, windowStart,
   type MarkShape, type MarkState, type MarkStyle, type Point,
 } from "./marks";
 import type { SessionState } from "@/core/derive";
@@ -130,7 +130,7 @@ export function SessionMarksFigure({ items, taskId }: { items: MarkItem[]; taskI
   const label = `Sessions drawn in order: ${marksText(states)}.`;
   const w = view ? figureWidth(view, k) : 0;
   const pts = view ? figurePoints(k, view, style.route) : [];
-  const path = style.route === "arc" ? `M0 72H${w}M${FIGURE.pad * 0.4} 72Q${w / 2} -12 ${w - FIGURE.pad * 0.4} 72` : routePath(pts, style.line);
+  const path = style.route === "arc" ? figureArcPath(w) : routePath(pts, style.line);
   return (
     <div ref={box} className={s.figBox}>
       {view > 0 && (

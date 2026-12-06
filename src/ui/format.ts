@@ -4,6 +4,12 @@ import type { DateKey } from "@/core/model";
 /** Minutes from midnight as 24-hour time: 545 -> "09:05". */
 export const hm = (minute: number): string => `${String(Math.floor(minute / 60) % 24).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`;
 
+/** The local clock time of a stored moment: "14:32". */
+export const timeOf = (iso: string): string => {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? "" : hm(d.getHours() * 60 + d.getMinutes());
+};
+
 const utc = (key: DateKey) => {
   const [y, m, d] = key.split("-").map(Number);
   return new Date(Date.UTC(y, m - 1, d));

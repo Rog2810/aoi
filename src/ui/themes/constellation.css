@@ -37,11 +37,11 @@
   --row: rgba(168, 98, 10, 0.05);
   --row-hov: rgba(168, 98, 10, 0.11);
   --cell: rgba(168, 98, 10, 0.05);
-  /* Workload glows from the middle of the day instead of filling it. */
-  --load-1: radial-gradient(circle at 50% 60%, rgba(47, 111, 168, 0.16), transparent 72%);
-  --load-2: radial-gradient(circle at 50% 60%, rgba(47, 111, 168, 0.28), transparent 74%);
-  --load-3: radial-gradient(circle at 50% 60%, rgba(47, 111, 168, 0.42), transparent 78%);
-  --load-4: radial-gradient(circle at 50% 60%, rgba(47, 111, 168, 0.6), transparent 82%);
+  /* Workload glows from the middle of the day instead of filling it: warm orange by day, starlight blue at night. */
+  --load-1: radial-gradient(circle at 50% 60%, rgba(236, 150, 40, 0.12), rgba(236, 150, 40, 0.03) 72%);
+  --load-2: radial-gradient(circle at 50% 60%, rgba(236, 150, 40, 0.22), rgba(236, 150, 40, 0.055) 72%);
+  --load-3: radial-gradient(circle at 50% 60%, rgba(236, 150, 40, 0.34), rgba(236, 150, 40, 0.085) 72%);
+  --load-4: radial-gradient(circle at 50% 60%, rgba(236, 150, 40, 0.48), rgba(236, 150, 40, 0.12) 72%);
   --lit-y: 0px;
   --lit-spread: 1.5px;
   --today-bg: transparent;
@@ -89,8 +89,6 @@
   --r-sm: 9px;
   --r-btn: 999px;
   --panel-ring: inset 0 0 0 1px var(--line), 0 10px 30px rgba(120, 84, 30, 0.06);
-  --panel-pad: 16px 18px 18px;
-  --panel-gap: 12px;
   --mark-clip: circle(50%);
   --sign-clip: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
   --tick: block;
@@ -108,10 +106,10 @@
   --btn-hov-ink: var(--ink);
   --wipe-from: none;
   --wipe-op: 0;
-  --primary-bg: var(--blue);
-  --onprimary: var(--onblue);
-  --primary-hov: #255a8a;
-  --onprimary-hov: var(--onblue);
+  --primary-bg: var(--ink); /* the main action is ink-filled, as in the mockup */
+  --onprimary: #fffcf6;
+  --primary-hov: #5a4536;
+  --onprimary-hov: #fffcf6;
   --danger-bg: var(--sunk);
   --ondanger: var(--red);
   --danger-hov: var(--red);
@@ -134,20 +132,13 @@
   --input-focus: inset 0 0 0 1.5px var(--blue);
   --input-bad: inset 0 0 0 1.5px var(--red);
 
-  /* ---------- layout ---------- */
-  --top-y: 12px;
-  --top-h: 56px;
-  --page-x: 72px;
-  --page-top: 24px;
-  --page-bottom: 36px;
-  --gap: 28px;
 
   /* ---------- session marks: stars that glow when done ---------- */
-  --mk-done: #e8a23c;
-  --mk-live: var(--blue);
+  --mk-done: #e8a23c; /* suns by day */
+  --mk-missed: #f0715f;
   --mk-line: var(--orange);
   --mk-line-op: 0.4;
-  --mk-glow: drop-shadow(0 0 2px rgba(232, 162, 60, 0.7));
+  --mk-glow: drop-shadow(0 0 2.5px rgba(236, 150, 40, 0.75)); /* every mark glows */
 }
 
 [data-theme="constellation"][data-mode="dark"] {
@@ -182,16 +173,18 @@
   --row: rgba(170, 185, 255, 0.06);
   --row-hov: rgba(170, 185, 255, 0.12);
   --cell: rgba(170, 185, 255, 0.05);
-  --load-1: radial-gradient(circle at 50% 60%, rgba(143, 184, 255, 0.18), transparent 72%);
-  --load-2: radial-gradient(circle at 50% 60%, rgba(143, 184, 255, 0.3), transparent 74%);
-  --load-3: radial-gradient(circle at 50% 60%, rgba(143, 184, 255, 0.45), transparent 78%);
-  --load-4: radial-gradient(circle at 50% 60%, rgba(143, 184, 255, 0.62), transparent 82%);
+  --load-1: radial-gradient(circle at 50% 60%, rgba(143, 184, 255, 0.18), rgba(143, 184, 255, 0.045) 72%);
+  --load-2: radial-gradient(circle at 50% 60%, rgba(143, 184, 255, 0.3), rgba(143, 184, 255, 0.075) 72%);
+  --load-3: radial-gradient(circle at 50% 60%, rgba(143, 184, 255, 0.44), rgba(143, 184, 255, 0.11) 72%);
+  --load-4: radial-gradient(circle at 50% 60%, rgba(143, 184, 255, 0.6), rgba(143, 184, 255, 0.15) 72%);
   --ses-bg: rgba(143, 184, 255, 0.2);
   --onses: var(--ink);
   --panel-ring: inset 0 0 0 1px var(--line), 0 0 40px rgba(143, 184, 255, 0.05);
-  --primary-hov: #b5cfff;
+  --onprimary: #0d1130;
+  --primary-hov: #c9ceea;
+  --onprimary-hov: #0d1130;
   --input-bg: rgba(5, 8, 30, 0.35);
-  --mk-done: #f2c96b;
+  --mk-done: #f4f1e6; /* white stars at night */
   --mk-line: #a6acd4;
-  --mk-glow: drop-shadow(0 0 3px rgba(242, 201, 107, 0.75));
+  --mk-glow: drop-shadow(0 0 3px rgba(143, 184, 255, 0.9));
 }

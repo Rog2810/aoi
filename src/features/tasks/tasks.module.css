@@ -35,11 +35,11 @@
 .late b, .late small { color: var(--red); }
 .check { flex: none; width: 38px; display: grid; place-items: center; border: 0; background: none; color: var(--ink2); cursor: pointer; transition: color var(--fast), background-color var(--fast); }
 .check:hover { color: var(--onsage); background: var(--sage); }
-/* Done: the row fades, the title is struck through, the check fills. Hovering the filled check offers Undo. */
+/* Done: the row fades, the title is struck through, and the check becomes a plain Undo button. */
 .done .open, .done .days { opacity: 0.42; }
 .done .title { text-decoration: line-through; text-decoration-thickness: 1px; }
-.done .check { color: var(--onsage); background: var(--sage); }
-.done .check:hover { color: var(--onblock); background: var(--block); }
+.done .check { color: var(--ink2); background: none; }
+.done .check:hover { color: var(--ink); background: var(--hov); }
 
 /* Estimate suggestion from past tasks of the same type */
 .suggest { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: -4px; padding: 8px 10px; background: var(--sunk); box-shadow: inset 2px 0 0 var(--blue); font-size: 13px; }

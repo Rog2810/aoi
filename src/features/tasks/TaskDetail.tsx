@@ -7,7 +7,7 @@ import type { DateKey, Task } from "@/core/model";
 import type { Snapshot } from "@/core/snapshot";
 import { useDispatch } from "@/store/react";
 import { categoryColor, namesOf } from "@/ui/categories";
-import { daysLeft, duration, longDate } from "@/ui/format";
+import { daysLeft, duration, longDate, shortDate, timeOf } from "@/ui/format";
 import { Button, CatMark, Divider, Field, Label, RemainingBadge, SidePanel } from "@/ui/parts";
 import { SessionMark, SessionMarksFigure, toMarks } from "@/ui/SessionMarks";
 import { useResolvedLook } from "@/ui/themes/useLook";
@@ -44,7 +44,7 @@ export default function TaskDetail({ task, snap, today, onClose, onOpen, onToggl
   const project = snap.projects.find((p) => p.id === task.projectId);
   const subtasks = snap.tasks.filter((t) => t.parentId === task.id);
   const badge = task.closed
-    ? { label: task.closed.kind === "completed" ? "Completed" : "Cancelled", value: longDate(task.closed.day) }
+    ? { label: task.closed.kind === "completed" ? "Completed" : "Cancelled", value: `${shortDate(task.closed.day)}, ${timeOf(task.closed.at)}` }
     : left.late
       ? { label: "Overdue", value: String(left.n), late: true }
       : left.n === 0
@@ -103,6 +103,7 @@ export default function TaskDetail({ task, snap, today, onClose, onOpen, onToggl
 
       <Divider label="Details" />
       <dl className={s.kv}>
+        {task.closed && <><dt>{task.closed.kind === "completed" ? "Completed" : "Cancelled"}</dt><dd>{longDate(task.closed.day)}, {timeOf(task.closed.at)}</dd></>}
         <dt>Estimate</dt><dd>{duration(estimateMinutes(own))}</dd>
         <dt>Worked</dt><dd>{duration(spentMinutes(own))}</dd>
         <dt>Type</dt><dd>{snap.taskTypes.find((t) => t.id === task.typeId)?.name ?? "None"}</dd>

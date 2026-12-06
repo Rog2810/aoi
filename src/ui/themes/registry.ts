@@ -23,6 +23,8 @@ export interface ThemeDef {
   marks: Record<Mode, MarkStyle>;
   /** Whether the task panel's session list uses the marks too (otherwise small bars). */
   listMarks: boolean;
+  /** How the Session widget draws progress: a ring, or an orbit (a star circling at night, a sun rising over a horizon by day). */
+  timer: "ring" | "orbit";
   /** Drawn behind every page (stars, the sun, a paper grain...). Decorative only: hidden from screen readers. */
   Backdrop?: ComponentType<{ mode: Mode }>;
 }
@@ -32,13 +34,13 @@ export const DEFAULT_THEME = "original";
 export const THEMES: ThemeDef[] = [
   { id: "original", name: "Original", blurb: "Cut corners, warm greys and dark plates.", clock: "numeric",
     marks: { light: { shape: "diamond", line: "straight", route: "zigzag" }, dark: { shape: "diamond", line: "straight", route: "zigzag" } },
-    listMarks: false },
+    listMarks: false, timer: "ring" },
   { id: "quiet", name: "Quiet", blurb: "Neutral greys, one indigo accent, rounded and roomy.", clock: "words",
     marks: { light: { shape: "circle", line: "straight", route: "zigzag" }, dark: { shape: "circle", line: "straight", route: "zigzag" } },
-    listMarks: true },
+    listMarks: true, timer: "ring" },
   { id: "constellation", name: "Constellation", blurb: "Stars at night, the sun by day, with a serif for titles.", clock: "words",
     marks: { light: { shape: "circle", line: "curved", route: "arc" }, dark: { shape: "circle", line: "straight", route: "zigzag" } },
-    listMarks: true, Backdrop: ConstellationBackdrop },
+    listMarks: true, timer: "orbit", Backdrop: ConstellationBackdrop },
 ];
 
 /** The theme with this id, or the default one for an id that no longer exists. */

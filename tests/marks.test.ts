@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_SHOWN, figurePoints, figureStep, figureWidth, marksText, routePath, rowPoints, rowWidth, windowStart, type MarkState } from "@/ui/marks";
+import { MAX_SHOWN, figureArcPath, figurePoints, figureStep, figureWidth, marksText, routePath, rowPoints, rowWidth, windowStart, type MarkState } from "@/ui/marks";
 
 const run = (spec: string): MarkState[] =>
   [...spec].map((c) => ({ d: "done", m: "missed", l: "live", s: "sched", w: "wait" })[c] as MarkState);
@@ -50,5 +50,15 @@ describe("marksText", () => {
   it("says the same as the drawing in words", () => {
     expect(marksText(run("ddddmsssss"))).toBe("4 of 10 sessions done");
     expect(marksText(run("s"))).toBe("0 of 1 session done");
+  });
+});
+
+describe("the figure's arc", () => {
+  it("puts every mark on the drawn curve", () => {
+    const w = 320;
+    // The drawn curve: a quadratic from (5.6, 72) through control (160, -12) to (314.4, 72).
+    const y = (x: number) => { const u = (x - 5.6) / (w - 11.2); return (1 - u) ** 2 * 72 + 2 * u * (1 - u) * -12 + u ** 2 * 72; };
+    for (const k of [1, 2, 4, 6]) for (const p of figurePoints(k, w, "arc")) expect(p.y).toBeCloseTo(y(p.x), 6);
+    expect(figureArcPath(w)).toBe("M0 72H320M5.6 72Q160 -12 314.4 72");
   });
 });

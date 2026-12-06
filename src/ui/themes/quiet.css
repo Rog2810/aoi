@@ -74,8 +74,6 @@
   --r-sm: 8px;
   --r-btn: 8px;
   --panel-ring: 0 0 0 1px rgba(17, 17, 26, 0.06), 0 1px 2px rgba(17, 17, 26, 0.04);
-  --panel-pad: 16px 18px 18px;
-  --panel-gap: 12px;
   --mark-clip: circle(50%);
   --sign-clip: circle(50%);
   --tick: none;
@@ -118,16 +116,10 @@
   --input-focus: inset 0 0 0 1.5px var(--blue), 0 0 0 3px color-mix(in srgb, var(--blue) 20%, transparent);
   --input-bad: inset 0 0 0 1.5px var(--red);
 
-  /* ---------- layout: a floating top bar and wide margins ---------- */
-  --top-y: 28px;
-  --top-h: 48px;
-  --page-x: 72px;
-  --page-top: 32px;
-  --page-bottom: 36px;
-  --gap: 24px;
 
   /* ---------- session marks ---------- */
-  --mk-done: var(--blue);
+  --mk-done: #5b5bd6;
+  --mk-missed: #e5484d;
   --mk-line-op: 0.35;
 }
 
@@ -158,4 +150,5 @@
   --primary-hov: #a5a5fa;
   --tab-on-bg: var(--hov);
   --tab-on-ring: 0 0 0 1px rgba(255, 255, 255, 0.06);
+  --mk-done: #3fc1ae;
 }

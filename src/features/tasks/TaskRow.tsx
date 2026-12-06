@@ -1,6 +1,6 @@
 "use client";
 import type { DateKey, Session, Task } from "@/core/model";
-import { daysLeft, hm, longDate, shortDate } from "@/ui/format";
+import { daysLeft, longDate, shortDate, timeOf } from "@/ui/format";
 import { Icon } from "@/ui/icons";
 import { CatMark } from "@/ui/parts";
 import { SessionMarksRow, type MarkItem } from "@/ui/SessionMarks";
@@ -23,14 +23,15 @@ interface Props {
   marks?: MarkItem[];
 }
 
-/** One task on the board. A completed row fades, its title is struck through and its check fills; the check then undoes it. */
+/** One task on the board. A completed row fades and its title is struck through; its check becomes an Undo button. */
 export default function TaskRow({ task, own, parent, color, today, selected, onOpen, onToggle, onHover, marks }: Props) {
   const done = Boolean(task.closed);
   const left = daysLeft(task.dueDate, today);
   const count = sessionCount(own);
-  const completedAt = task.closed ? new Date(task.closed.at) : null;
-  const meta = completedAt
-    ? `Completed ${hm(completedAt.getHours() * 60 + completedAt.getMinutes())}`
+  const closed = task.closed;
+  // A closed task says when: "Completed 14:32" today, "Completed Dec 4, 14:32" on another day.
+  const meta = closed
+    ? `${closed.kind === "completed" ? "Completed" : "Cancelled"} ${closed.day === today ? "" : `${shortDate(closed.day)}, `}${timeOf(closed.at)}`
     : `${shortDate(task.dueDate)}${task.dueTime ? ` ${task.dueTime}` : ""} · ${count.total ? `${count.done}/${count.total} sessions` : "no sessions"}`;
   const dueWords = left.late ? `${left.n} ${left.n === 1 ? "day" : "days"} overdue` : left.n === 0 ? "due today" : `${left.n} ${left.n === 1 ? "day" : "days"} left`;
 
@@ -56,7 +57,7 @@ export default function TaskRow({ task, own, parent, color, today, selected, onO
         </span>
       )}
       <button className={s.check} onClick={onToggle} aria-label={done ? `Undo completing ${task.title}` : `Complete ${task.title}`} title={done ? "Undo" : undefined}>
-        <Icon name="check" />
+        <Icon name={done ? "undo" : "check"} />
       </button>
     </li>
   );

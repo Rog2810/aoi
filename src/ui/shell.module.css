@@ -17,18 +17,30 @@
 .spacer { flex: 1; }
 /* While the session clock is showing, it fills this space itself. */
 .top:has([data-session-bar]) .spacer { display: none; }
-/* Overdue marker: quiet (no filled badge); only the icon and number take the overdue colour. */
-.overdue {
-  display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 10px;
-  background: var(--sunk); color: var(--ink2); text-decoration: none; white-space: nowrap;
+/* Overdue and Today tags: quiet (no filled badge); only the icon and number take the signal's colour.
+   Each opens a small box splitting its total into tasks and reminders (AttentionTag.tsx). */
+.attention { position: relative; display: inline-flex; }
+.tag {
+  display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 10px; border: 0;
+  background: var(--sunk); color: var(--ink2); font: inherit; text-decoration: none; white-space: nowrap; cursor: pointer;
   clip-path: var(--cut-sm); border-radius: var(--r-sm);
   transition: background-color var(--fast);
 }
-.overdue:hover { background: var(--hov); }
-.overdue:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--focus); }
-.overdue svg, .overdue b { color: var(--red); }
-.overdue b { font: 600 calc(var(--stat-size) - 3px)/1 var(--num); font-variant-numeric: tabular-nums; }
-.overdue small { font: 600 calc(9px * var(--ls))/1 var(--label); letter-spacing: calc(0.14em * var(--track)); text-transform: var(--caps); }
+.tag:hover { background: var(--hov); }
+.tag:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--focus); }
+.late svg:first-child, .late b { color: var(--red); }
+.due svg:first-child, .due b { color: var(--blue); }
+.tag b { font: 600 calc(var(--stat-size) - 3px)/1 var(--num); font-variant-numeric: tabular-nums; }
+.tag small { font: 600 calc(9px * var(--ls))/1 var(--label); letter-spacing: calc(0.14em * var(--track)); text-transform: var(--caps); }
+.breakdown {
+  position: absolute; right: 0; top: calc(100% + 8px); z-index: 45; display: grid; gap: 6px; padding: 8px; min-width: 170px;
+  background: var(--float); box-shadow: var(--panel-ring), var(--lift);
+  clip-path: var(--cut-md); border-radius: var(--r-md);
+  animation: drop 0.2s var(--ease) both;
+}
+.breakdown .tag { justify-content: flex-start; }
+.breakdown .tag svg:last-child { margin-left: auto; }
+.zero { opacity: 0.45; }
 /* Today's numbers (Home only). */
 .stat { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; }
 .stat b { font: 600 var(--stat-size)/1 var(--num); font-variant-numeric: tabular-nums; text-shadow: var(--num-shadow); }

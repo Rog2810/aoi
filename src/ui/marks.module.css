@@ -19,9 +19,9 @@
 .dashed { stroke-dasharray: 3 3; }
 
 .done { fill: var(--mk-done); stroke: var(--mk-done); stroke-width: 1.25; filter: var(--mk-glow); }
-.live { stroke: var(--mk-live); stroke-width: 1.25; }
-.sched { fill: var(--mk-hole); stroke: var(--mk-sched); stroke-width: 1.25; }
-.missed { fill: var(--mk-hole); stroke: var(--mk-missed); stroke-width: 1.25; stroke-dasharray: 2 1.6; }
-.wait { fill: var(--mk-hole); stroke: var(--mk-sched); stroke-width: 1.25; opacity: var(--mk-wait-op); }
+.live { stroke: var(--mk-live); stroke-width: 1.25; filter: var(--mk-glow); }
+.sched { fill: var(--mk-hole); stroke: var(--mk-sched); stroke-width: 1.25; filter: var(--mk-glow); }
+.missed { fill: var(--mk-hole); stroke: var(--mk-missed); stroke-width: 1.25; stroke-dasharray: 2 1.6; filter: var(--mk-glow); }
+.wait { fill: var(--mk-hole); stroke: var(--mk-sched); stroke-width: 1.25; opacity: var(--mk-wait-op); filter: var(--mk-glow); }
 
 .fl { fill: var(--mk-label); font: 500 calc(10px * var(--ls)) var(--num); letter-spacing: calc(0.08em * var(--track)); }

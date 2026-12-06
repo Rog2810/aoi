@@ -3,13 +3,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { updateSettings } from "@/core/commands/settings";
-import { overdueTasks, todayStats } from "@/features/home/view";
+import { attention, todayStats } from "@/features/home/view";
 import SessionBar from "@/features/timer/SessionBar";
 import { useClock, useDispatch, useSnapshot } from "@/store/react";
-import OverdueMarker from "./OverdueMarker";
+import AttentionTag from "./AttentionTag";
 import { LEAVING, useExit } from "./useExit";
 import { clockParts } from "./format";
-import { GuideOverlay, GuideProvider, useGuideSteps } from "./guide";
+import { GuideOverlay, GuideProvider, useGuideSteps, type GuideStep } from "./guide";
 import { Icon, type IconName } from "./icons";
 import { Button } from "./parts";
 import { installScrolling } from "./scrolling";
@@ -26,6 +26,11 @@ const NAV: NavItem[] = [
   { label: "Timebox", href: "/timebox", icon: "timebox", built: true },
   { label: "Layouts", href: "/layouts", icon: "layouts", built: false },
   { label: "Settings", href: "/settings", icon: "settings", built: true },
+];
+
+/** Shown by the guide button on a page that has no guide of its own yet, so every page has the same button. */
+const PLACEHOLDER_GUIDE: GuideStep[] = [
+  { target: "page", title: "Tips for this page", body: "A guide for this page is on its way. Until then: the menu at the top left opens every page, and the moon button switches light and dark." },
 ];
 
 /** Frame for every rebuilt page: top bar, hidden menu, then the page. It opens straight onto the page. */
@@ -56,7 +61,7 @@ function Frame({ children }: { children: ReactNode }) {
 
   const dark = mode === "dark";
   const Backdrop = theme.Backdrop;
-  const late = snap && clock ? overdueTasks(snap, clock.today) : [];
+  const need = snap && clock ? attention(snap, clock.today) : null;
   const parts = clock ? clockParts(clock.now, theme.clock) : null;
   // Home has its own Session widget, so the strip hides there and today's numbers take its place.
   const home = path === "/";
@@ -87,14 +92,15 @@ function Frame({ children }: { children: ReactNode }) {
             <span className={s.stat}><b>{stats.minutes}</b><small>Min worked</small></span>
           </>
         )}
-        <OverdueMarker tasks={late} />
+        {need && <AttentionTag tone="late" icon="alert" label="overdue" words="overdue" {...need.overdue} />}
+        {need && <AttentionTag tone="today" icon="bell" label="today" words="due today" {...need.today} />}
         <span className={s.sep} aria-hidden="true" />
         <Button
           icon={dark ? "sun" : "moon"}
           aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
           onClick={() => void dispatch(updateSettings, { mode: dark ? "light" : "dark" })}
         />
-        {steps.length > 0 && <Button icon="info" aria-label="How this page works" onClick={() => { setMenu(false); setGuide(true); }} />}
+        <Button icon="info" aria-label="How this page works" onClick={() => { setMenu(false); setGuide(true); }} />
       </header>
 
       {menuShown.mounted && (
@@ -129,7 +135,7 @@ function Frame({ children }: { children: ReactNode }) {
       )}
 
       <main id="main" className={s.main}>{children}</main>
-      {guide && steps.length > 0 && <GuideOverlay steps={steps} onClose={() => setGuide(false)} />}
+      {guide && <GuideOverlay steps={steps.length > 0 ? steps : PLACEHOLDER_GUIDE} onClose={() => setGuide(false)} />}
     </>
   );
 }
