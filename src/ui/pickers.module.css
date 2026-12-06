@@ -21,7 +21,7 @@
 /* The floating panel. Popovers start centred by the browser; we place them under the trigger ourselves. */
 .pop {
   position: fixed; inset: auto; margin: 0; padding: 10px; border: 0;
-  background: var(--panel); color: var(--ink); box-shadow: var(--lift);
+  background: var(--float); color: var(--ink); box-shadow: var(--lift);
   clip-path: var(--cut-md); border-radius: var(--r-md);
 }
 .pop:popover-open { animation: open var(--mid) var(--ease) both; }

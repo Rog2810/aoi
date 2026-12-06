@@ -37,7 +37,7 @@
 
 /* Hidden menu: drops down and fades in; the page behind dims. */
 .scrim { position: fixed; inset: calc(var(--top-y) + var(--top-h)) 0 0; z-index: 39; border: 0; padding: 0; background: var(--shade); opacity: 0.55; backdrop-filter: blur(3px); cursor: default; animation: fadein 0.25s ease both; }
-.menu { position: fixed; left: 0; right: 0; top: calc(var(--top-y) + var(--top-h)); z-index: 40; height: 132px; background: var(--panel); box-shadow: var(--lift); animation: drop var(--slow) var(--ease) both; }
+.menu { position: fixed; left: 0; right: 0; top: calc(var(--top-y) + var(--top-h)); z-index: 40; height: 132px; background: var(--float); box-shadow: var(--lift); animation: drop var(--slow) var(--ease) both; }
 @keyframes drop { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
 /* The line runs through the exact middle; each item has three equal-height rows (icon, diamond, label)
    around a fixed middle row, so every diamond sits on the line. */

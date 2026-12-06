@@ -121,7 +121,7 @@
   position: fixed; top: calc(var(--top-y) + var(--top-h) + 12px); right: var(--page-x); bottom: 20px; z-index: 20;
   width: min(400px, calc(100vw - 40px));
   display: flex; flex-direction: column; gap: 14px; padding: 16px;
-  background: var(--panel); box-shadow: var(--panel-ring), var(--lift); overflow: auto;
+  background: var(--float); box-shadow: var(--panel-ring), var(--lift); overflow: auto;
   clip-path: var(--cut-lg); border-radius: var(--r-lg);
   animation: slidein var(--slow) var(--ease) both;
 }
@@ -136,7 +136,7 @@
 /* ---------- Dialog (native <dialog>: focus trap and Esc come from the browser) ---------- */
 .dialog {
   width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 48px); padding: 0; border: 0;
-  background: var(--panel); color: var(--ink); box-shadow: var(--panel-ring);
+  background: var(--float); color: var(--ink); box-shadow: var(--panel-ring);
   clip-path: var(--cut-lg); border-radius: var(--r-lg);
 }
 .dialog[open] { animation: drop var(--slow) var(--ease) both; }

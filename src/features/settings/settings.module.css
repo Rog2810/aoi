@@ -135,7 +135,7 @@
 .palette {
   position: fixed; inset: auto; margin: 0; width: 220px; padding: 10px; border: 0;
   display: none; grid-template-columns: repeat(4, 1fr); gap: 6px;
-  background: var(--panel); color: var(--ink); box-shadow: var(--lift);
+  background: var(--float); color: var(--ink); box-shadow: var(--lift);
   clip-path: var(--cut-md); border-radius: var(--r-md);
 }
 .palette:popover-open { display: grid; animation: pop var(--mid) var(--ease) both; }

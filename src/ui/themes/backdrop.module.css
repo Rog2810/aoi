@@ -1,0 +1,12 @@
+/* Decorative layers drawn behind the page (a theme's Backdrop). */
+.layer { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+
+.sky { display: block; }
+.sky circle { fill: #f4f2ff; }
+.twinkle { animation: twinkle 5s ease-in-out infinite; }
+@keyframes twinkle { 50% { opacity: 0.15; } }
+
+.sun {
+  position: absolute; right: calc(12% - 70px); top: -90px; width: 220px; height: 220px; border-radius: 50%;
+  background: radial-gradient(circle, #ffe2a8 0 42%, rgba(255, 210, 140, 0.55) 52%, rgba(255, 210, 140, 0) 70%);
+}

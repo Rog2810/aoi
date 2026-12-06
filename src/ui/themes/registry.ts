@@ -8,6 +8,7 @@
  */
 import type { ComponentType } from "react";
 import type { MarkStyle } from "../marks";
+import ConstellationBackdrop from "./ConstellationBackdrop";
 
 export type Mode = "light" | "dark";
 
@@ -32,6 +33,12 @@ export const THEMES: ThemeDef[] = [
   { id: "original", name: "Original", blurb: "Cut corners, warm greys and dark plates.", clock: "numeric",
     marks: { light: { shape: "diamond", line: "straight", route: "zigzag" }, dark: { shape: "diamond", line: "straight", route: "zigzag" } },
     listMarks: false },
+  { id: "quiet", name: "Quiet", blurb: "Neutral greys, one indigo accent, rounded and roomy.", clock: "words",
+    marks: { light: { shape: "circle", line: "straight", route: "zigzag" }, dark: { shape: "circle", line: "straight", route: "zigzag" } },
+    listMarks: true },
+  { id: "constellation", name: "Constellation", blurb: "Stars at night, the sun by day, with a serif for titles.", clock: "words",
+    marks: { light: { shape: "circle", line: "curved", route: "arc" }, dark: { shape: "circle", line: "straight", route: "zigzag" } },
+    listMarks: true, Backdrop: ConstellationBackdrop },
 ];
 
 /** The theme with this id, or the default one for an id that no longer exists. */

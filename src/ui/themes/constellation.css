@@ -1,0 +1,197 @@
+/*
+ * Constellation: a night sky with stars (dark) or a warm morning with the sun (light), drawn behind the page by
+ * ConstellationBackdrop. Instrument Serif titles and big numbers with Inter text, soft rounded panels, pill
+ * buttons and tabs, workload as a glow rather than a fill, and a gold now-line. Done sessions are stars.
+ * Only what differs from Original (ui/design.css) is set here; [data-mode="dark"] is the night.
+ */
+[data-theme="constellation"] {
+  /* ---------- colour: day ---------- */
+  --bg: #fff6e8;
+  --panel: rgba(255, 252, 246, 0.84);
+  --sunk: rgba(168, 98, 10, 0.07);
+  --hov: rgba(168, 98, 10, 0.13);
+  --ink: #2b2236;
+  --ink2: #6c6177;
+  --line: rgba(120, 84, 30, 0.17);
+  --block: #2b2236;
+  --onblock: #fff6e8;
+  --blue: #2f6fa8; /* current */
+  --onblue: #ffffff;
+  --orange: #a8620a; /* gold: needs you now */
+  --onorange: #ffffff;
+  --red: #b83a2c;
+  --onred: #ffffff;
+  --sage: #3b7f55;
+  --onsage: #ffffff;
+  --shade: rgba(43, 34, 54, 0.4);
+  --num-shadow: none;
+  --lift: 0 18px 44px rgba(120, 84, 30, 0.18);
+  --now: #a8620a;
+  /* The sun: a warm glow at the top right with faint rays (ConstellationBackdrop adds the disc). */
+  --page-bg:
+    radial-gradient(circle at 88% -6%, rgba(255, 214, 150, 0.75), rgba(255, 214, 150, 0) 42%),
+    repeating-conic-gradient(from 0deg at 88% -6%, rgba(232, 162, 60, 0.06) 0deg 4deg, transparent 4deg 12deg),
+    linear-gradient(#fff3e0, #fff8ee 60%, #fdf3e6);
+  --top-bg: transparent;
+  --float: #fffaf2;
+  --row: rgba(168, 98, 10, 0.05);
+  --row-hov: rgba(168, 98, 10, 0.11);
+  --cell: rgba(168, 98, 10, 0.05);
+  /* Workload glows from the middle of the day instead of filling it. */
+  --load-1: radial-gradient(circle at 50% 60%, rgba(47, 111, 168, 0.16), transparent 72%);
+  --load-2: radial-gradient(circle at 50% 60%, rgba(47, 111, 168, 0.28), transparent 74%);
+  --load-3: radial-gradient(circle at 50% 60%, rgba(47, 111, 168, 0.42), transparent 78%);
+  --load-4: radial-gradient(circle at 50% 60%, rgba(47, 111, 168, 0.6), transparent 82%);
+  --lit-y: 0px;
+  --lit-spread: 1.5px;
+  --today-bg: transparent;
+  --ontoday: var(--orange);
+  --today-ring: inset 0 0 0 1.5px var(--orange);
+  --today-r: 999px;
+  --ses-bg: color-mix(in srgb, var(--blue) 16%, var(--bg));
+  --onses: #1f4f7a;
+  --ev-bg: var(--sunk);
+  --onev: var(--ink);
+
+  /* ---------- type: a serif for titles and big numbers ---------- */
+  --display: var(--font-serif), "Instrument Serif", Georgia, serif;
+  --num: var(--body);
+  --label: var(--body);
+  --caps: none;
+  --track: 0;
+  --ls: 1.15;
+  --btn-weight: 500;
+  --title-font: var(--display);
+  --title-caps: none;
+  --title-track: 0;
+  --title-weight: 400;
+  --title-size: 21px;
+  --page-title-size: 36px;
+  --word-track: 0.02em;
+  --word-size: 26px;
+  --clock-size: 24px;
+  --clock-date-style: italic;
+  --clock-date-ink: var(--ink2);
+  --clock-date-size: 21px;
+  --stat-size: 24px;
+  --plate-bg: transparent;
+  --plate-ink: var(--ink);
+  --plate-pad: 2px 2px;
+  --plate-size: 26px;
+  font-synthesis-weight: none; /* the serif has one weight; never fake a bold one */
+
+  /* ---------- shape: soft, round, pill controls; the signals are little stars ---------- */
+  --cut-lg: none;
+  --cut-md: none;
+  --cut-sm: none;
+  --r-lg: 16px;
+  --r-md: 12px;
+  --r-sm: 9px;
+  --r-btn: 999px;
+  --panel-ring: inset 0 0 0 1px var(--line), 0 10px 30px rgba(120, 84, 30, 0.06);
+  --panel-pad: 16px 18px 18px;
+  --panel-gap: 12px;
+  --mark-clip: circle(50%);
+  --sign-clip: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
+  --tick: block;
+  --tick-bg: var(--orange);
+  --rule: var(--line);
+  --decor: none;
+  --node-rot: 0deg;
+  --node-r: 50%;
+
+  /* ---------- controls ---------- */
+  --btn-bg: var(--sunk);
+  --btn-ink: var(--ink);
+  --btn-ring: inset 0 0 0 1px var(--line);
+  --btn-hov-bg: var(--hov);
+  --btn-hov-ink: var(--ink);
+  --wipe-from: none;
+  --wipe-op: 0;
+  --primary-bg: var(--blue);
+  --onprimary: var(--onblue);
+  --primary-hov: #255a8a;
+  --onprimary-hov: var(--onblue);
+  --danger-bg: var(--sunk);
+  --ondanger: var(--red);
+  --danger-hov: var(--red);
+  --ondanger-hov: var(--onred);
+  --tabs-bg: var(--sunk);
+  --tabs-pad: 3px;
+  --tabs-gap: 2px;
+  --tabs-ring: inset 0 0 0 1px var(--line);
+  --tab-bg: transparent;
+  --tab-on-bg: var(--blue);
+  --tab-on-ink: var(--onblue);
+  --tab-rise: none;
+  --tab-mark: none;
+  --chip-on-bg: var(--blue);
+  --onchip-on: var(--onblue);
+  --badge-bg: color-mix(in srgb, var(--orange) 15%, transparent);
+  --onbadge: var(--orange);
+  --input-bg: rgba(255, 255, 255, 0.6);
+  --input-ring: inset 0 0 0 1px var(--line);
+  --input-focus: inset 0 0 0 1.5px var(--blue);
+  --input-bad: inset 0 0 0 1.5px var(--red);
+
+  /* ---------- layout ---------- */
+  --top-y: 12px;
+  --top-h: 56px;
+  --page-x: 72px;
+  --page-top: 24px;
+  --page-bottom: 36px;
+  --gap: 28px;
+
+  /* ---------- session marks: stars that glow when done ---------- */
+  --mk-done: #e8a23c;
+  --mk-live: var(--blue);
+  --mk-line: var(--orange);
+  --mk-line-op: 0.4;
+  --mk-glow: drop-shadow(0 0 2px rgba(232, 162, 60, 0.7));
+}
+
+[data-theme="constellation"][data-mode="dark"] {
+  /* ---------- colour: night ---------- */
+  --bg: #0d1130;
+  --panel: rgba(20, 26, 64, 0.88);
+  --float: #161c46;
+  --sunk: rgba(170, 185, 255, 0.07);
+  --hov: rgba(170, 185, 255, 0.13);
+  --ink: #e8eaf6;
+  --ink2: #a6acd4;
+  --line: rgba(170, 185, 255, 0.16);
+  --block: #e8eaf6;
+  --onblock: #0d1130;
+  --blue: #8fb8ff;
+  --onblue: #0d1130;
+  --orange: #f2c96b; /* gold */
+  --onorange: #0d1130;
+  --red: #ff8a8a;
+  --onred: #0d1130;
+  --sage: #8fddb0;
+  --onsage: #0d1130;
+  --shade: rgba(4, 6, 20, 0.66);
+  --lift: 0 20px 48px rgba(0, 0, 0, 0.55);
+  --now: #f2c96b;
+  /* Nebulae behind the stars (ConstellationBackdrop draws the stars). */
+  --page-bg:
+    radial-gradient(ellipse 60% 45% at 18% 12%, rgba(120, 90, 200, 0.22), transparent 70%),
+    radial-gradient(ellipse 55% 40% at 85% 80%, rgba(60, 120, 200, 0.2), transparent 70%),
+    radial-gradient(ellipse 40% 30% at 70% 20%, rgba(200, 110, 160, 0.1), transparent 70%),
+    linear-gradient(#0b0e29, #0d1130 50%, #111640);
+  --row: rgba(170, 185, 255, 0.06);
+  --row-hov: rgba(170, 185, 255, 0.12);
+  --cell: rgba(170, 185, 255, 0.05);
+  --load-1: radial-gradient(circle at 50% 60%, rgba(143, 184, 255, 0.18), transparent 72%);
+  --load-2: radial-gradient(circle at 50% 60%, rgba(143, 184, 255, 0.3), transparent 74%);
+  --load-3: radial-gradient(circle at 50% 60%, rgba(143, 184, 255, 0.45), transparent 78%);
+  --load-4: radial-gradient(circle at 50% 60%, rgba(143, 184, 255, 0.62), transparent 82%);
+  --ses-bg: rgba(143, 184, 255, 0.2);
+  --onses: var(--ink);
+  --panel-ring: inset 0 0 0 1px var(--line), 0 0 40px rgba(143, 184, 255, 0.05);
+  --primary-hov: #b5cfff;
+  --input-bg: rgba(5, 8, 30, 0.35);
+  --mk-done: #f2c96b;
+  --mk-line: #a6acd4;
+  --mk-glow: drop-shadow(0 0 3px rgba(242, 201, 107, 0.75));
+}

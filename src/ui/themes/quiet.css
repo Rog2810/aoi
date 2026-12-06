@@ -1,0 +1,161 @@
+/*
+ * Quiet neutral: near-white cards on a soft grey page, one indigo accent, Inter throughout, rounded corners,
+ * sentence case, segmented tabs, and wide margins. Only what differs from Original (ui/design.css) is set here.
+ * Light values are set on [data-theme="quiet"]; dark ones on [data-theme="quiet"][data-mode="dark"], which is more
+ * specific, so every colour that differs in dark is set again there.
+ */
+[data-theme="quiet"] {
+  /* ---------- colour ---------- */
+  --bg: #f7f7f8;
+  --panel: #ffffff;
+  --sunk: #f1f1f4;
+  --hov: #e8e8ed;
+  --ink: #17171c;
+  --ink2: #63636e;
+  --line: #e4e4e9;
+  --block: #17171c;
+  --onblock: #ffffff;
+  --blue: #5b5bd6; /* the accent */
+  --onblue: #ffffff;
+  --orange: #b25a0c;
+  --onorange: #ffffff;
+  --red: #d23b3b;
+  --onred: #ffffff;
+  --sage: #2f855a;
+  --onsage: #ffffff;
+  --shade: rgba(17, 17, 26, 0.4);
+  --num-shadow: none;
+  --lift: 0 16px 40px rgba(17, 17, 26, 0.12), 0 0 0 1px rgba(17, 17, 26, 0.06);
+  --now: #d12f35;
+  --top-bg: var(--bg);
+  --row: #f7f7f9;
+  --row-hov: var(--hov);
+  --cell: #f5f5f7;
+  --lit-y: 0px; /* a lit day gets a ring */
+  --lit-spread: 1.5px;
+  --today-bg: var(--blue);
+  --ontoday: var(--onblue);
+  --today-r: 999px;
+  --ses-bg: var(--blue);
+  --onses: var(--onblue);
+  --ev-bg: var(--sunk);
+  --onev: var(--ink);
+
+  /* ---------- type: Inter only, sentence case ---------- */
+  --display: var(--body);
+  --num: var(--body);
+  --label: var(--body);
+  --caps: none;
+  --track: 0;
+  --ls: 1.15;
+  --btn-weight: 500;
+  --title-font: var(--body);
+  --title-caps: none;
+  --title-track: -0.005em;
+  --title-weight: 600;
+  --title-size: 15px;
+  --page-title-size: 26px;
+  --word-track: -0.01em;
+  --word-size: 18px;
+  --clock-size: 15px;
+  --clock-date-ink: var(--ink2);
+  --stat-size: 16px;
+  --plate-bg: transparent;
+  --plate-ink: var(--ink);
+  --plate-pad: 4px 2px;
+  --plate-size: 20px;
+
+  /* ---------- shape: rounded, a hairline and a whisper of shadow, no decoration ---------- */
+  --cut-lg: none;
+  --cut-md: none;
+  --cut-sm: none;
+  --r-lg: 14px;
+  --r-md: 10px;
+  --r-sm: 8px;
+  --r-btn: 8px;
+  --panel-ring: 0 0 0 1px rgba(17, 17, 26, 0.06), 0 1px 2px rgba(17, 17, 26, 0.04);
+  --panel-pad: 16px 18px 18px;
+  --panel-gap: 12px;
+  --mark-clip: circle(50%);
+  --sign-clip: circle(50%);
+  --tick: none;
+  --rule: transparent;
+  --decor: none;
+  --node-rot: 0deg;
+  --node-r: 50%;
+
+  /* ---------- controls: tints on hover, segmented tabs ---------- */
+  --btn-bg: var(--panel);
+  --btn-ink: var(--ink);
+  --btn-ring: inset 0 0 0 1px var(--line);
+  --btn-hov-bg: var(--sunk);
+  --btn-hov-ink: var(--ink);
+  --wipe-from: none;
+  --wipe-op: 0;
+  --primary-bg: var(--blue);
+  --onprimary: var(--onblue);
+  --primary-hov: #4a4ac4;
+  --onprimary-hov: var(--onblue);
+  --danger-bg: var(--panel);
+  --ondanger: var(--red);
+  --danger-hov: var(--red);
+  --ondanger-hov: var(--onred);
+  --tabs-bg: var(--sunk);
+  --tabs-pad: 3px;
+  --tabs-gap: 2px;
+  --tab-bg: transparent;
+  --tab-on-bg: var(--panel);
+  --tab-on-ink: var(--ink);
+  --tab-on-ring: 0 0 0 1px rgba(17, 17, 26, 0.06), 0 1px 2px rgba(17, 17, 26, 0.08);
+  --tab-rise: none;
+  --tab-mark: none;
+  --chip-on-bg: var(--blue);
+  --onchip-on: var(--onblue);
+  --badge-bg: var(--sunk);
+  --onbadge: var(--ink2);
+  --input-bg: var(--panel);
+  --input-ring: inset 0 0 0 1px var(--line);
+  --input-focus: inset 0 0 0 1.5px var(--blue), 0 0 0 3px color-mix(in srgb, var(--blue) 20%, transparent);
+  --input-bad: inset 0 0 0 1.5px var(--red);
+
+  /* ---------- layout: a floating top bar and wide margins ---------- */
+  --top-y: 28px;
+  --top-h: 48px;
+  --page-x: 72px;
+  --page-top: 32px;
+  --page-bottom: 36px;
+  --gap: 24px;
+
+  /* ---------- session marks ---------- */
+  --mk-done: var(--blue);
+  --mk-line-op: 0.35;
+}
+
+[data-theme="quiet"][data-mode="dark"] {
+  --bg: #0e0e11;
+  --panel: #16161b;
+  --sunk: #1e1e24;
+  --hov: #26262e;
+  --ink: #ededf0;
+  --ink2: #9d9daa;
+  --line: #2a2a33;
+  --block: #ededf0;
+  --onblock: #0e0e11;
+  --blue: #8b8bf5;
+  --onblue: #0e0e11;
+  --orange: #eb9a50;
+  --onorange: #0e0e11;
+  --red: #f0716b;
+  --onred: #0e0e11;
+  --sage: #5fc08a;
+  --onsage: #0e0e11;
+  --shade: rgba(0, 0, 0, 0.6);
+  --lift: 0 16px 40px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.06);
+  --now: #f0716b;
+  --row: #1a1a20;
+  --cell: #1a1a20;
+  --panel-ring: 0 0 0 1px rgba(255, 255, 255, 0.06);
+  --primary-hov: #a5a5fa;
+  --tab-on-bg: var(--hov);
+  --tab-on-ring: 0 0 0 1px rgba(255, 255, 255, 0.06);
+}

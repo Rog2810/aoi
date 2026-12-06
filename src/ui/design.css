@@ -43,6 +43,7 @@
   --focus: var(--blue);
   --page-bg: var(--bg); /* the whole page; a theme may layer a picture over --bg */
   --top-bg: var(--bg);
+  --float: var(--panel); /* surfaces over the page (side panels, dialogs, menus, popovers): always opaque */
   --row: var(--sunk); /* task rows, list items */
   --row-hov: var(--hov);
   /* Workload shading on the Home calendar: four steps of the accent. A theme may swap the whole layer (--load-n). */
