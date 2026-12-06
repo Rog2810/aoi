@@ -59,7 +59,7 @@ function SettingsContent({ snap, clock }: { snap: Snapshot; clock: { now: Date; 
   const label = sortedLabels(snap, kind).find((x) => x.id === selected);
 
   return (
-    <div className={s.page}>
+    <div className={s.page} data-scroll>
       <div className={s.toolbar}>
         <h1 className={s.pageTitle}>Settings</h1>
         <span className={s.hint}>Changes save as you make them</span>
@@ -67,7 +67,11 @@ function SettingsContent({ snap, clock }: { snap: Snapshot; clock: { now: Date; 
 
       <div className={`${s.grid} ${label ? s.withPanel : ""}`}>
         {/* key: if the settings are replaced (cleared, another tab), the day-end box starts again from the saved value. */}
-        <GeneralPanel key={snap.settings.dayEndMinute} settings={snap.settings} onNotice={say} />
+        <div className={s.col}>
+          <GeneralPanel key={snap.settings.dayEndMinute} settings={snap.settings} onNotice={say} />
+          <DataPanel snap={snap} onNotice={say} />
+        </div>
+        <div className={s.col}>
         <AppearancePanel settings={snap.settings} onNotice={say} />
         <LabelsPanel
           snap={snap}
@@ -79,7 +83,7 @@ function SettingsContent({ snap, clock }: { snap: Snapshot; clock: { now: Date; 
           askDelete={actions.askDelete}
           onNotice={say}
         />
-        <DataPanel snap={snap} onNotice={say} />
+        </div>
       </div>
 
       {label && (

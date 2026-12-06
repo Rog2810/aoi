@@ -50,7 +50,7 @@ export default function AppearancePanel({ settings, onNotice }: { settings: Sett
   return (
     <Panel title="Appearance" id="settings-appearance" style={{ gridArea: "appearance" }} guide="settings-appearance">
       <div className={s.appearance}>
-        <div className={s.themes} role="radiogroup" aria-label="Theme">
+        <div className={s.themes} role="radiogroup" aria-label="Theme" data-scroll="drag">
           {THEMES.map((t) => {
             const on = t.id === current.id;
             return (

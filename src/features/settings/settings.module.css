@@ -1,9 +1,11 @@
 /*
  * Settings page. Like every page, its normal layout fits the window with no page scroll:
  * General and Data on the left, Appearance and Labels on the right, and only the label list scrolls.
- * The height is the window minus the top bar and the page margins (--chrome, set by the theme).
+ * When the window is too short for that (or a label's details panel takes room), Labels keeps a usable minimum
+ * and the page scrolls instead of clipping the panels.
+ * The height is the window minus the top bar and the page margins (--chrome).
  */
-.page { display: flex; flex-direction: column; height: calc(100dvh - var(--chrome)); min-height: 0; }
+.page { display: flex; flex-direction: column; height: calc(100dvh - var(--chrome)); min-height: 0; overflow-y: auto; }
 .toolbar { flex: none; display: flex; align-items: baseline; gap: 14px; margin: 4px 0 12px; }
 .pageTitle { font: var(--title-weight) var(--page-title-size)/1 var(--title-font); letter-spacing: var(--title-track); text-transform: var(--title-caps); }
 .hint { font: 500 13px/1 var(--num); letter-spacing: calc(0.06em * var(--track)); color: var(--ink2); }
@@ -11,18 +13,30 @@
 .grid {
   flex: 1; min-height: 0; display: grid; gap: 14px;
   grid-template-columns: 450px minmax(0, 1fr);
-  /* Appearance takes what its cards need; Labels gets the rest of the right column, where only its list scrolls. */
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  grid-template-areas: "general appearance" "general labels" "data labels";
+  /* One row, at least the window's height and never less than either column needs: if a column doesn't fit,
+     the page scrolls rather than clipping or overlapping panels. */
+  grid-template-rows: minmax(min-content, 1fr);
   transition: margin-right var(--slow) var(--ease);
 }
-/* Leave room for the details panel on wide screens, so the list stays usable behind it. */
-.withPanel { margin-right: 420px; }
-/* Narrow windows stack the panels; then the page scrolls (allowed when stacked). */
+/* Two independent columns: General and Data on the left, Appearance and Labels on the right. Each panel is its
+   content's height; General and Labels take the room left over. Labels never goes under 300px (its list scrolls
+   inside it), and its height is set rather than measured so a long list scrolls instead of stretching the page. */
+.col { display: flex; flex-direction: column; gap: 14px; min-width: 0; min-height: 0; }
+.col > section { flex: none; }
+.col > [data-guide="settings-general"] { flex: 1 0 auto; }
+.col > [data-guide="settings-labels"] { flex: 1 1 auto; height: 300px; min-height: 300px; }
+/* Leave room for the details panel on wide screens, so the list stays usable beside it. The room comes out of the
+   left column (General and Data reflow fine narrower), so Appearance and Labels keep their width. On narrower
+   windows there isn't room for three columns, so the panel lies over the page like the side panels elsewhere. */
+@media (min-width: 1360px) {
+  .withPanel { margin-right: 420px; grid-template-columns: 340px minmax(0, 1fr); }
+}
+/* Narrow windows stack the panels (Appearance first); the columns step aside so the grid places the panels. */
 @media (max-width: 1100px) {
   .page { height: auto; }
   .grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; grid-template-areas: "appearance" "general" "data" "labels"; }
-  .withPanel { margin-right: 0; }
+  .col { display: contents; }
+  .col > [data-guide="settings-labels"] { height: auto; min-height: 400px; }
 }
 
 /* ---------- General ---------- */
@@ -45,8 +59,13 @@
 .chip:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--focus); }
 
 /* ---------- Appearance ---------- */
-.appearance { display: flex; gap: 18px; align-items: flex-start; }
-.themes { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 220px)); gap: 10px; }
+/* The cards sit in one row that scrolls sideways when it runs out of room, so Appearance never grows taller and
+   squeezes Labels; the Mode box sits beside them, or wraps below when it doesn't fit. */
+.appearance { display: flex; flex-wrap: wrap; gap: 14px 18px; align-items: flex-start; }
+.themes {
+  flex: 1 1 360px; min-width: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(150px, 210px); gap: 10px;
+  overflow-x: auto; overflow-y: hidden; padding-bottom: 4px; overscroll-behavior-x: contain;
+}
 .themeCard {
   display: grid; gap: 4px; align-content: start; padding: 8px; border: 0; border-radius: var(--r-md);
   background: var(--sunk); color: inherit; font: inherit; text-align: left; cursor: pointer;
@@ -57,9 +76,8 @@
 .themeCard:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--focus); }
 .themeName { margin-top: 4px; font: var(--btn-weight) 13px/1.2 var(--label); letter-spacing: calc(0.08em * var(--track)); text-transform: var(--caps); }
 .themeCard[aria-checked="true"] .themeName::after { content: " · in use"; color: var(--blue); }
-.modeBox { flex: none; width: 260px; display: grid; gap: 8px; }
+.modeBox { flex: 1 0 240px; max-width: 320px; display: grid; gap: 8px; }
 .modeBox .name { padding-top: 0; }
-@media (max-width: 1400px) { .appearance { flex-direction: column; } .modeBox { width: auto; } }
 
 /* The preview: a small Home in the card's own theme (its data-theme/data-mode attributes switch the tokens). */
 .preview {
