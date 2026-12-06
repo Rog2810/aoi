@@ -52,6 +52,8 @@
 
 /* Detail panel */
 .sub { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.metaRow { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.metaRow .meta { min-width: 0; }
 .metaLine { font-size: 12px; color: var(--ink2); }
 .notes { font-size: 13.5px; line-height: 1.5; white-space: pre-wrap; }
 .sessions { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
@@ -61,6 +63,7 @@
 .seg[data-state="started"] { background: linear-gradient(90deg, var(--blue) 50%, transparent 50%); border-color: var(--blue); }
 .seg[data-state="missed"] { border-style: dashed; border-color: var(--red); }
 .seg[data-state="waiting"] { border-color: var(--line); }
+.figure { margin: -2px 0 2px; }
 .sn { flex: none; width: 74px; font: 600 13px/1 var(--label); letter-spacing: calc(0.06em * var(--track)); text-transform: var(--caps); }
 .sw { flex: 1; font-size: 12px; color: var(--ink2); }
 .addSession { display: flex; gap: 6px; align-items: flex-end; }

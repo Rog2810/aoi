@@ -9,7 +9,8 @@ import { categoryColor } from "@/ui/categories";
 import { dayName, hm } from "@/ui/format";
 import { Button, CatMark, Panel, Tabs, Tag } from "@/ui/parts";
 import TaskRow from "@/features/tasks/TaskRow";
-import { byDue, taskBoard } from "@/features/tasks/view";
+import { byDue, sessionItems, taskBoard } from "@/features/tasks/view";
+import { toMarks } from "@/ui/SessionMarks";
 import { RECURRENCE_WORDS, upcomingEvents } from "./view";
 import s from "./home.module.css";
 
@@ -54,6 +55,7 @@ export default function Agenda({ snap, today, nowMinute, selected, onOpen, selec
                   key={t.id}
                   task={t}
                   own={sessionsOf(t.id, snap.sessions)}
+                  marks={toMarks(sessionItems(snap, t.id, today))}
                   color={categoryColor(t.categoryIds, snap.categories)}
                   today={today}
                   selected={t.id === selected}

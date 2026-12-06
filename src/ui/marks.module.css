@@ -1,0 +1,27 @@
+/*
+ * Session marks (SessionMarks.tsx). Colours come from the theme's --mk-* tokens; the shape and route from the registry.
+ * A task with more than six sessions scrolls sideways in its window, and an edge fades only when more sessions lie past it.
+ */
+.rowBox { display: inline-block; flex: none; vertical-align: middle; height: 15px; }
+.figBox { width: 100%; min-width: 0; }
+
+.win { display: block; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; }
+.win::-webkit-scrollbar { display: none; }
+.win:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.fadeStart { mask-image: linear-gradient(90deg, transparent, #000 18px); }
+.fadeEnd { mask-image: linear-gradient(90deg, #000 calc(100% - 18px), transparent); }
+.fadeStart.fadeEnd { mask-image: linear-gradient(90deg, transparent, #000 18px, #000 calc(100% - 18px), transparent); }
+
+.svg { display: block; overflow: visible; }
+.one { flex: none; display: block; overflow: visible; }
+
+.line { fill: none; stroke: var(--mk-line); stroke-width: 1; opacity: var(--mk-line-op); }
+.dashed { stroke-dasharray: 3 3; }
+
+.done { fill: var(--mk-done); stroke: var(--mk-done); stroke-width: 1.25; filter: var(--mk-glow); }
+.live { stroke: var(--mk-live); stroke-width: 1.25; }
+.sched { fill: var(--mk-hole); stroke: var(--mk-sched); stroke-width: 1.25; }
+.missed { fill: var(--mk-hole); stroke: var(--mk-missed); stroke-width: 1.25; stroke-dasharray: 2 1.6; }
+.wait { fill: var(--mk-hole); stroke: var(--mk-sched); stroke-width: 1.25; opacity: var(--mk-wait-op); }
+
+.fl { fill: var(--mk-label); font: 500 calc(10px * var(--ls)) var(--num); letter-spacing: calc(0.08em * var(--track)); }

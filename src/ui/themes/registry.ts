@@ -7,6 +7,7 @@
  * Adding a preset means adding both, with no component changes. Fonts are declared in app/(v2)/layout.tsx.
  */
 import type { ComponentType } from "react";
+import type { MarkStyle } from "../marks";
 
 export type Mode = "light" | "dark";
 
@@ -17,6 +18,10 @@ export interface ThemeDef {
   blurb: string;
   /** How the top bar writes the date: "2026/12/01 TUE" or "Tuesday, 1 December". */
   clock: "numeric" | "words";
+  /** How session marks are drawn in each mode: the mark's shape, the line joining them, and their route. */
+  marks: Record<Mode, MarkStyle>;
+  /** Whether the task panel's session list uses the marks too (otherwise small bars). */
+  listMarks: boolean;
   /** Drawn behind every page (stars, the sun, a paper grain...). Decorative only: hidden from screen readers. */
   Backdrop?: ComponentType<{ mode: Mode }>;
 }
@@ -24,7 +29,9 @@ export interface ThemeDef {
 export const DEFAULT_THEME = "original";
 
 export const THEMES: ThemeDef[] = [
-  { id: "original", name: "Original", blurb: "Cut corners, warm greys and dark plates.", clock: "numeric" },
+  { id: "original", name: "Original", blurb: "Cut corners, warm greys and dark plates.", clock: "numeric",
+    marks: { light: { shape: "diamond", line: "straight", route: "zigzag" }, dark: { shape: "diamond", line: "straight", route: "zigzag" } },
+    listMarks: false },
 ];
 
 /** The theme with this id, or the default one for an id that no longer exists. */

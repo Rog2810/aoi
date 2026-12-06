@@ -3,6 +3,7 @@ import type { DateKey, Session, Task } from "@/core/model";
 import { daysLeft, hm, longDate, shortDate } from "@/ui/format";
 import { Icon } from "@/ui/icons";
 import { CatMark } from "@/ui/parts";
+import { SessionMarksRow, type MarkItem } from "@/ui/SessionMarks";
 import { sessionCount } from "./view";
 import s from "./tasks.module.css";
 
@@ -18,10 +19,12 @@ interface Props {
   onToggle: () => void;
   /** Called with true while the pointer is over the row (Home lights the task up on its calendar). */
   onHover?: (on: boolean) => void;
+  /** The task's sessions as marks, drawn beside the due date (Home's agenda). */
+  marks?: MarkItem[];
 }
 
 /** One task on the board. A completed row fades, its title is struck through and its check fills; the check then undoes it. */
-export default function TaskRow({ task, own, parent, color, today, selected, onOpen, onToggle, onHover }: Props) {
+export default function TaskRow({ task, own, parent, color, today, selected, onOpen, onToggle, onHover, marks }: Props) {
   const done = Boolean(task.closed);
   const left = daysLeft(task.dueDate, today);
   const count = sessionCount(own);
@@ -39,7 +42,11 @@ export default function TaskRow({ task, own, parent, color, today, selected, onO
     >
       <button className={s.open} onClick={onOpen} aria-label={`${task.title}${done ? ", completed" : `, due ${longDate(task.dueDate)}, ${dueWords}`}. Open details.`}>
         <span className={s.title}><CatMark color={color} />{task.title}</span>
-        <span className={s.meta}>{meta}</span>
+        {marks && marks.length > 0 && !done ? (
+          <span className={s.metaRow}><span className={s.meta}>{meta}</span><SessionMarksRow items={marks} taskId={task.id} /></span>
+        ) : (
+          <span className={s.meta}>{meta}</span>
+        )}
         {parent && <span className={s.meta}>Subtask of {parent.title}</span>}
       </button>
       {!done && (

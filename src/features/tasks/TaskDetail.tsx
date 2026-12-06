@@ -9,6 +9,8 @@ import { useDispatch } from "@/store/react";
 import { categoryColor, namesOf } from "@/ui/categories";
 import { daysLeft, duration, longDate } from "@/ui/format";
 import { Button, CatMark, Divider, Field, Label, RemainingBadge, SidePanel } from "@/ui/parts";
+import { SessionMark, SessionMarksFigure, toMarks } from "@/ui/SessionMarks";
+import { useResolvedLook } from "@/ui/themes/useLook";
 import EditTaskDialog from "./EditTaskDialog";
 import { sessionCount, sessionItems } from "./view";
 import s from "./tasks.module.css";
@@ -36,6 +38,7 @@ export default function TaskDetail({ task, snap, today, onClose, onOpen, onToggl
   const own = sessionsOf(task.id, snap.sessions);
   const items = sessionItems(snap, task.id, today);
   const count = sessionCount(own);
+  const { theme } = useResolvedLook(snap.settings);
   const left = daysLeft(task.dueDate, today);
   const parent = snap.tasks.find((t) => t.id === task.parentId);
   const project = snap.projects.find((p) => p.id === task.projectId);
@@ -74,15 +77,18 @@ export default function TaskDetail({ task, snap, today, onClose, onOpen, onToggl
 
       <Divider label="Sessions" right={<Label>{count.done} / {count.total}</Label>} />
       {items.length ? (
+        <>
+        <div className={s.figure}><SessionMarksFigure items={toMarks(items)} taskId={task.id} /></div>
         <ul className={s.sessions}>
           {items.map((i) => (
             <li key={i.id}>
-              <span className={s.seg} data-state={i.state} aria-hidden="true" />
+              {theme.listMarks ? <SessionMark state={i.state} /> : <span className={s.seg} data-state={i.state} aria-hidden="true" />}
               <span className={s.sn}>Session {i.number}<span className="sr-only">, {STATE_WORDS[i.state]}</span></span>
               <span className={s.sw}>{i.when}</span>
             </li>
           ))}
         </ul>
+        </>
       ) : (
         <p className={s.metaLine}>No sessions.</p>
       )}

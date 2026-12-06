@@ -165,6 +165,18 @@
   --gap: 24px; /* between Home's widgets */
   --chrome: calc(var(--top-y) + var(--top-h) + var(--page-top) + var(--page-bottom)); /* what a no-scroll page loses */
 
+  /* ---------- session marks (ui/SessionMarks.tsx); the shape and route come from the theme registry ---------- */
+  --mk-line: var(--ink2); /* the line joining the marks */
+  --mk-line-op: 0.45;
+  --mk-done: var(--sage); /* filled */
+  --mk-live: var(--blue); /* half filled: started */
+  --mk-sched: var(--ink2); /* outline: scheduled */
+  --mk-missed: var(--red); /* dashed outline */
+  --mk-hole: var(--panel); /* inside an outline */
+  --mk-wait-op: 0.38; /* faded: waiting for an earlier session */
+  --mk-glow: none; /* a filter on done marks (Constellation's stars glow) */
+  --mk-label: var(--ink2);
+
   /* ---------- motion ---------- */
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --fast: 160ms;
