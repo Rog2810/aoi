@@ -1,9 +1,14 @@
 /*
- * Aoi design tokens and base styles. Colours, fonts and motion come from the design canvas
- * ("Aoi design direction"). Components use these variables, never raw colours.
- * Light is the default; dark applies with the system setting or when Settings forces it (data-theme on <html>).
+ * Aoi design tokens and base styles. Components use these variables, never raw colours, fonts or shapes.
+ *
+ * Themes: <html> carries data-theme (which preset) and data-mode (light or dark), set before first paint by the
+ * script in app/(v2)/layout.tsx. The values below are the Original theme in light mode; [data-mode="dark"] turns
+ * it dark, and each other theme (ui/themes/*.css) overrides what it changes. The selectors match any element with
+ * those attributes, not only <html>, so a theme preview card in Settings can show a theme the page isn't using.
+ * Tokens built from other tokens are declared in the same block, so they follow whatever theme is in force there.
  */
-:root {
+:root, [data-theme] {
+  /* ---------- colour ---------- */
   --bg: #e9e6e0;
   --panel: #f5f3ef;
   --sunk: #e2ded6;
@@ -13,11 +18,11 @@
   --line: #d3cec5;
   --block: #2c2a27; /* inverted plates: title tags, dark buttons */
   --onblock: #f1eee8;
-  --blue: #3a7398; /* current, progress */
+  --blue: #3a7398; /* current, progress (a theme's accent) */
   --onblue: #ffffff;
   --orange: #a85a22; /* needs you now */
-  --onorange: #ffffff; /* text on orange */
-  --red: #a9433a; /* overdue */
+  --onorange: #ffffff;
+  --red: #a9433a; /* overdue, missed */
   --onred: #ffffff;
   --sage: #5e7f62; /* done */
   --onsage: #ffffff;
@@ -34,15 +39,133 @@
   --shade: rgba(36, 34, 31, 0.62);
   --num-shadow: 0 1px 2px rgba(36, 34, 31, 0.28);
   --lift: 0 18px 40px rgba(0, 0, 0, 0.18);
-  /* Workload shading on the Home calendar: four steps of the blue (follows the theme's blue). */
+  --now: var(--orange); /* the now-line on timeboxes */
+  --focus: var(--blue);
+  --page-bg: var(--bg); /* the whole page; a theme may layer a picture over --bg */
+  --top-bg: var(--bg);
+  --row: var(--sunk); /* task rows, list items */
+  --row-hov: var(--hov);
+  /* Workload shading on the Home calendar: four steps of the accent. A theme may swap the whole layer (--load-n). */
+  --cell: var(--sunk);
   --l1: color-mix(in srgb, var(--blue) 11%, transparent);
   --l2: color-mix(in srgb, var(--blue) 21%, transparent);
   --l3: color-mix(in srgb, var(--blue) 33%, transparent);
   --l4: color-mix(in srgb, var(--blue) 48%, transparent);
+  --load-1: linear-gradient(var(--l1), var(--l1));
+  --load-2: linear-gradient(var(--l2), var(--l2));
+  --load-3: linear-gradient(var(--l3), var(--l3));
+  --load-4: linear-gradient(var(--l4), var(--l4));
+  --cell-ring: none;
+  --lit-y: 3px; /* a lit calendar day: a bar along the top ... */
+  --lit-spread: 0px; /* ... or (spread > 0) a ring all round */
+  --today-bg: var(--block);
+  --ontoday: var(--onblock);
+  --today-ring: none;
+  --today-r: 0px;
+  /* Timebox blocks */
+  --ses-bg: var(--block);
+  --onses: var(--onblock);
+  --ev-bg: var(--sunk);
+  --onev: var(--ink);
 
+  /* ---------- type ---------- */
   --body: var(--font-inter), Inter, system-ui, sans-serif;
-  --display: var(--font-saira), "Saira Semi Condensed", "Arial Narrow", sans-serif;
+  --display: var(--font-saira), "Saira Semi Condensed", "Arial Narrow", sans-serif; /* titles and big numbers */
+  --num: var(--display); /* small numbers: times, dates */
+  --label: var(--display); /* small labels, buttons, tabs, chips */
+  --caps: uppercase; /* labels in capitals ... */
+  --track: 1; /* ... with their letter-spacing (0 = none) */
+  --ls: 1; /* size factor for the smallest labels (sentence case needs them a little bigger) */
+  --btn-weight: 600;
+  --title-font: var(--display);
+  --title-caps: uppercase;
+  --title-track: 0.1em;
+  --title-weight: 600;
+  --title-size: 15px;
+  --page-title-size: 28px;
+  --word-track: 0.42em; /* the Aoi wordmark */
+  --word-size: 19px;
+  /* The top bar's date and time, and today's numbers beside them */
+  --clock-size: 22px;
+  --clock-date-font: var(--display);
+  --clock-date-style: normal;
+  --clock-date-ink: var(--ink);
+  --clock-date-size: var(--clock-size);
+  --clock-time-font: var(--display);
+  --stat-size: 22px;
+  /* Title plate on side panels and dialogs */
+  --plate-bg: var(--block);
+  --plate-ink: var(--onblock);
+  --plate-pad: 8px 12px;
+  --plate-size: 18px;
 
+  /* ---------- shape ---------- */
+  /* Cut corners (top left, bottom right). A theme without them sets these to none and uses radii instead. */
+  --cut-lg: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+  --cut-md: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+  --cut-sm: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+  --r-lg: 0px;
+  --r-md: 0px;
+  --r-sm: 0px;
+  --r-btn: 0px;
+  --panel-ring: none; /* a panel's outline or soft shadow */
+  --panel-pad: 12px 14px 14px;
+  --panel-gap: 10px;
+  /* Small marks drawn with clip-path: categories (--mark-clip) and signals such as ticks, due dates, now (--sign-clip). */
+  --mark-clip: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  --sign-clip: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  --tick: block; /* the small mark before a widget's title (none hides it) */
+  --tick-bg: var(--ink);
+  --rule: var(--line); /* the hairline after a widget's title */
+  --decor: block; /* dot-grid corner decorations */
+  --node-rot: 45deg; /* menu nodes: diamonds (45deg, square corners) or circles (0deg, 50%) */
+  --node-r: 0px;
+
+  /* ---------- controls ---------- */
+  --btn-bg: var(--sunk);
+  --btn-ink: var(--ink);
+  --btn-ring: none;
+  --btn-hov-bg: var(--block);
+  --btn-hov-ink: var(--onblock);
+  --wipe-from: scaleX(0); /* hover fill wipes in from the left; "none" with --wipe-op 0 makes it a fade */
+  --wipe-op: 1;
+  --primary-bg: var(--block);
+  --onprimary: var(--onblock);
+  --primary-hov: var(--blue);
+  --onprimary-hov: var(--onblue);
+  --danger-bg: var(--block);
+  --ondanger: var(--onblock);
+  --danger-hov: var(--red);
+  --ondanger-hov: var(--onred);
+  --tabs-bg: transparent;
+  --tabs-pad: 0px;
+  --tabs-gap: 4px;
+  --tabs-ring: none;
+  --tab-bg: var(--sunk);
+  --tab-on-bg: var(--block);
+  --tab-on-ink: var(--onblock);
+  --tab-on-ring: none;
+  --tab-rise: scaleY(0); /* the active tab fills from the bottom; "none" makes it a fade */
+  --tab-mark: block; /* the small accent bar under the active tab */
+  --chip-on-bg: var(--block); /* pressed toggle chips, selected options */
+  --onchip-on: var(--onblock);
+  --badge-bg: var(--block); /* tags and label plates */
+  --onbadge: var(--onblock);
+  --input-bg: var(--sunk);
+  --input-ring: inset 0 -1px 0 var(--line);
+  --input-focus: inset 0 -2px 0 var(--focus);
+  --input-bad: inset 0 -2px 0 var(--red);
+
+  /* ---------- layout ---------- */
+  --top-y: 0px; /* space above the top bar */
+  --top-h: 56px;
+  --page-x: 40px; /* page margin left and right */
+  --page-top: 24px;
+  --page-bottom: 32px;
+  --gap: 24px; /* between Home's widgets */
+  --chrome: calc(var(--top-y) + var(--top-h) + var(--page-top) + var(--page-bottom)); /* what a no-scroll page loses */
+
+  /* ---------- motion ---------- */
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --fast: 160ms;
   --mid: 240ms;
@@ -50,18 +173,8 @@
   color-scheme: light;
 }
 
-/* Dark: written twice so it works both from the system setting and when forced. */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #161513; --panel: #201e1b; --sunk: #2a2724; --hov: #34312c; --ink: #ece8e1; --ink2: #a39d93; --line: #37332e;
-    --block: #e6e1d8; --onblock: #1d1b18; --blue: #6fa3c4; --onblue: #141311; --orange: #d08a4e; --onorange: #141311;
-    --red: #cf6a5e; --onred: #141311; --sage: #84a486; --onsage: #141311;
-    --cat-slate: #8ea6c2; --cat-clay: #c79677; --cat-sage: #95b297; --cat-plum: #a794b6; --cat-ochre: #c3a566; --cat-teal: #84b2b0; --cat-rose: #c9909a; --cat-stone: #a39d93; --cat-none: #9d978d;
-    --shade: rgba(0, 0, 0, 0.66); --num-shadow: 0 2px 3px rgba(0, 0, 0, 0.6); --lift: 0 18px 40px rgba(0, 0, 0, 0.5);
-    color-scheme: dark;
-  }
-}
-:root[data-theme="dark"] {
+/* Original, dark. Other themes' dark values come after this (more specific), so they win where they set something. */
+[data-mode="dark"] {
   --bg: #161513; --panel: #201e1b; --sunk: #2a2724; --hov: #34312c; --ink: #ece8e1; --ink2: #a39d93; --line: #37332e;
   --block: #e6e1d8; --onblock: #1d1b18; --blue: #6fa3c4; --onblue: #141311; --orange: #d08a4e; --onorange: #141311;
   --red: #cf6a5e; --onred: #141311; --sage: #84a486; --onsage: #141311;
@@ -73,7 +186,9 @@
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; }
 body {
-  background: var(--bg);
+  min-height: 100dvh;
+  background: var(--page-bg);
+  background-attachment: fixed;
   color: var(--ink);
   font: 14px/1.45 var(--body);
   transition: background-color 0.35s, color 0.35s;
@@ -81,7 +196,7 @@ body {
 h1, h2, h3, p { margin: 0; }
 button, input, select, textarea { font: inherit; color: inherit; }
 ::selection { background: var(--blue); color: var(--onblue); }
-:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 .skip { position: absolute; left: -999px; top: 8px; z-index: 200; padding: 8px 12px; background: var(--block); color: var(--onblock); }
 .skip:focus { left: 8px; }

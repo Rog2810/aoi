@@ -19,7 +19,16 @@ export interface Snapshot {
   settings: Settings;
 }
 
-export const DEFAULT_SETTINGS: Settings = { id: "settings", dayEndMinute: DEFAULT_DAY_END_MINUTE, weekStart: 1, theme: "system", sound: false };
+export const DEFAULT_SETTINGS: Settings = { id: "settings", dayEndMinute: DEFAULT_DAY_END_MINUTE, weekStart: 1, theme: "original", mode: "system", sound: false };
+
+const MODES: readonly string[] = ["system", "light", "dark"];
+
+/** Settings as saved, with defaults filled in. Before themes existed, `theme` held the light/dark choice. */
+export function readSettings(saved: Partial<Settings> | undefined): Settings {
+  const s = { ...DEFAULT_SETTINGS, ...saved };
+  if (MODES.includes(s.theme)) return { ...s, theme: DEFAULT_SETTINGS.theme, mode: saved?.mode ?? (s.theme as Settings["mode"]) };
+  return s;
+}
 export const DEFAULT_TIMER: Timer = { id: "timer", sessionId: null, runningSince: null, bankedSeconds: 0, lastActiveAt: null };
 export const DEFAULT_QUEUE: QueueState = { id: "queue", day: null, skipped: [], pinnedId: null };
 /** For reminders saved before they had an interval. */
@@ -43,7 +52,7 @@ export function fromRecords(r: Records): Snapshot {
     taskTypes: [...r.taskTypes].sort((a, b) => a.name.localeCompare(b.name)),
     timer: { ...DEFAULT_TIMER, ...(meta("timer") as Timer | undefined) },
     queue: { ...DEFAULT_QUEUE, ...(meta("queue") as QueueState | undefined) },
-    settings: { ...DEFAULT_SETTINGS, ...(meta("settings") as Settings | undefined) },
+    settings: readSettings(meta("settings") as Settings | undefined),
   };
 }
 

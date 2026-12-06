@@ -4,7 +4,7 @@ import { brokenLinks, removeBrokenLinks } from "../../src/core/commands/data";
 import { createCategory, createTag, createTaskType, deleteLabel, labelUses, mergeLabels, recolorCategory, renameLabel, reorderLabels, restoreLabel, setLabelNotes } from "../../src/core/commands/labels";
 import { updateSettings } from "../../src/core/commands/settings";
 import type { CalendarEvent } from "../../src/core/model";
-import { emptySnapshot, type Snapshot } from "../../src/core/snapshot";
+import { emptySnapshot, readSettings, type Snapshot } from "../../src/core/snapshot";
 import { err, ok, task } from "./helpers";
 
 const stamp = { createdAt: "2026-11-20T12:00:00.000Z", updatedAt: "2026-11-20T12:00:00.000Z", rev: 1 };
@@ -95,5 +95,16 @@ describe("settings", () => {
   it("keeps the day end between midnight and noon", () => {
     expect(ok(emptySnapshot(), updateSettings, { dayEndMinute: 0 }).settings.dayEndMinute).toBe(0);
     expect(err(emptySnapshot(), updateSettings, { dayEndMinute: 13 * 60 }).fields?.dayEndMinute).toBeTruthy();
+  });
+  it("saves a theme and a mode separately, and refuses unknown modes or malformed theme ids", () => {
+    const s = ok(emptySnapshot(), updateSettings, { theme: "quiet", mode: "dark" });
+    expect(s.settings).toMatchObject({ theme: "quiet", mode: "dark" });
+    expect(err(s, updateSettings, { mode: "dim" as "dark" }).error).toMatch(/light, dark/);
+    expect(err(s, updateSettings, { theme: "" }).error).toMatch(/theme/);
+  });
+  it("reads settings saved before themes, when `theme` held light or dark", () => {
+    expect(readSettings({ id: "settings", theme: "dark" } as never)).toMatchObject({ theme: "original", mode: "dark" });
+    expect(readSettings({ id: "settings", theme: "constellation", mode: "light" } as never)).toMatchObject({ theme: "constellation", mode: "light" });
+    expect(readSettings(undefined)).toMatchObject({ theme: "original", mode: "system" });
   });
 });

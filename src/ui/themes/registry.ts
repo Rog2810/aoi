@@ -1,0 +1,44 @@
+/**
+ * The theme presets. A theme changes only how Aoi looks: every preset shows the same widgets, data, layout and
+ * interactions. Each one is
+ *   - a token file (ui/themes/<id>.css): colours, fonts, corners, hover style, spacing, for light and dark;
+ *   - an entry here: its name for Settings, how the top bar writes the date, how session marks are drawn, and
+ *     an optional decorative layer drawn behind the page.
+ * Adding a preset means adding both, with no component changes. Fonts are declared in app/(v2)/layout.tsx.
+ */
+import type { ComponentType } from "react";
+
+export type Mode = "light" | "dark";
+
+export interface ThemeDef {
+  id: string;
+  name: string;
+  /** One line for its card in Settings › Appearance. */
+  blurb: string;
+  /** How the top bar writes the date: "2026/12/01 TUE" or "Tuesday, 1 December". */
+  clock: "numeric" | "words";
+  /** Drawn behind every page (stars, the sun, a paper grain...). Decorative only: hidden from screen readers. */
+  Backdrop?: ComponentType<{ mode: Mode }>;
+}
+
+export const DEFAULT_THEME = "original";
+
+export const THEMES: ThemeDef[] = [
+  { id: "original", name: "Original", blurb: "Cut corners, warm greys and dark plates.", clock: "numeric" },
+];
+
+/** The theme with this id, or the default one for an id that no longer exists. */
+export const themeOf = (id: string | undefined): ThemeDef => THEMES.find((t) => t.id === id) ?? THEMES.find((t) => t.id === DEFAULT_THEME)!;
+
+/** Where the theme and mode are mirrored, so the next load can set them before first paint. */
+export const LOOK_KEY = "aoi.look";
+
+/**
+ * Runs in <head> before the page paints: sets data-theme and data-mode on <html> from the saved look, so the
+ * wrong theme never flashes. "system" (or nothing saved) follows the device. Older versions saved only the mode,
+ * under "aoi.theme". Shell keeps these attributes in step afterwards.
+ */
+export const lookScript = `try{var d=document.documentElement,v={};try{v=JSON.parse(localStorage.getItem(${JSON.stringify(LOOK_KEY)})||"{}")||{}}catch(e){}
+var m=v.mode||localStorage.getItem("aoi.theme");if(m!=="light"&&m!=="dark")m=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";
+var t=v.theme;if(${JSON.stringify(THEMES.map((t) => t.id))}.indexOf(t)<0)t=${JSON.stringify(DEFAULT_THEME)};
+d.dataset.theme=t;d.dataset.mode=m}catch(e){}`;

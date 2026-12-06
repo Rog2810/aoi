@@ -1,85 +1,96 @@
-/* Shared components. Two corners are cut (top left, bottom right) with clip-path; sizes 14 / 8 / 6 px. */
+/*
+ * Shared components. Every colour, font, corner and hover style comes from a theme token (ui/design.css), so the
+ * same markup looks right in every theme: Original cuts two corners and wipes dark fills in on hover; other themes
+ * round the corners and tint on hover.
+ */
 
-/* ---------- Buttons: a dark fill wipes in from the left on hover ---------- */
+/* ---------- Buttons: the hover fill wipes in from the left (or fades in, per theme) ---------- */
 .btn {
-  --c: 6px;
   position: relative; isolation: isolate; overflow: hidden;
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  min-height: 36px; padding: 0 14px; border: 0; border-radius: 0;
-  background: var(--sunk); color: var(--ink);
-  font: 600 13px/1 var(--display); text-transform: uppercase; letter-spacing: 0.08em;
+  min-height: 36px; padding: 0 14px; border: 0;
+  background: var(--btn-bg); color: var(--btn-ink); box-shadow: var(--btn-ring);
+  font: var(--btn-weight) 13px/1 var(--label); text-transform: var(--caps); letter-spacing: calc(0.08em * var(--track));
   cursor: pointer; white-space: nowrap;
-  clip-path: polygon(var(--c) 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%, 0 var(--c));
+  clip-path: var(--cut-sm); border-radius: var(--r-btn);
   transition: color var(--fast), transform 0.1s;
 }
 .btn::before {
   content: ""; position: absolute; inset: 0; z-index: -1;
-  background: var(--block); transform: scaleX(0); transform-origin: left;
-  transition: transform 180ms var(--ease);
+  background: var(--btn-hov-bg); transform: var(--wipe-from); opacity: var(--wipe-op); transform-origin: left;
+  transition: transform 180ms var(--ease), opacity var(--fast);
 }
-.btn:hover::before { transform: scaleX(1); }
-.btn:hover { color: var(--onblock); }
+.btn:hover::before { transform: none; opacity: 1; }
+.btn:hover { color: var(--btn-hov-ink); }
 .btn:active { transform: translateY(1px); }
-.btn:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--blue); }
+.btn:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--focus); }
 .btn:disabled { opacity: 0.45; cursor: not-allowed; }
 .btn:disabled::before { display: none; }
-.btn:disabled:hover { color: var(--ink); }
-.primary { background: var(--block); color: var(--onblock); }
-.primary::before { background: var(--blue); }
-.primary:hover { color: var(--onblue); }
-/* Danger (Delete, Remove): dark like primary, but the hover wipe is red. */
-.danger { background: var(--block); color: var(--onblock); }
-.danger::before { background: var(--red); }
-.danger:hover { color: var(--onred); }
-.attention { background: var(--orange); color: var(--onorange); }
+.btn:disabled:hover { color: var(--btn-ink); }
+.primary { background: var(--primary-bg); color: var(--onprimary); box-shadow: none; }
+.primary::before { background: var(--primary-hov); }
+.primary:hover { color: var(--onprimary-hov); }
+.primary:disabled:hover { color: var(--onprimary); }
+/* Danger (Delete, Remove): the hover fill is red. */
+.danger { background: var(--danger-bg); color: var(--ondanger); }
+.danger::before { background: var(--danger-hov); }
+.danger:hover { color: var(--ondanger-hov); }
+.attention { background: var(--orange); color: var(--onorange); box-shadow: none; }
 .attention::before { background: var(--block); }
+.attention:hover { color: var(--onblock); }
 .icon { width: 36px; padding: 0; }
 .small { min-height: 28px; padding: 0 10px; font-size: 12px; }
 .small.icon { width: 28px; }
 
 /* ---------- Panel: the widget plate with a tick, title and hairline ---------- */
 .panel {
-  --c: 14px;
   position: relative; min-width: 0; min-height: 0;
-  display: flex; flex-direction: column; gap: 10px; padding: 12px 14px 14px;
-  background: var(--panel);
-  clip-path: polygon(var(--c) 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%, 0 var(--c));
+  display: flex; flex-direction: column; gap: var(--panel-gap); padding: var(--panel-pad);
+  background: var(--panel); box-shadow: var(--panel-ring);
+  clip-path: var(--cut-lg); border-radius: var(--r-lg);
   animation: rise 0.5s var(--ease) both; animation-delay: var(--delay, 0ms);
 }
 @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 .head { display: flex; align-items: center; gap: 8px; min-height: 28px; }
-.tick { flex: none; width: 6px; height: 6px; background: var(--ink); transform: rotate(45deg); }
-.title { margin: 0; font: 600 15px/1 var(--display); text-transform: uppercase; letter-spacing: 0.1em; }
-.count { font: 500 13px/1 var(--display); color: var(--ink2); letter-spacing: 0.06em; }
-.rule { flex: 1; height: 1px; background: var(--line); }
+.tick { display: var(--tick); flex: none; width: 8px; height: 8px; background: var(--tick-bg); clip-path: var(--sign-clip); }
+.title {
+  margin: 0; font: var(--title-weight) var(--title-size)/1.1 var(--title-font);
+  text-transform: var(--title-caps); letter-spacing: var(--title-track);
+}
+.count { font: 500 13px/1 var(--num); color: var(--ink2); letter-spacing: calc(0.06em * var(--track)); }
+.rule { flex: 1; height: 1px; background: var(--rule); }
 .decor {
+  display: var(--decor);
   position: absolute; right: 10px; bottom: 10px; width: 54px; height: 22px; pointer-events: none;
   background-image: radial-gradient(var(--line) 1.2px, transparent 1.4px); background-size: 6px 6px;
 }
 
-/* ---------- Tabs: the dark fill rises from the bottom ---------- */
-.tabs { display: flex; gap: 4px; }
+/* ---------- Tabs: the active fill rises from the bottom (or fades in, per theme) ---------- */
+.tabs { display: flex; gap: var(--tabs-gap); padding: var(--tabs-pad); background: var(--tabs-bg); box-shadow: var(--tabs-ring); border-radius: var(--r-btn); }
 .tab {
-  position: relative; isolation: isolate; overflow: hidden; flex: 1; height: 34px; border: 0;
+  position: relative; isolation: isolate; overflow: hidden; flex: 1; height: 34px; border: 0; border-radius: var(--r-btn);
   display: flex; align-items: center; justify-content: center; gap: 8px;
-  background: var(--sunk); color: var(--ink2); font: 600 13px/1 var(--display); letter-spacing: 0.1em; text-transform: uppercase;
-  cursor: pointer; transition: color 0.2s;
+  background: var(--tab-bg); color: var(--ink2); font: var(--btn-weight) 13px/1 var(--label); letter-spacing: calc(0.1em * var(--track)); text-transform: var(--caps);
+  cursor: pointer; transition: color 0.2s, box-shadow 0.2s;
 }
-.tab::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--block); transform: scaleY(0); transform-origin: bottom; transition: transform var(--mid) var(--ease); }
-.tab b { font: 600 13px/1 var(--display); opacity: 0.75; }
-.tabOn::before { transform: scaleY(1); }
-.tabOn { color: var(--onblock); }
-.tabOn::after { content: ""; position: absolute; left: 50%; bottom: 0; width: 10px; height: 3px; background: var(--blue); transform: translateX(-50%); }
+.tab::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit;
+  background: var(--tab-on-bg); transform: var(--tab-rise); opacity: var(--wipe-op); transform-origin: bottom;
+  transition: transform var(--mid) var(--ease), opacity var(--mid);
+}
+.tab b { font: 600 13px/1 var(--num); opacity: 0.75; }
+.tabOn::before { transform: none; opacity: 1; }
+.tabOn { color: var(--tab-on-ink); box-shadow: var(--tab-on-ring); }
+.tabOn::after { content: ""; display: var(--tab-mark); position: absolute; left: 50%; bottom: 0; width: 10px; height: 3px; background: var(--blue); transform: translateX(-50%); }
 .tab:hover:not(.tabOn) { color: var(--ink); }
-.tab:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--blue); }
+.tab:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--focus); }
 
 /* ---------- Toast ---------- */
 .toast {
-  --c: 8px;
   position: fixed; left: 50%; bottom: 28px; z-index: 70; transform: translateX(-50%);
   display: flex; align-items: center; gap: 10px; max-width: min(560px, calc(100vw - 32px)); padding: 10px 16px;
   background: var(--block); color: var(--onblock); font-size: 13px; box-shadow: var(--lift);
-  clip-path: polygon(var(--c) 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%, 0 var(--c));
+  clip-path: var(--cut-md); border-radius: var(--r-md);
   animation: toast var(--mid) var(--ease) both;
 }
 .toastError { background: var(--red); color: var(--onred); }
@@ -87,46 +98,46 @@
 
 /* ---------- Section divider: chip + hairline ---------- */
 .divider { display: flex; align-items: center; gap: 8px; }
-.chip { padding: 4px 8px; background: var(--sunk); color: var(--ink2); font: 600 10px/1 var(--display); letter-spacing: 0.14em; text-transform: uppercase; }
+.chip { padding: 4px 8px; border-radius: var(--r-sm); background: var(--sunk); color: var(--ink2); font: 600 calc(10px * var(--ls))/1 var(--label); letter-spacing: calc(0.14em * var(--track)); text-transform: var(--caps); }
 
 /* ---------- Small labels and badges ---------- */
-.tag { display: inline-block; padding: 3px 6px; background: var(--block); color: var(--onblock); font: 600 9px/1 var(--display); letter-spacing: 0.12em; text-transform: uppercase; }
+.tag { display: inline-block; padding: 3px 6px; border-radius: var(--r-sm); background: var(--badge-bg); color: var(--onbadge); font: 600 calc(9px * var(--ls))/1 var(--label); letter-spacing: calc(0.12em * var(--track)); text-transform: var(--caps); }
 .tagSoft { background: var(--sunk); color: var(--ink2); }
-.label { font: 500 10px/1 var(--display); letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink2); }
-/* A diamond drawn with clip-path (not a rotated square), so it never spills out of its box and gets clipped. */
-.catMark { flex: none; display: inline-block; width: 10px; height: 10px; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+.label { font: 500 calc(10px * var(--ls))/1 var(--label); letter-spacing: calc(0.16em * var(--track)); text-transform: var(--caps); color: var(--ink2); }
+/* Drawn with clip-path (not a rotated square), so it never spills out of its box and gets clipped. */
+.catMark { flex: none; display: inline-block; width: 10px; height: 10px; clip-path: var(--mark-clip); }
 
-/* Remaining badge: dark label plate, plain number beside it (matches the due-date text size). */
+/* Remaining badge: a label plate, plain number beside it (matches the due-date text size). */
 .rem {
-  --c: 6px;
   display: inline-flex; align-items: stretch;
-  clip-path: polygon(var(--c) 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%, 0 var(--c));
+  clip-path: var(--cut-sm); border-radius: var(--r-sm); overflow: hidden;
 }
-.remLabel { display: grid; place-items: center; padding: 4px 8px; background: var(--block); color: var(--onblock); font: 600 9px/1 var(--display); letter-spacing: 0.14em; text-transform: uppercase; }
+.remLabel { display: grid; place-items: center; padding: 4px 8px; background: var(--badge-bg); color: var(--onbadge); font: 600 calc(9px * var(--ls))/1 var(--label); letter-spacing: calc(0.14em * var(--track)); text-transform: var(--caps); }
 .remLate .remLabel { background: var(--red); color: var(--onred); }
-.remValue { display: grid; place-items: center; padding: 0 8px; font: 600 13px/1 var(--display); letter-spacing: 0.04em; font-variant-numeric: tabular-nums; text-shadow: var(--num-shadow); }
+.remValue { display: grid; place-items: center; padding: 0 8px; font: 600 13px/1 var(--num); letter-spacing: calc(0.04em * var(--track)); font-variant-numeric: tabular-nums; text-shadow: var(--num-shadow); }
 
 /* ---------- Side panel: fades in from the right; the page behind stays usable ---------- */
 .side {
-  --c: 14px;
-  position: fixed; top: 68px; right: 20px; bottom: 20px; z-index: 20;
+  position: fixed; top: calc(var(--top-y) + var(--top-h) + 12px); right: var(--page-x); bottom: 20px; z-index: 20;
   width: min(400px, calc(100vw - 40px));
   display: flex; flex-direction: column; gap: 14px; padding: 16px;
-  background: var(--panel); box-shadow: var(--lift); overflow: auto;
-  clip-path: polygon(var(--c) 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%, 0 var(--c));
+  background: var(--panel); box-shadow: var(--panel-ring), var(--lift); overflow: auto;
+  clip-path: var(--cut-lg); border-radius: var(--r-lg);
   animation: slidein var(--slow) var(--ease) both;
 }
 @keyframes slidein { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: none; } }
 .sideHead { display: flex; align-items: flex-start; gap: 10px; }
-.plate { flex: 1; margin: 0; padding: 8px 12px; background: var(--block); color: var(--onblock); font: 600 18px/1.2 var(--display); letter-spacing: 0.02em; overflow-wrap: anywhere; }
+.plate {
+  flex: 1; margin: 0; padding: var(--plate-pad); background: var(--plate-bg); color: var(--plate-ink);
+  font: var(--title-weight) var(--plate-size)/1.2 var(--title-font); letter-spacing: calc(0.02em * var(--track)); overflow-wrap: anywhere;
+}
 .plate:focus { outline: none; }
 
 /* ---------- Dialog (native <dialog>: focus trap and Esc come from the browser) ---------- */
 .dialog {
-  --c: 14px;
   width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 48px); padding: 0; border: 0;
-  background: var(--panel); color: var(--ink);
-  clip-path: polygon(var(--c) 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%, 0 var(--c));
+  background: var(--panel); color: var(--ink); box-shadow: var(--panel-ring);
+  clip-path: var(--cut-lg); border-radius: var(--r-lg);
 }
 .dialog[open] { animation: drop var(--slow) var(--ease) both; }
 .dialog::backdrop { background: var(--shade); backdrop-filter: blur(3px); }
@@ -136,14 +147,14 @@
 /* ---------- Form fields ---------- */
 .form { display: grid; gap: 12px; }
 .field { display: grid; gap: 5px; min-width: 0; }
-.fieldLabel { font: 600 11px/1 var(--display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink2); }
+.fieldLabel { font: 600 calc(11px * var(--ls))/1 var(--label); letter-spacing: calc(0.12em * var(--track)); text-transform: var(--caps); color: var(--ink2); }
 .input {
-  width: 100%; min-height: 36px; padding: 6px 10px; border: 0; border-radius: 0;
-  background: var(--sunk); color: var(--ink); box-shadow: inset 0 -1px 0 var(--line);
+  width: 100%; min-height: 36px; padding: 6px 10px; border: 0; border-radius: var(--r-sm);
+  background: var(--input-bg); color: var(--ink); box-shadow: var(--input-ring);
   transition: box-shadow var(--fast);
 }
-.input:focus { outline: none; box-shadow: inset 0 -2px 0 var(--blue); }
-.input[aria-invalid="true"] { box-shadow: inset 0 -2px 0 var(--red); }
+.input:focus { outline: none; box-shadow: var(--input-focus); }
+.input[aria-invalid="true"] { box-shadow: var(--input-bad); }
 textarea.input { resize: vertical; min-height: 64px; }
 .row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .fieldset { margin: 0; padding: 0; border: 0; display: grid; gap: 6px; }
@@ -151,14 +162,14 @@ textarea.input { resize: vertical; min-height: 64px; }
 .choice { position: relative; display: inline-flex; }
 .choice input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
 .choice span {
-  display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 10px;
-  background: var(--sunk); color: var(--ink2); font: 600 12px/1 var(--display); letter-spacing: 0.08em; text-transform: uppercase;
+  display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 10px; border-radius: var(--r-btn);
+  background: var(--sunk); color: var(--ink2); font: var(--btn-weight) 12px/1 var(--label); letter-spacing: calc(0.08em * var(--track)); text-transform: var(--caps);
   transition: background-color var(--fast), color var(--fast);
 }
-.choice input:checked + span { background: var(--block); color: var(--onblock); }
-.choice input:focus-visible + span { box-shadow: inset 0 0 0 2px var(--blue); }
+.choice input:checked + span { background: var(--chip-on-bg); color: var(--onchip-on); }
+.choice input:focus-visible + span { box-shadow: inset 0 0 0 2px var(--focus); }
 .error { display: flex; gap: 6px; align-items: center; color: var(--red); font-size: 12.5px; }
 .actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
 
-.toastAction { margin-left: 12px; padding: 2px 4px; border: 0; background: none; color: inherit; font: 600 12px/1 var(--display); letter-spacing: 0.1em; text-transform: uppercase; text-decoration: underline; cursor: pointer; }
+.toastAction { margin-left: 12px; padding: 2px 4px; border: 0; background: none; color: inherit; font: 600 12px/1 var(--label); letter-spacing: calc(0.1em * var(--track)); text-transform: var(--caps); text-decoration: underline; cursor: pointer; }
 .toastAction:focus-visible { outline: 2px solid currentColor; }

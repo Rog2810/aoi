@@ -42,11 +42,17 @@ export function duration(minutes: number): string {
 export const plural = (n: number, word: string): string => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 /** The top bar clock: "2026/12/01" and "15:15" (the calendar date, not the user's day). */
-export function clockParts(now: Date): { date: string; time: string; weekday: string } {
+/**
+ * The top bar's date and time. "numeric": 2026/12/01 15:15 with a short weekday beside it;
+ * "words": Tuesday, 1 December 15:15 (the weekday is already in the date, so none beside it).
+ */
+export function clockParts(now: Date, style: "numeric" | "words" = "numeric"): { date: string; time: string; weekday: string } {
   const p = (n: number) => String(n).padStart(2, "0");
+  const time = `${p(now.getHours())}:${p(now.getMinutes())}`;
+  if (style === "words") return { date: new Intl.DateTimeFormat(undefined, { weekday: "long", day: "numeric", month: "long" }).format(now), time, weekday: "" };
   return {
     date: `${now.getFullYear()}/${p(now.getMonth() + 1)}/${p(now.getDate())}`,
-    time: `${p(now.getHours())}:${p(now.getMinutes())}`,
+    time,
     weekday: new Intl.DateTimeFormat(undefined, { weekday: "short" }).format(now).toUpperCase(),
   };
 }

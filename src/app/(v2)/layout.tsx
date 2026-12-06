@@ -5,6 +5,7 @@ import PwaRegister from "@/components/PwaRegister";
 import { APP_NAME } from "@/config/app";
 import { ClockProvider, StoreProvider } from "@/store/react";
 import Shell from "@/ui/Shell";
+import { lookScript } from "@/ui/themes/registry";
 import "@/ui/design.css";
 
 /*
@@ -17,14 +18,13 @@ const saira = Saira_Semi_Condensed({ subsets: ["latin"], weight: ["400", "500", 
 
 export const metadata: Metadata = { title: APP_NAME, manifest: "/manifest.webmanifest" };
 
-/** Runs before the page paints, so a forced light or dark theme never flashes the other one first. */
-const themeScript = `try{var t=localStorage.getItem("aoi.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}`;
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={`${inter.variable} ${saira.variable}`} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        {/* Sets the theme and light/dark mode before the page paints, so the wrong one never flashes. */}
+        <script dangerouslySetInnerHTML={{ __html: lookScript }} />
       </head>
       <body>
         <StoreProvider>

@@ -11,12 +11,11 @@
 .hole::before { left: -9px; top: -9px; border-right: 0; border-bottom: 0; }
 .hole::after { right: -9px; bottom: -9px; border-left: 0; border-top: 0; }
 .tip {
-  --c: 10px;
   position: absolute; display: grid; gap: 8px; padding: 14px 16px; background: #f5f3ef; color: #24221f;
-  clip-path: polygon(var(--c) 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%, 0 var(--c));
+  clip-path: var(--cut-md); border-radius: var(--r-md);
   transition: left 0.4s var(--ease), top 0.4s var(--ease);
 }
-.tip h3 { margin: 0; font: 600 18px/1.1 var(--display); letter-spacing: 0.04em; text-transform: uppercase; }
+.tip h3 { margin: 0; font: var(--title-weight) 18px/1.1 var(--title-font); letter-spacing: calc(0.04em * var(--track)); text-transform: var(--title-caps); }
 .tip p { margin: 0; font-size: 13.5px; line-height: 1.5; }
 .close { position: absolute; left: 20px; top: 10px; }
 .nav { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; }

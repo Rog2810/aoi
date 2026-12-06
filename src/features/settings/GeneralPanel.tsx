@@ -33,7 +33,7 @@ function minutesOf(text: string): number | null {
 }
 
 /**
- * Theme, day end, week start and sounds. Every change is saved straight away with the updateSettings command
+ * Day end, week start and sounds (the look is in AppearancePanel). Every change is saved straight away with the updateSettings command
  * (there is no Save button), and a short notice says so.
  */
 export default function GeneralPanel({ settings, onNotice }: { settings: Settings; onNotice: (message: string, tone?: "info" | "error") => void }) {
@@ -65,15 +65,6 @@ export default function GeneralPanel({ settings, onNotice }: { settings: Setting
   return (
     <Panel title="General" id="settings-general" style={{ gridArea: "general" }} guide="settings-general">
       <div className={s.setting}>
-        <span className={s.name}>Theme</span>
-        <div className={s.control}>
-          <ChipChoice label="Theme" value={settings.theme} onPick={(theme) => void save({ theme })}
-            options={[{ value: "system", label: "System" }, { value: "light", label: "Light" }, { value: "dark", label: "Dark" }]} />
-          <p className={s.help}>{settings.theme === "system" ? "Follows your device." : `Always ${settings.theme}.`} The moon button in the top bar switches it too.</p>
-        </div>
-      </div>
-
-      <div className={s.setting}>
         <label className={s.name} htmlFor="day-end" id="day-end-label">Day ends at</label>
         {/* onBlur bubbles up from the text box inside, so leaving the box saves. */}
         <div className={s.control} onBlur={saveDayEnd} onKeyDown={(e) => e.key === "Enter" && saveDayEnd()}>
@@ -100,7 +91,7 @@ export default function GeneralPanel({ settings, onNotice }: { settings: Setting
         <div className={s.control}>
           <ChipChoice label="Sounds" value={settings.sound} onPick={(sound) => void save({ sound })}
             options={[{ value: false, label: "Off" }, { value: true, label: "On" }]} />
-          <p className={s.help}>Clicks and confirmations play the sound files in the app’s sounds folder. Swap them for your own.</p>
+          <p className={s.help}>Off by default. Clicks and confirmations play the sound files in the app’s sounds folder. Swap them for your own. No theme adds sounds.</p>
         </div>
       </div>
     </Panel>

@@ -170,7 +170,10 @@ export interface Settings {
   /** Minutes after midnight when the user's day ends. 240 = 4:00 AM, so 1 AM still counts as the day before. */
   dayEndMinute: number;
   weekStart: 0 | 1; // 0 = Sunday, 1 = Monday
-  theme: "system" | "light" | "dark";
+  /** Which look (a theme id from ui/themes). Unknown ids fall back to the default theme when drawn. */
+  theme: string;
+  /** Light or dark, or follow the device. */
+  mode: "system" | "light" | "dark";
   sound: boolean;
 }
 

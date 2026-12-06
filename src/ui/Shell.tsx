@@ -13,6 +13,7 @@ import { GuideOverlay, GuideProvider, useGuideSteps } from "./guide";
 import { Icon, type IconName } from "./icons";
 import { Button } from "./parts";
 import { installScrolling } from "./scrolling";
+import { useLook } from "./themes/useLook";
 import s from "./shell.module.css";
 
 interface NavItem { label: string; href: string; icon: IconName; built: boolean }
@@ -26,23 +27,6 @@ const NAV: NavItem[] = [
   { label: "Layouts", href: "/layouts", icon: "layouts", built: false },
   { label: "Settings", href: "/settings", icon: "settings", built: true },
 ];
-
-const THEME_KEY = "aoi.theme";
-
-/** Applies the theme setting to <html>, and remembers it so the next load starts in the right theme. */
-function useTheme(theme: "system" | "light" | "dark" | undefined) {
-  useEffect(() => {
-    if (!theme) return;
-    const root = document.documentElement;
-    if (theme === "system") delete root.dataset.theme;
-    else root.dataset.theme = theme;
-    try {
-      localStorage.setItem(THEME_KEY, theme);
-    } catch {
-      // storage unavailable: the theme still applies for this visit
-    }
-  }, [theme]);
-}
 
 /** Frame for every rebuilt page: top bar, hidden menu, then the page. It opens straight onto the page. */
 export default function Shell({ children }: { children: ReactNode }) {
@@ -59,47 +43,40 @@ function Frame({ children }: { children: ReactNode }) {
   const dispatch = useDispatch();
   const path = usePathname();
   const [menu, setMenu] = useState(false);
-  const [systemDark, setSystemDark] = useState(false);
   const [guide, setGuide] = useState(false);
   const steps = useGuideSteps();
   const menuShown = useExit(menu);
 
   useEffect(() => installScrolling(), []);
-  useTheme(snap?.settings.theme);
-  useEffect(() => {
-    const q = window.matchMedia("(prefers-color-scheme: dark)");
-    const update = () => setSystemDark(q.matches);
-    update();
-    q.addEventListener("change", update);
-    return () => q.removeEventListener("change", update);
-  }, []);
+  const { theme, mode } = useLook(snap?.settings);
   useEffect(() => {
     setMenu(false);
     setGuide(false);
   }, [path]);
 
-  const theme = snap?.settings.theme ?? "system";
-  const dark = theme === "dark" || (theme === "system" && systemDark);
+  const dark = mode === "dark";
+  const Backdrop = theme.Backdrop;
   const late = snap && clock ? overdueTasks(snap, clock.today) : [];
-  const parts = clock ? clockParts(clock.now) : null;
+  const parts = clock ? clockParts(clock.now, theme.clock) : null;
   // Home has its own Session widget, so the strip hides there and today's numbers take its place.
   const home = path === "/";
   const stats = home && snap && clock ? todayStats(snap, clock.today) : null;
 
   return (
     <>
+      {Backdrop && <Backdrop mode={mode} />}
       <a className="skip" href="#main">Skip to content</a>
       <header className={s.top}>
         <Button icon={menu ? "close" : "menu"} aria-label="Menu" aria-expanded={menu} aria-controls="main-menu" onClick={() => setMenu((m) => !m)} />
         <Link href="/" className={s.brand} aria-label="Aoi home">
           <span className={s.logo} aria-hidden="true">LOGO</span>
-          <span className={s.word} aria-hidden="true">AOI</span>
+          <span className={s.word} aria-hidden="true">Aoi</span>
         </Link>
         {parts && (
           <div className={s.clock} aria-label={`${parts.date}, ${parts.time}`}>
-            <span aria-hidden="true">{parts.date}</span>
-            <span aria-hidden="true">{parts.time}</span>
-            <small aria-hidden="true">{parts.weekday}</small>
+            <span className={s.date} aria-hidden="true">{parts.date}</span>
+            <span className={s.time} aria-hidden="true">{parts.time}</span>
+            {parts.weekday && <small aria-hidden="true">{parts.weekday}</small>}
           </div>
         )}
         <SessionBar hidden={home} />
@@ -115,7 +92,7 @@ function Frame({ children }: { children: ReactNode }) {
         <Button
           icon={dark ? "sun" : "moon"}
           aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
-          onClick={() => void dispatch(updateSettings, { theme: dark ? "light" : "dark" })}
+          onClick={() => void dispatch(updateSettings, { mode: dark ? "light" : "dark" })}
         />
         {steps.length > 0 && <Button icon="info" aria-label="How this page works" onClick={() => { setMenu(false); setGuide(true); }} />}
       </header>

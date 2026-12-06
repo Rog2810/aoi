@@ -7,6 +7,7 @@ import { nowMinute } from "@/features/timebox/view";
 import { useClock, useSnapshot } from "@/store/react";
 import { usePageGuide, type GuideStep } from "@/ui/guide";
 import { Toast } from "@/ui/parts";
+import AppearancePanel from "./AppearancePanel";
 import DataPanel from "./DataPanel";
 import GeneralPanel from "./GeneralPanel";
 import LabelDetail from "./LabelDetail";
@@ -17,7 +18,8 @@ import s from "./settings.module.css";
 
 /** The ⓘ guide's stops. Each `target` matches a panel's `guide` prop. */
 const GUIDE: GuideStep[] = [
-  { target: "settings-general", title: "General", body: "Theme, when your day ends, which day starts the week, and sounds. Changes save as you make them." },
+  { target: "settings-general", title: "General", body: "When your day ends, which day starts the week, and sounds. Changes save as you make them." },
+  { target: "settings-appearance", title: "Appearance", body: "Pick a theme: it changes only how Aoi looks, never what it shows. Light or dark is a separate choice; every theme has both." },
   { target: "settings-labels", title: "Labels", body: "Your categories, tags and task types. Click a card for its numbers and notes; recolour, reorder, merge or delete them here." },
   { target: "settings-data", title: "Data", body: "Tidy up links to deleted labels, load demo data into an empty Aoi, or clear everything." },
 ];
@@ -66,6 +68,7 @@ function SettingsContent({ snap, clock }: { snap: Snapshot; clock: { now: Date; 
       <div className={`${s.grid} ${label ? s.withPanel : ""}`}>
         {/* key: if the settings are replaced (cleared, another tab), the day-end box starts again from the saved value. */}
         <GeneralPanel key={snap.settings.dayEndMinute} settings={snap.settings} onNotice={say} />
+        <AppearancePanel settings={snap.settings} onNotice={say} />
         <LabelsPanel
           snap={snap}
           kind={kind}
