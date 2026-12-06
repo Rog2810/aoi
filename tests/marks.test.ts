@@ -40,7 +40,7 @@ describe("mark geometry", () => {
   it("joins marks in order with the theme's line", () => {
     const pts = [{ x: 0, y: 0 }, { x: 10, y: 5 }];
     expect(routePath(pts, "straight")).toBe("M0 0L10 5");
-    expect(routePath(pts, "right-angle")).toBe("M0 0H10V5");
+    expect(routePath(pts, "right-angle")).toBe("M0 0H5V5H10");
     expect(routePath(pts, "curved")).toBe("M0 0C5 0 5 5 10 5");
     expect(routePath([pts[0]], "straight")).toBe("");
   });

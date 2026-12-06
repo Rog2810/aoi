@@ -1,0 +1,171 @@
+/*
+ * Blueprint: drafting paper with a fine grid (in --page-bg), one ink colour, IBM Plex Sans with Plex Mono labels
+ * in capitals, square frames with hairline borders, workload as hatching, and square session marks joined by
+ * right-angle runs. Only what differs from Original (ui/design.css) is set here; [data-mode="dark"] is the
+ * classic white-on-blue print.
+ */
+[data-theme="blueprint"] {
+  /* ---------- colour ---------- */
+  --bg: #f4f5f2;
+  --panel: #f4f5f2;
+  --float: #f4f5f2;
+  --sunk: #e7ebee;
+  --hov: #dbe2e8;
+  --ink: #1c3a5e;
+  --ink2: #50687f;
+  --line: rgba(28, 58, 94, 0.3);
+  --block: #1c3a5e;
+  --onblock: #f4f5f2;
+  --blue: #2a5d94;
+  --onblue: #ffffff;
+  --orange: #a9531a; /* pencil */
+  --onorange: #ffffff;
+  --red: #b4362b;
+  --onred: #ffffff;
+  --sage: #3b7354;
+  --onsage: #ffffff;
+  --shade: rgba(28, 58, 94, 0.35);
+  --num-shadow: none;
+  --lift: 0 0 0 1px var(--line), 6px 6px 0 rgba(28, 58, 94, 0.1);
+  --now: #a9531a;
+  --hatch: rgba(28, 58, 94, 0.26);
+  --gmin: rgba(28, 58, 94, 0.05);
+  --gmaj: rgba(28, 58, 94, 0.1);
+  /* Graph paper: a fine 24px grid with a heavier line every 120px. */
+  --page-bg:
+    linear-gradient(var(--gmaj) 1px, transparent 1px) 0 0 / 120px 120px,
+    linear-gradient(90deg, var(--gmaj) 1px, transparent 1px) 0 0 / 120px 120px,
+    linear-gradient(var(--gmin) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(90deg, var(--gmin) 1px, transparent 1px) 0 0 / 24px 24px,
+    var(--bg);
+  --top-bg: var(--bg);
+  --row: transparent;
+  --row-hov: var(--sunk);
+  --cell: transparent;
+  --cell-ring: inset 0 0 0 1px rgba(28, 58, 94, 0.14);
+  /* Workload as hatching: wider apart for a light day, crossed for a heavy one. */
+  --load-1: repeating-linear-gradient(135deg, var(--hatch) 0 1px, transparent 1px 11px);
+  --load-2: repeating-linear-gradient(135deg, var(--hatch) 0 1px, transparent 1px 5px);
+  --load-3: repeating-linear-gradient(135deg, var(--hatch) 0 1px, transparent 1px 5px), repeating-linear-gradient(45deg, var(--hatch) 0 1px, transparent 1px 5px);
+  --load-4: repeating-linear-gradient(135deg, var(--hatch) 0 1px, transparent 1px 3px), repeating-linear-gradient(45deg, var(--hatch) 0 1px, transparent 1px 3px);
+  --lit-y: 0px;
+  --lit-spread: 1.5px;
+  --today-bg: var(--block);
+  --ontoday: var(--onblock);
+  --ses-bg: #dfe7f0;
+  --onses: var(--ink);
+  --ev-bg: transparent;
+  --onev: var(--ink);
+
+  /* ---------- type: Plex Sans for text, Plex Mono in capitals for labels and numbers ---------- */
+  --body: var(--font-plex-sans), "IBM Plex Sans", system-ui, sans-serif;
+  --display: var(--font-plex-mono), "IBM Plex Mono", ui-monospace, monospace;
+  --num: var(--display);
+  --label: var(--display);
+  --caps: uppercase;
+  --track: 0.6;
+  --ls: 1;
+  --btn-weight: 500;
+  --title-font: var(--display);
+  --title-caps: uppercase;
+  --title-track: 0.08em;
+  --title-weight: 500;
+  --title-size: 13px;
+  --page-title-size: 24px;
+  --word-track: 0.3em;
+  --word-size: 17px;
+  --clock-size: 17px;
+  --clock-date-ink: var(--ink);
+  --stat-size: 18px;
+  --plate-bg: transparent;
+  --plate-ink: var(--ink);
+  --plate-pad: 4px 0;
+  --plate-size: 16px;
+
+  /* ---------- shape: square frames with hairlines, square marks ---------- */
+  --cut-lg: none;
+  --cut-md: none;
+  --cut-sm: none;
+  --r-lg: 0px;
+  --r-md: 0px;
+  --r-sm: 0px;
+  --r-btn: 0px;
+  --panel-ring: inset 0 0 0 1px var(--line);
+  --mark-clip: inset(0);
+  --sign-clip: inset(12%);
+  --tick: block;
+  --tick-bg: var(--ink);
+  --rule: var(--line);
+  --decor: none;
+  --node-rot: 0deg;
+  --node-r: 0px;
+
+  /* ---------- controls: outlined; the main action and the on tab are ink-filled ---------- */
+  --btn-bg: transparent;
+  --btn-ink: var(--ink);
+  --btn-ring: inset 0 0 0 1px var(--line);
+  --btn-hov-bg: var(--sunk);
+  --btn-hov-ink: var(--ink);
+  --wipe-from: none;
+  --wipe-op: 0;
+  --primary-bg: var(--block);
+  --onprimary: var(--onblock);
+  --primary-hov: var(--blue);
+  --onprimary-hov: var(--onblue);
+  --danger-bg: transparent;
+  --ondanger: var(--red);
+  --danger-hov: var(--red);
+  --ondanger-hov: var(--onred);
+  --tabs-bg: transparent;
+  --tabs-pad: 0px;
+  --tabs-gap: 0px;
+  --tabs-ring: inset 0 0 0 1px var(--line);
+  --tab-bg: transparent;
+  --tab-on-bg: var(--block);
+  --tab-on-ink: var(--onblock);
+  --tab-mark: none;
+  --chip-on-bg: var(--block);
+  --onchip-on: var(--onblock);
+  --badge-bg: transparent;
+  --onbadge: var(--ink);
+  --input-bg: transparent;
+  --input-ring: inset 0 0 0 1px var(--line);
+  --input-focus: inset 0 0 0 1.5px var(--ink);
+  --input-bad: inset 0 0 0 1.5px var(--red);
+
+  /* ---------- session marks: square nodes, right-angle runs ---------- */
+  --mk-done: #1c3a5e; /* ink on paper */
+  --mk-missed: #e05a4a;
+  --mk-line: var(--ink);
+  --mk-line-op: 0.5;
+}
+
+[data-theme="blueprint"][data-mode="dark"] {
+  --bg: #0f2236;
+  --panel: #0f2236;
+  --float: #13293f;
+  --sunk: #16304a;
+  --hov: #1d3b59;
+  --ink: #dce7f1;
+  --ink2: #93aec6;
+  --line: rgba(220, 231, 241, 0.32);
+  --block: #dce7f1;
+  --onblock: #0f2236;
+  --blue: #8fbbe8;
+  --onblue: #0f2236;
+  --orange: #f0a35e;
+  --onorange: #0f2236;
+  --red: #f08a7e;
+  --onred: #0f2236;
+  --sage: #7cc39a;
+  --onsage: #0f2236;
+  --shade: rgba(4, 12, 22, 0.6);
+  --lift: 0 0 0 1px var(--line), 6px 6px 0 rgba(0, 0, 0, 0.3);
+  --now: #f0a35e;
+  --hatch: rgba(220, 231, 241, 0.28);
+  --gmin: rgba(220, 231, 241, 0.045);
+  --gmaj: rgba(220, 231, 241, 0.09);
+  --cell-ring: inset 0 0 0 1px rgba(220, 231, 241, 0.14);
+  --ses-bg: #1d3b59;
+  --mk-done: #7cc39a; /* green in the dark */
+}

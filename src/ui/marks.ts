@@ -101,7 +101,8 @@ export function routePath(points: Point[], line: MarkLine): string {
         const mx = (q.x + p.x) / 2;
         return `C${mx} ${q.y} ${mx} ${p.y} ${p.x} ${p.y}`;
       }
-      if (line === "right-angle") return `H${p.x}V${p.y}`;
+      // A step in the middle of the gap, so the vertical run never crosses a mark or its label.
+      if (line === "right-angle") return `H${(q.x + p.x) / 2}V${p.y}H${p.x}`;
       return `L${p.x} ${p.y}`;
     })
     .join("");

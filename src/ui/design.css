@@ -43,6 +43,11 @@
   --focus: var(--blue);
   --page-bg: var(--bg); /* the whole page; a theme may layer a picture over --bg */
   --top-bg: var(--bg);
+  --top-blur: none; /* a backdrop-filter for the top bar (Glass frosts it) */
+  /* Text drawn straight on the page (page titles and their hints, marked data-surface="page"): for a theme whose
+     page is darker than its panels (Cutting Mat's mat). */
+  --page-ink: var(--ink);
+  --page-ink2: var(--ink2);
   --float: var(--panel); /* surfaces over the page (side panels, dialogs, menus, popovers): always opaque */
   --row: var(--sunk); /* task rows, list items */
   --row-hov: var(--hov);
@@ -170,6 +175,7 @@
   /* ---------- session marks (ui/SessionMarks.tsx); the shape and route come from the theme registry ---------- */
   --mk-line: var(--ink2); /* the line joining the marks */
   --mk-line-op: 0.45;
+  --mk-line-w: 1;
   /* Done (filled) and started (half filled) share one colour, which differs between light and dark;
      missed (dashed outline) has its own colour, the same in both. */
   --mk-done: #3a7398;
@@ -217,6 +223,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 .skip { position: absolute; left: -999px; top: 8px; z-index: 200; padding: 8px 12px; background: var(--block); color: var(--onblock); }
 .skip:focus { left: 8px; }
+[data-surface="page"] { --ink: var(--page-ink); --ink2: var(--page-ink2); color: var(--ink); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /*

@@ -41,6 +41,21 @@ export const THEMES: ThemeDef[] = [
   { id: "constellation", name: "Constellation", blurb: "Stars at night, the sun by day, with a serif for titles.", clock: "words",
     marks: { light: { shape: "circle", line: "curved", route: "arc" }, dark: { shape: "circle", line: "straight", route: "zigzag" } },
     listMarks: true, timer: "orbit", Backdrop: ConstellationBackdrop },
+  { id: "glass", name: "Glass", blurb: "Frosted panels over a soft wallpaper of colour.", clock: "words",
+    marks: { light: { shape: "circle", line: "curved", route: "zigzag" }, dark: { shape: "circle", line: "curved", route: "zigzag" } },
+    listMarks: true, timer: "ring" },
+  { id: "tonal", name: "Tonal", blurb: "Calm tones of one teal, very round and flat.", clock: "words",
+    marks: { light: { shape: "square", line: "straight", route: "zigzag" }, dark: { shape: "square", line: "straight", route: "zigzag" } },
+    listMarks: true, timer: "ring" },
+  { id: "blueprint", name: "Blueprint", blurb: "Graph paper, one ink, hairline frames and hatching.", clock: "numeric",
+    marks: { light: { shape: "square", line: "right-angle", route: "zigzag" }, dark: { shape: "square", line: "right-angle", route: "zigzag" } },
+    listMarks: false, timer: "ring" },
+  { id: "cuttingmat", name: "Cutting Mat", blurb: "Paper sheets on a green cutting mat.", clock: "numeric",
+    marks: { light: { shape: "circle", line: "dashed", route: "zigzag" }, dark: { shape: "circle", line: "dashed", route: "zigzag" } },
+    listMarks: false, timer: "ring" },
+  { id: "pastel", name: "Pastel", blurb: "Watercolour washes on warm paper, with a soft serif.", clock: "words",
+    marks: { light: { shape: "circle", line: "curved", route: "zigzag" }, dark: { shape: "circle", line: "curved", route: "zigzag" } },
+    listMarks: false, timer: "ring" },
 ];
 
 /** The theme with this id, or the default one for an id that no longer exists. */

@@ -60,7 +60,7 @@ function SettingsContent({ snap, clock }: { snap: Snapshot; clock: { now: Date; 
 
   return (
     <div className={s.page} data-scroll>
-      <div className={s.toolbar}>
+      <div className={s.toolbar} data-surface="page">
         <h1 className={s.pageTitle}>Settings</h1>
         <span className={s.hint}>Changes save as you make them</span>
       </div>

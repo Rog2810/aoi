@@ -1,0 +1,187 @@
+/*
+ * Glass: frosted, see-through panels over a soft wallpaper of colour (drawn in --page-bg), the system font,
+ * large radii, pill buttons and tabs, and one blue accent. The top bar is frosted too (--top-blur).
+ * Only what differs from Original (ui/design.css) is set here; [data-mode="dark"] is the dark version.
+ */
+[data-theme="glass"] {
+  /* ---------- colour ---------- */
+  --bg: #eef2f8;
+  --panel: rgba(255, 255, 255, 0.62);
+  --float: #f8f9fc;
+  --sunk: rgba(118, 128, 160, 0.12);
+  --hov: rgba(118, 128, 160, 0.2);
+  --ink: #1c1c1e;
+  --ink2: #5a5f6e;
+  --line: rgba(30, 40, 80, 0.1);
+  --block: #1c1c1e;
+  --onblock: #ffffff;
+  --blue: #0a66f0; /* the accent */
+  --onblue: #ffffff;
+  --orange: #c4560b;
+  --onorange: #ffffff;
+  --red: #d92d20;
+  --onred: #ffffff;
+  --sage: #1f8a4c;
+  --onsage: #ffffff;
+  --shade: rgba(20, 28, 56, 0.35);
+  --num-shadow: none;
+  --lift: 0 20px 50px rgba(31, 45, 90, 0.18), inset 0 0 0 1px rgba(255, 255, 255, 0.7);
+  --now: #d92d20;
+  /* The wallpaper: three soft blobs of colour behind the glass. */
+  --page-bg:
+    radial-gradient(ellipse 620px 560px at 8% 2%, #bcd5ff, rgba(188, 213, 255, 0) 70%),
+    radial-gradient(ellipse 620px 600px at 98% 42%, #e6d4ff, rgba(230, 212, 255, 0) 70%),
+    radial-gradient(ellipse 760px 480px at 42% 104%, #ffdcc4, rgba(255, 220, 196, 0) 70%),
+    #eef2f8;
+  --top-bg: rgba(238, 242, 248, 0.55);
+  --top-blur: blur(24px) saturate(1.6);
+  --row: rgba(255, 255, 255, 0.45);
+  --row-hov: rgba(255, 255, 255, 0.78);
+  --cell: rgba(255, 255, 255, 0.5);
+  --l1: rgba(10, 102, 240, 0.07);
+  --l2: rgba(10, 102, 240, 0.14);
+  --l3: rgba(10, 102, 240, 0.23);
+  --l4: rgba(10, 102, 240, 0.34);
+  --lit-y: 0px;
+  --lit-spread: 1.5px;
+  --today-bg: var(--blue);
+  --ontoday: var(--onblue);
+  --today-r: 999px;
+  --ses-bg: rgba(10, 102, 240, 0.14);
+  --onses: #0a3f91;
+  --ev-bg: rgba(255, 255, 255, 0.7);
+  --onev: var(--ink);
+
+  /* ---------- type: the system font, sentence case ---------- */
+  --body: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", var(--font-inter), Inter, system-ui, sans-serif;
+  --display: var(--body);
+  --num: var(--body);
+  --label: var(--body);
+  --caps: none;
+  --track: 0;
+  --ls: 1.15;
+  --btn-weight: 500;
+  --title-font: var(--body);
+  --title-caps: none;
+  --title-track: -0.01em;
+  --title-weight: 600;
+  --title-size: 16px;
+  --page-title-size: 28px;
+  --word-track: -0.01em;
+  --word-size: 20px;
+  --clock-size: 16px;
+  --clock-date-ink: var(--ink2);
+  --stat-size: 18px;
+  --plate-bg: transparent;
+  --plate-ink: var(--ink);
+  --plate-pad: 4px 2px;
+  --plate-size: 20px;
+
+  /* ---------- shape: big radii, a bright rim and a soft shadow ---------- */
+  --cut-lg: none;
+  --cut-md: none;
+  --cut-sm: none;
+  --r-lg: 24px;
+  --r-md: 14px;
+  --r-sm: 12px;
+  --r-btn: 999px;
+  --panel-ring: inset 0 0 0 1px rgba(255, 255, 255, 0.7), 0 10px 30px rgba(31, 45, 90, 0.1);
+  --mark-clip: circle(50%);
+  --sign-clip: circle(50%);
+  --tick: none;
+  --rule: transparent;
+  --decor: none;
+  --node-rot: 0deg;
+  --node-r: 50%;
+
+  /* ---------- controls: pills; the on tab is a raised white pill ---------- */
+  --btn-bg: rgba(255, 255, 255, 0.6);
+  --btn-ink: var(--ink);
+  --btn-ring: inset 0 0 0 1px rgba(255, 255, 255, 0.8), 0 1px 2px rgba(31, 45, 90, 0.06);
+  --btn-hov-bg: rgba(255, 255, 255, 0.92);
+  --btn-hov-ink: var(--ink);
+  --wipe-from: none;
+  --wipe-op: 0;
+  --primary-bg: var(--blue);
+  --onprimary: var(--onblue);
+  --primary-hov: #0857cc;
+  --onprimary-hov: var(--onblue);
+  --danger-bg: rgba(255, 255, 255, 0.6);
+  --ondanger: var(--red);
+  --danger-hov: var(--red);
+  --ondanger-hov: var(--onred);
+  --tabs-bg: var(--sunk);
+  --tabs-pad: 3px;
+  --tabs-gap: 2px;
+  --tab-bg: transparent;
+  --tab-on-bg: rgba(255, 255, 255, 0.92);
+  --tab-on-ink: var(--ink);
+  --tab-on-ring: 0 1px 3px rgba(31, 45, 90, 0.12), 0 0 0 0.5px rgba(31, 45, 90, 0.06);
+  --tab-rise: none;
+  --tab-mark: none;
+  --chip-on-bg: var(--blue);
+  --onchip-on: var(--onblue);
+  --badge-bg: var(--sunk);
+  --onbadge: var(--ink2);
+  --input-bg: rgba(255, 255, 255, 0.6);
+  --input-ring: inset 0 0 0 1px rgba(30, 40, 80, 0.12);
+  --input-focus: inset 0 0 0 1.5px var(--blue), 0 0 0 3px rgba(10, 102, 240, 0.18);
+  --input-bad: inset 0 0 0 1.5px var(--red);
+
+  /* ---------- session marks ---------- */
+  --mk-done: #0a66f0;
+  --mk-missed: #e5484d;
+  --mk-line-op: 0.35;
+}
+
+[data-theme="glass"][data-mode="dark"] {
+  --bg: #0b0e17;
+  --panel: rgba(30, 34, 48, 0.58);
+  --float: #1c2031;
+  --sunk: rgba(255, 255, 255, 0.07);
+  --hov: rgba(255, 255, 255, 0.12);
+  --ink: #f2f3f7;
+  --ink2: #a9aec0;
+  --line: rgba(255, 255, 255, 0.1);
+  --block: #f2f3f7;
+  --onblock: #0b0f1a;
+  --blue: #4d9bff;
+  --onblue: #0b0f1a;
+  --orange: #ffa65c;
+  --onorange: #0b0f1a;
+  --red: #ff6b5f;
+  --onred: #0b0f1a;
+  --sage: #5fd08a;
+  --onsage: #0b0f1a;
+  --shade: rgba(0, 0, 0, 0.55);
+  --lift: 0 20px 50px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  --now: #ff6b5f;
+  --page-bg:
+    radial-gradient(ellipse 620px 560px at 8% 2%, rgba(37, 72, 170, 0.65), rgba(37, 72, 170, 0) 70%),
+    radial-gradient(ellipse 620px 600px at 98% 42%, rgba(96, 48, 170, 0.45), rgba(96, 48, 170, 0) 70%),
+    radial-gradient(ellipse 760px 480px at 42% 104%, rgba(170, 70, 40, 0.3), rgba(170, 70, 40, 0) 70%),
+    #0b0e17;
+  --top-bg: rgba(11, 14, 23, 0.5);
+  --row: rgba(255, 255, 255, 0.04);
+  --row-hov: rgba(255, 255, 255, 0.1);
+  --cell: rgba(255, 255, 255, 0.05);
+  --l1: rgba(77, 155, 255, 0.1);
+  --l2: rgba(77, 155, 255, 0.19);
+  --l3: rgba(77, 155, 255, 0.3);
+  --l4: rgba(77, 155, 255, 0.44);
+  --ses-bg: rgba(77, 155, 255, 0.24);
+  --onses: var(--ink);
+  --ev-bg: rgba(255, 255, 255, 0.09);
+  --panel-ring: inset 0 0 0 1px rgba(255, 255, 255, 0.08), 0 10px 30px rgba(0, 0, 0, 0.3);
+  --btn-bg: rgba(255, 255, 255, 0.08);
+  --btn-ring: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+  --btn-hov-bg: rgba(255, 255, 255, 0.16);
+  --primary-hov: #7ab4ff;
+  --danger-bg: rgba(255, 255, 255, 0.08);
+  --tab-on-bg: rgba(255, 255, 255, 0.16);
+  --tab-on-ring: 0 1px 3px rgba(0, 0, 0, 0.3);
+  --input-bg: rgba(255, 255, 255, 0.06);
+  --input-ring: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+  --input-focus: inset 0 0 0 1.5px var(--blue), 0 0 0 3px rgba(77, 155, 255, 0.22);
+  --mk-done: #b69cff; /* violet in the dark */
+}

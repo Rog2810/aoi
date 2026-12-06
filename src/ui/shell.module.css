@@ -1,7 +1,7 @@
 .top {
   position: sticky; top: 0; z-index: 30; height: calc(var(--top-y) + var(--top-h));
   display: flex; align-items: center; gap: 16px; padding: var(--top-y) var(--page-x) 0;
-  background: var(--top-bg);
+  background: var(--top-bg); backdrop-filter: var(--top-blur);
   animation: fadein 0.4s ease both;
 }
 @keyframes fadein { from { opacity: 0; } }

@@ -15,7 +15,7 @@
 .svg { display: block; overflow: visible; }
 .one { flex: none; display: block; overflow: visible; }
 
-.line { fill: none; stroke: var(--mk-line); stroke-width: 1; opacity: var(--mk-line-op); }
+.line { fill: none; stroke: var(--mk-line); stroke-width: var(--mk-line-w); opacity: var(--mk-line-op); }
 .dashed { stroke-dasharray: 3 3; }
 
 .done { fill: var(--mk-done); stroke: var(--mk-done); stroke-width: 1.25; filter: var(--mk-glow); }

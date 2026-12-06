@@ -1,0 +1,172 @@
+/*
+ * Tonal: calm surfaces in tones of one teal, Roboto Flex, very round panels with no shadow, pill buttons in a
+ * tinted tone, and an outlined segmented switch for tabs. Only what differs from Original (ui/design.css) is set
+ * here; [data-mode="dark"] is the dark version.
+ */
+[data-theme="tonal"] {
+  /* ---------- colour ---------- */
+  --bg: #f5faf8;
+  --panel: #edf3f0;
+  --float: #edf3f0;
+  --sunk: #dce4e1;
+  --hov: #d2dbd8;
+  --ink: #171d1b;
+  --ink2: #3f4946;
+  --line: #bec9c5;
+  --block: #171d1b;
+  --onblock: #f5faf8;
+  --blue: #006a60; /* the accent */
+  --onblue: #ffffff;
+  --orange: #8c4a00;
+  --onorange: #ffffff;
+  --red: #ba1a1a;
+  --onred: #ffffff;
+  --sage: #2e6b3a;
+  --onsage: #ffffff;
+  --shade: rgba(23, 29, 27, 0.4);
+  --num-shadow: none;
+  --lift: 0 1px 3px rgba(0, 0, 0, 0.12), 0 12px 32px -8px rgba(0, 0, 0, 0.18);
+  --now: #ba1a1a;
+  --row: #e4ebe8;
+  --row-hov: var(--sunk);
+  --cell: #e2e9e6;
+  --lit-y: 0px;
+  --lit-spread: 1.5px;
+  --today-bg: var(--blue);
+  --ontoday: var(--onblue);
+  --today-r: 999px;
+  --ses-bg: #cce8e2;
+  --onses: #051f1c;
+  --ev-bg: #cce5ff;
+  --onev: #001d31;
+
+  /* ---------- type: Roboto Flex, sentence case ---------- */
+  --body: var(--font-roboto-flex), "Roboto Flex", Roboto, system-ui, sans-serif;
+  --display: var(--body);
+  --num: var(--body);
+  --label: var(--body);
+  --caps: none;
+  --track: 0;
+  --ls: 1.15;
+  --btn-weight: 500;
+  --title-font: var(--body);
+  --title-caps: none;
+  --title-track: 0;
+  --title-weight: 500;
+  --title-size: 16px;
+  --page-title-size: 28px;
+  --word-track: 0;
+  --word-size: 20px;
+  --clock-size: 16px;
+  --clock-date-ink: var(--ink2);
+  --stat-size: 18px;
+  --plate-bg: transparent;
+  --plate-ink: var(--ink);
+  --plate-pad: 4px 2px;
+  --plate-size: 22px;
+
+  /* ---------- shape: very round, flat (no shadow on panels), rounded-square marks ---------- */
+  --cut-lg: none;
+  --cut-md: none;
+  --cut-sm: none;
+  --r-lg: 28px;
+  --r-md: 16px;
+  --r-sm: 14px;
+  --r-btn: 999px;
+  --panel-ring: none;
+  --mark-clip: inset(0 round 3px);
+  --sign-clip: circle(50%);
+  --tick: none;
+  --rule: transparent;
+  --decor: none;
+  --node-rot: 0deg;
+  --node-r: 30%;
+
+  /* ---------- controls: tonal pills; tabs are an outlined segmented switch ---------- */
+  --btn-bg: #cce8e2;
+  --btn-ink: #051f1c;
+  --btn-ring: none;
+  --btn-hov-bg: #b6dcd4;
+  --btn-hov-ink: #051f1c;
+  --wipe-from: none;
+  --wipe-op: 0;
+  --primary-bg: var(--blue);
+  --onprimary: var(--onblue);
+  --primary-hov: #005047;
+  --onprimary-hov: var(--onblue);
+  --danger-bg: transparent;
+  --ondanger: var(--red);
+  --danger-hov: var(--red);
+  --ondanger-hov: var(--onred);
+  --tabs-bg: transparent;
+  --tabs-pad: 0px;
+  --tabs-gap: 0px;
+  --tabs-ring: inset 0 0 0 1px #6f7976;
+  --tab-bg: transparent;
+  --tab-on-bg: #cce8e2;
+  --tab-on-ink: #051f1c;
+  --tab-on-ring: inset 0 0 0 1px #6f7976;
+  --tab-rise: none;
+  --tab-mark: none;
+  --chip-on-bg: #cce8e2;
+  --onchip-on: #051f1c;
+  --badge-bg: #cce8e2;
+  --onbadge: #051f1c;
+  --input-bg: var(--sunk);
+  --input-ring: inset 0 -1px 0 #6f7976;
+  --input-focus: inset 0 -2px 0 var(--blue);
+  --input-bad: inset 0 -2px 0 var(--red);
+
+  /* ---------- session marks: rounded squares on a thick line ---------- */
+  --mk-done: #006a60;
+  --mk-missed: #d93a3a;
+  --mk-line: var(--line);
+  --mk-line-op: 1;
+  --mk-line-w: 2;
+}
+
+[data-theme="tonal"][data-mode="dark"] {
+  --bg: #0f1513;
+  --panel: #171d1b;
+  --float: #1d2422;
+  --sunk: #252b29;
+  --hov: #303634;
+  --ink: #dee4e1;
+  --ink2: #bec9c5;
+  --line: #3f4946;
+  --block: #dee4e1;
+  --onblock: #0f1513;
+  --blue: #82d5c8;
+  --onblue: #003731;
+  --orange: #ffb77c;
+  --onorange: #0f1513;
+  --red: #ffb4ab;
+  --onred: #690005;
+  --sage: #8fd69b;
+  --onsage: #0f1513;
+  --shade: rgba(0, 0, 0, 0.6);
+  --lift: 0 1px 3px rgba(0, 0, 0, 0.4), 0 12px 32px -8px rgba(0, 0, 0, 0.6);
+  --now: #ffb4ab;
+  --row: #1b211f;
+  --cell: #1f2523;
+  --ses-bg: #334b47;
+  --onses: #cce8e2;
+  --ev-bg: #2d4961;
+  --onev: #cce5ff;
+  --btn-bg: #334b47;
+  --btn-ink: #cce8e2;
+  --btn-hov-bg: #3e5853;
+  --btn-hov-ink: #cce8e2;
+  --primary-hov: #9ef2e4;
+  --onprimary-hov: #003731;
+  --tabs-ring: inset 0 0 0 1px #899390;
+  --tab-on-bg: #334b47;
+  --tab-on-ink: #cce8e2;
+  --tab-on-ring: inset 0 0 0 1px #899390;
+  --chip-on-bg: #334b47;
+  --onchip-on: #cce8e2;
+  --badge-bg: #334b47;
+  --onbadge: #cce8e2;
+  --input-ring: inset 0 -1px 0 #899390;
+  --mk-done: #a8c7fa; /* soft blue in the dark */
+}

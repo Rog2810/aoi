@@ -58,13 +58,14 @@
 .notes { font-size: 13.5px; line-height: 1.5; white-space: pre-wrap; }
 .sessions { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
 .sessions li { display: flex; align-items: center; gap: 10px; padding: 7px 10px; background: var(--sunk); }
-.seg { flex: none; width: 22px; height: 8px; border: 1.5px solid var(--ink); }
-.seg[data-state="done"] { background: var(--sage); border-color: var(--sage); }
-.seg[data-state="started"] { background: linear-gradient(90deg, var(--blue) 50%, transparent 50%); border-color: var(--blue); }
-.seg[data-state="missed"] { border-style: dashed; border-color: var(--red); }
+/* The same colours as the session marks: done and started share one, missed has its own. */
+.seg { flex: none; width: 22px; height: 8px; border: 1.5px solid var(--mk-sched); }
+.seg[data-state="done"] { background: var(--mk-done); border-color: var(--mk-done); }
+.seg[data-state="started"] { background: linear-gradient(90deg, var(--mk-live) 50%, transparent 50%); border-color: var(--mk-live); }
+.seg[data-state="missed"] { border-style: dashed; border-color: var(--mk-missed); }
 .seg[data-state="waiting"] { border-color: var(--line); }
 .figure { margin: -2px 0 2px; }
-.sn { flex: none; width: 74px; font: 600 13px/1 var(--label); letter-spacing: calc(0.06em * var(--track)); text-transform: var(--caps); }
+.sn { flex: none; min-width: 74px; white-space: nowrap; font: 600 13px/1 var(--label); letter-spacing: calc(0.06em * var(--track)); text-transform: var(--caps); }
 .sw { flex: 1; font-size: 12px; color: var(--ink2); }
 .addSession { display: flex; gap: 6px; align-items: flex-end; }
 .addSession > div { flex: 1; }

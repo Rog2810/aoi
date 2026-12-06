@@ -43,7 +43,7 @@ export default function TasksPage() {
 
   return (
     <>
-      <div className={s.toolbar}>
+      <div className={s.toolbar} data-surface="page">
         <h1 className={s.pageTitle}>Tasks</h1>
         <span className={s.grow} />
         <Button variant="primary" icon="plus" onClick={() => setAdding(true)}>New task</Button>

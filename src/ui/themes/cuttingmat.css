@@ -1,0 +1,94 @@
+/*
+ * Cutting Mat: paper sheets lying on a green cutting mat. The mat (its grid, diagonal guide and the ruler ticks
+ * along the left edge) is drawn in --page-bg; panels are sheets with a lifted shadow and barely-rounded corners;
+ * text straight on the mat (page titles) uses --page-ink. Original's type and hover wipes are kept.
+ * Only what differs from Original (ui/design.css) is set here; [data-mode="dark"] is the dark version.
+ */
+[data-theme="cuttingmat"] {
+  /* ---------- colour ---------- */
+  --bg: #eeeae0;
+  --panel: #f7f4ec;
+  --float: #f7f4ec;
+  --sunk: #eeeae0;
+  --hov: #e5e0d3;
+  --ink: #23211e;
+  --ink2: #5c5750;
+  --line: #dcd6c9;
+  --mat: #435d51;
+  --mat-ink: #f3f1ea;
+  --mat-ink2: #c9d6ce;
+  --gmin: rgba(226, 236, 228, 0.09);
+  --gmaj: rgba(226, 236, 228, 0.19);
+  --guide: rgba(226, 236, 228, 0.24);
+  --page-ink: var(--mat-ink);
+  --page-ink2: var(--mat-ink2);
+  --lift: 0 1px 0 rgba(0, 0, 0, 0.16), 0 10px 20px -8px rgba(0, 0, 0, 0.35), 0 24px 48px rgba(0, 0, 0, 0.2);
+  /* The mat: ruler ticks down the left edge, a diagonal guide, a 24px grid with a heavier line every 120px. */
+  --page-bg:
+    linear-gradient(var(--mat-ink2) 1px, transparent 1px) 0 0 / 5px 24px repeat-y,
+    linear-gradient(var(--mat-ink2) 1px, transparent 1px) 0 0 / 10px 120px repeat-y,
+    linear-gradient(135deg, transparent calc(50% - 0.5px), var(--guide) calc(50% - 0.5px), var(--guide) calc(50% + 0.5px), transparent calc(50% + 0.5px)),
+    linear-gradient(var(--gmaj) 1px, transparent 1px) 0 0 / 120px 120px,
+    linear-gradient(90deg, var(--gmaj) 1px, transparent 1px) 0 0 / 120px 120px,
+    linear-gradient(var(--gmin) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(90deg, var(--gmin) 1px, transparent 1px) 0 0 / 24px 24px,
+    var(--mat);
+  /* The top bar is a strip of paper across the mat. */
+  --top-bg: var(--panel);
+  --row: var(--sunk);
+  --cell: var(--sunk);
+  --l1: rgba(67, 93, 81, 0.12);
+  --l2: rgba(67, 93, 81, 0.24);
+  --l3: rgba(67, 93, 81, 0.38);
+  --l4: rgba(67, 93, 81, 0.54);
+
+  /* ---------- shape: paper sheets, barely rounded, lifted off the mat; round pins ---------- */
+  --cut-lg: none;
+  --cut-md: none;
+  --cut-sm: none;
+  --r-lg: 3px;
+  --r-md: 2px;
+  --r-sm: 2px;
+  --r-btn: 2px;
+  --panel-ring: 0 1px 0 rgba(0, 0, 0, 0.16), 0 10px 20px -8px rgba(0, 0, 0, 0.35);
+  --mark-clip: circle(50%);
+  --sign-clip: circle(50%);
+  --decor: none;
+  --node-rot: 0deg;
+  --node-r: 50%;
+
+  /* ---------- session marks: pins on a dashed cut line ---------- */
+  --mk-done: #2f6f94;
+  --mk-missed: #c0503f;
+  --mk-line-op: 0.6;
+}
+
+[data-theme="cuttingmat"][data-mode="dark"] {
+  --bg: #2e3531;
+  --panel: #262c29;
+  --float: #262c29;
+  --sunk: #2e3531;
+  --hov: #38403b;
+  --ink: #ece8e1;
+  --ink2: #a8b0aa;
+  --line: #3a423d;
+  --block: #e6e1d8;
+  --onblock: #1d1b18;
+  --blue: #6fa3c4;
+  --orange: #d08a4e;
+  --red: #cf6a5e;
+  --sage: #84a486;
+  --mat: #1e2a25;
+  --mat-ink: #e9ece6;
+  --mat-ink2: #a7b8ae;
+  --gmin: rgba(226, 236, 228, 0.05);
+  --gmaj: rgba(226, 236, 228, 0.11);
+  --guide: rgba(226, 236, 228, 0.14);
+  --lift: 0 1px 0 rgba(0, 0, 0, 0.4), 0 12px 24px -8px rgba(0, 0, 0, 0.7), 0 24px 48px rgba(0, 0, 0, 0.4);
+  --panel-ring: 0 1px 0 rgba(0, 0, 0, 0.4), 0 10px 20px -8px rgba(0, 0, 0, 0.6);
+  --l1: rgba(132, 164, 134, 0.12);
+  --l2: rgba(132, 164, 134, 0.22);
+  --l3: rgba(132, 164, 134, 0.34);
+  --l4: rgba(132, 164, 134, 0.48);
+  --mk-done: #e0b45c; /* brass in the dark */
+}

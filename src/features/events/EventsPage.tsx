@@ -60,7 +60,7 @@ export default function EventsPage() {
 
   return (
     <div className={s.page}>
-      <div className={s.toolbar}>
+      <div className={s.toolbar} data-surface="page">
         <h1 className={s.pageTitle}>Events</h1>
         <span className={s.count}>{current} upcoming · {snap.events.length} in all</span>
         <span className={s.grow} />

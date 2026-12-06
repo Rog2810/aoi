@@ -178,7 +178,7 @@ function Board({ snap, now, today }: { snap: Snapshot; now: Date; today: DateKey
 
   return (
     <>
-      <div className={s.toolbar}>
+      <div className={s.toolbar} data-surface="page">
         <h1 className={s.pageTitle}>Timebox</h1>
         <span className={s.hint}>Drag a session onto the day. Drag a block to move it, or its bottom edge to change its length. Days run {String(Math.floor(win.from / 60)).padStart(2, "0")}:00 to {String(Math.floor(win.from / 60)).padStart(2, "0")}:00.</span>
       </div>
