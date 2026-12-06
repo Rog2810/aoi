@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { emptySnapshot, type Snapshot } from "../../src/core/snapshot";
-import { attention, calendarMonth, reminderCards, shiftMonth, todayRange, upcomingEvents, weekdayNames } from "../../src/features/home/view";
+import { calendarMonth, overdueTasks, reminderCards, shiftMonth, todayRange, upcomingEvents, weekdayNames } from "../../src/features/home/view";
 import { at, session, slot, task } from "../core/helpers";
 
 const today = "2026-12-01";
@@ -78,8 +78,8 @@ describe("reminders and attention", () => {
       ["late", 32, "overdue", false], ["due", 7, "due", false], ["fresh", 0, "ok", true], ["ok", 3, "ok", false],
     ]);
   });
-  it("counts overdue and due-today tasks and reminders apart (closed tasks left out)", () => {
-    const later = { ...s, reminders: [...s.reminders, r("over", "2026-11-20", 7)] };
-    expect(attention(later, today)).toEqual({ overdue: { tasks: 1, reminders: 2 }, today: { tasks: 1, reminders: 1 } });
+  it("overdue marker: open tasks past their due date, oldest first; closed tasks and reminders left out", () => {
+    const more = { ...s, tasks: [...s.tasks, task("t4", { dueDate: "2026-11-25" })] };
+    expect(overdueTasks(more, today).map((t) => t.id)).toEqual(["t4", "t2"]);
   });
 });

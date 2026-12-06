@@ -113,7 +113,7 @@ export default function DayColumn({ snap, day, today, now, onDay, scrollerRef, c
       .join(" ");
 
   return (
-    <Panel title={dayName(day, today)} id="day-h" code="02 / DAY">
+    <Panel title={dayName(day, today)} id="day-h">
       <div className={s.dayBar}>
         <span className={s.dnum} aria-hidden="true">{dd}</span>
         <div className={s.dname}>

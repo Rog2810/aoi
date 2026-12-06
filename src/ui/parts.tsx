@@ -20,9 +20,9 @@ export function Button({ variant = "plain", size = "normal", icon, className, ch
   );
 }
 
-/** The widget plate: tick, title, count, hairline and a small code label on the right. */
-export function Panel({ title, id, count, code, actions, decor, delay, className, style, guide, children }: {
-  title: string; id: string; count?: ReactNode; code?: string; actions?: ReactNode; decor?: boolean; delay?: number; className?: string; style?: CSSProperties;
+/** The widget plate: tick, title, count, hairline, then any actions on the right. */
+export function Panel({ title, id, count, actions, decor, delay, className, style, guide, children }: {
+  title: string; id: string; count?: ReactNode; actions?: ReactNode; decor?: boolean; delay?: number; className?: string; style?: CSSProperties;
   /** Marks the panel as a stop of the page's ⓘ guide (see guide.tsx). */
   guide?: string;
   children: ReactNode;
@@ -35,7 +35,6 @@ export function Panel({ title, id, count, code, actions, decor, delay, className
         {count !== undefined && <span className={s.count}>{count}</span>}
         <span className={s.rule} aria-hidden="true" />
         {actions}
-        {code && <span className={s.code} aria-hidden="true">{code}</span>}
       </div>
       {children}
       {decor && <span className={s.decor} aria-hidden="true" />}
@@ -66,13 +65,6 @@ export function RemainingBadge({ label, value, late }: { label: string; value: s
     </span>
   );
 }
-
-/** The COMPLETED stamp, laid over a finished row. Decorative: the row says "completed" to screen readers itself. */
-export const Stamp = () => (
-  <span className={s.stamp} aria-hidden="true">
-    <span>COMPLETED</span>
-  </span>
-);
 
 /**
  * Side panel that fades in from the right while the page stays usable. Focus moves to its title when it opens.

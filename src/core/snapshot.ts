@@ -1,6 +1,6 @@
 import { TABLES, type Changeset, type TableName, type Tables } from "./changeset";
 import { DEFAULT_DAY_END_MINUTE } from "./day";
-import type { CalendarEvent, Category, MissedSession, MissionClaims, Project, QueueState, Reminder, Session, Settings, Slot, Tag, Task, TaskType, Timer } from "./model";
+import type { CalendarEvent, Category, MissedSession, Project, QueueState, Reminder, Session, Settings, Slot, Tag, Task, TaskType, Timer } from "./model";
 
 /** All of the user's data at one moment. Commands read it; the screen is drawn from it. */
 export interface Snapshot {
@@ -17,7 +17,6 @@ export interface Snapshot {
   timer: Timer;
   queue: QueueState;
   settings: Settings;
-  missions: MissionClaims;
 }
 
 export const DEFAULT_SETTINGS: Settings = { id: "settings", dayEndMinute: DEFAULT_DAY_END_MINUTE, weekStart: 1, theme: "system", sound: false };
@@ -25,7 +24,6 @@ export const DEFAULT_TIMER: Timer = { id: "timer", sessionId: null, runningSince
 export const DEFAULT_QUEUE: QueueState = { id: "queue", day: null, skipped: [], pinnedId: null };
 /** For reminders saved before they had an interval. */
 export const DEFAULT_REMINDER_DAYS = 7;
-export const DEFAULT_MISSIONS: MissionClaims = { id: "missions", claimed: [] };
 
 export type Records = { [K in TableName]: Tables[K][] };
 
@@ -46,7 +44,6 @@ export function fromRecords(r: Records): Snapshot {
     timer: { ...DEFAULT_TIMER, ...(meta("timer") as Timer | undefined) },
     queue: { ...DEFAULT_QUEUE, ...(meta("queue") as QueueState | undefined) },
     settings: { ...DEFAULT_SETTINGS, ...(meta("settings") as Settings | undefined) },
-    missions: { ...DEFAULT_MISSIONS, ...(meta("missions") as MissionClaims | undefined) },
   };
 }
 
@@ -62,7 +59,7 @@ export function toRecords(s: Snapshot): Records {
     categories: s.categories,
     tags: s.tags,
     taskTypes: s.taskTypes,
-    meta: [s.timer, s.queue, s.settings, s.missions],
+    meta: [s.timer, s.queue, s.settings],
   };
 }
 

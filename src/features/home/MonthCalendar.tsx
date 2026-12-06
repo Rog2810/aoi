@@ -26,7 +26,6 @@ export default function MonthCalendar({ snap, today, active, onHover }: { snap: 
     <Panel
       title={title}
       id="home-cal"
-      code="01 / CAL"
       decor
       guide="calendar"
       style={{ gridArea: "cal" }}

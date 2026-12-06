@@ -3,11 +3,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { updateSettings } from "@/core/commands/settings";
-import { attention, todayStats } from "@/features/home/view";
+import { overdueTasks, todayStats } from "@/features/home/view";
 import SessionBar from "@/features/timer/SessionBar";
 import { useClock, useDispatch, useSnapshot } from "@/store/react";
-import AttentionTag from "./AttentionTag";
-import Boot from "./Boot";
+import OverdueMarker from "./OverdueMarker";
 import { LEAVING, useExit } from "./useExit";
 import { clockParts } from "./format";
 import { GuideOverlay, GuideProvider, useGuideSteps } from "./guide";
@@ -45,11 +44,10 @@ function useTheme(theme: "system" | "light" | "dark" | undefined) {
   }, [theme]);
 }
 
-/** Frame for every rebuilt page: start animation, top bar, hidden menu, then the page. */
+/** Frame for every rebuilt page: top bar, hidden menu, then the page. It opens straight onto the page. */
 export default function Shell({ children }: { children: ReactNode }) {
   return (
     <GuideProvider>
-      <Boot />
       <Frame>{children}</Frame>
     </GuideProvider>
   );
@@ -82,7 +80,7 @@ function Frame({ children }: { children: ReactNode }) {
 
   const theme = snap?.settings.theme ?? "system";
   const dark = theme === "dark" || (theme === "system" && systemDark);
-  const need = snap && clock ? attention(snap, clock.today) : null;
+  const late = snap && clock ? overdueTasks(snap, clock.today) : [];
   const parts = clock ? clockParts(clock.now) : null;
   // Home has its own Session widget, so the strip hides there and today's numbers take its place.
   const home = path === "/";
@@ -112,8 +110,7 @@ function Frame({ children }: { children: ReactNode }) {
             <span className={s.stat}><b>{stats.minutes}</b><small>Min worked</small></span>
           </>
         )}
-        {need && <AttentionTag tone="red" icon="alert" label="OVERDUE" words="overdue" {...need.overdue} />}
-        {need && <AttentionTag tone="blue" icon="bell" label="TODAY" words="due today" {...need.today} />}
+        <OverdueMarker tasks={late} />
         <span className={s.sep} aria-hidden="true" />
         <Button
           icon={dark ? "sun" : "moon"}

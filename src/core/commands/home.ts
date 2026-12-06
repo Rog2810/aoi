@@ -1,20 +1,8 @@
-/** Commands for the Home page: claiming missions and keeping reminders. */
+/** Commands for the Home page: keeping reminders. */
 import { ChangeBuilder } from "../changeset";
 import { done, fail, stamp, todayOf, touch, type Command } from "../command";
 import type { ID } from "../model";
-import { claimIsCurrent, missions } from "../missions";
 import { NAME_MAX } from "./labels";
-
-/** Claims a reached mission. Claims from past days and weeks are dropped at the same time. */
-export const claimMission: Command<{ key: string }> = (ctx, { key }) => {
-  const today = todayOf(ctx);
-  const m = missions(ctx.snap, today).find((x) => x.key === key);
-  if (!m) return fail("That mission is no longer running.");
-  if (m.claimed) return fail("That mission is already complete.");
-  if (!m.claimable) return fail("That mission isn't reached yet.");
-  const kept = ctx.snap.missions.claimed.filter((k) => claimIsCurrent(k, today, ctx.snap.settings.weekStart));
-  return done(new ChangeBuilder().put("meta", { id: "missions", claimed: [...kept, key] }));
-};
 
 export const REMINDER_MAX_DAYS = 365;
 

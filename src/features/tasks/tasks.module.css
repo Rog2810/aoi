@@ -36,7 +36,10 @@
 .late b, .late small { color: var(--red); }
 .check { flex: none; width: 38px; display: grid; place-items: center; border: 0; background: none; color: var(--ink2); cursor: pointer; transition: color var(--fast), background-color var(--fast); }
 .check:hover { color: var(--onsage); background: var(--sage); }
-.done .open, .done .days { opacity: 0.32; }
+/* Done: the row fades, the title is struck through, the check fills. Hovering the filled check offers Undo. */
+.done .open, .done .days { opacity: 0.42; }
+.done .title { text-decoration: line-through; text-decoration-thickness: 1px; }
+.done .check { color: var(--onsage); background: var(--sage); }
 .done .check:hover { color: var(--onblock); background: var(--block); }
 
 /* Estimate suggestion from past tasks of the same type */

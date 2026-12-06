@@ -59,7 +59,7 @@ export default function LabelsPanel({ snap, kind, onKind, selected, onOpen, askM
   };
 
   return (
-    <Panel title="Labels" id="settings-labels" code="02 / LBL" style={{ gridArea: "labels" }} guide="settings-labels">
+    <Panel title="Labels" id="settings-labels" style={{ gridArea: "labels" }} guide="settings-labels">
       <div className={s.tabs}>
         <Tabs<LabelKind> idBase="labels" label="Kind of label" value={kind} onChange={onKind}
           tabs={(["category", "tag", "type"] as const).map((k) => ({ id: k, label: KIND_WORDS[k].many, count: sortedLabels(snap, k).length }))} />

@@ -63,7 +63,7 @@ export default function GeneralPanel({ settings, onNotice }: { settings: Setting
         : `Until ${hm(shown)} it still counts as the day before: work at ${hm(Math.max(0, shown - 60))} lands on yesterday, and the timebox runs to ${hm(shown)} the next morning.`;
 
   return (
-    <Panel title="General" id="settings-general" code="01 / SYS" style={{ gridArea: "general" }} guide="settings-general">
+    <Panel title="General" id="settings-general" style={{ gridArea: "general" }} guide="settings-general">
       <div className={s.setting}>
         <span className={s.name}>Theme</span>
         <div className={s.control}>
@@ -91,7 +91,7 @@ export default function GeneralPanel({ settings, onNotice }: { settings: Setting
         <div className={s.control}>
           <ChipChoice label="Week starts on" value={settings.weekStart} onPick={(weekStart) => void save({ weekStart })}
             options={[{ value: 1 as const, label: "Monday" }, { value: 0 as const, label: "Sunday" }]} />
-          <p className={s.help}>For the month calendar, date pickers and weekly missions.</p>
+          <p className={s.help}>For the month calendar and date pickers.</p>
         </div>
       </div>
 

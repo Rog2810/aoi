@@ -38,7 +38,7 @@ export default function Agenda({ snap, today, nowMinute, selected, onOpen, selec
   const events = upcomingEvents(snap, today, nowMinute);
 
   return (
-    <Panel title="Agenda" id="home-agenda" code="02 / LIST" guide="agenda" style={{ gridArea: "agenda" }}>
+    <Panel title="Agenda" id="home-agenda" guide="agenda" style={{ gridArea: "agenda" }}>
       <Tabs idBase="agenda" label="Tasks or events" value={tab} onChange={setTab} tabs={[{ id: "tasks", label: "Tasks" }, { id: "events", label: "Events" }]} />
       <div id="agenda-panel" role="tabpanel" aria-labelledby={`agenda-tab-${tab}`} className={s.tabBody}>
         {tab === "tasks" ? (

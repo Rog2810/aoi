@@ -174,17 +174,8 @@ export interface Settings {
   sound: boolean;
 }
 
-/**
- * Missions the user has claimed. Progress itself is worked out from sessions and tasks (missions.ts); only the
- * claim is a fact. Keys are "<mission>@<period>", e.g. "daily-session@2026-12-02" or "weekly-hours@2026-11-30".
- */
-export interface MissionClaims {
-  id: "missions";
-  claimed: string[];
-}
-
 /** One-of-a-kind records, kept together in the `meta` table. */
-export type Meta = Timer | QueueState | Settings | MissionClaims;
+export type Meta = Timer | QueueState | Settings;
 
 // src/core/model.ts
 export interface Category extends Base {

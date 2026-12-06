@@ -15,9 +15,9 @@ import { taskBoard } from "./view";
 import s from "./tasks.module.css";
 
 const COLUMNS = [
-  { key: "notStarted", title: "Not started", code: "01 / TODO", empty: "Nothing waiting." },
-  { key: "inProgress", title: "In progress", code: "02 / WIP", empty: "Nothing started yet." },
-  { key: "completedToday", title: "Completed today", code: "03 / DONE", empty: "Nothing completed today." },
+  { key: "notStarted", title: "Not started", empty: "Nothing waiting." },
+  { key: "inProgress", title: "In progress", empty: "Nothing started yet." },
+  { key: "completedToday", title: "Completed today", empty: "Nothing completed today." },
 ] as const;
 
 export default function TasksPage() {
@@ -57,7 +57,7 @@ export default function TasksPage() {
       )}
 
       {hasNoWork(snap) ? (
-        <Panel title="Welcome" id="welcome" code="00 / START" decor className={s.welcome}>
+        <Panel title="Welcome" id="welcome" decor className={s.welcome}>
           <p>No tasks yet. Create your first one{isEmptyData(snap) ? ", or load demo data to look around (you can clear it later)" : ""}.</p>
           <div className={formStyles.actions} style={{ justifyContent: "flex-start" }}>
             <Button variant="primary" icon="plus" onClick={() => setAdding(true)}>New task</Button>
@@ -70,7 +70,7 @@ export default function TasksPage() {
           {COLUMNS.map((c, i) => {
             const list = board[c.key];
             return (
-              <Panel key={c.key} title={c.title} id={`col-${c.key}`} count={list.length} code={c.code} delay={i * 60}>
+              <Panel key={c.key} title={c.title} id={`col-${c.key}`} count={list.length} delay={i * 60}>
                 {list.length === 0 ? (
                   <p className={s.empty}>{c.empty}</p>
                 ) : (

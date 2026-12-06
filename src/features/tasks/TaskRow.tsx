@@ -2,7 +2,7 @@
 import type { DateKey, Session, Task } from "@/core/model";
 import { daysLeft, hm, longDate, shortDate } from "@/ui/format";
 import { Icon } from "@/ui/icons";
-import { CatMark, Stamp } from "@/ui/parts";
+import { CatMark } from "@/ui/parts";
 import { sessionCount } from "./view";
 import s from "./tasks.module.css";
 
@@ -20,7 +20,7 @@ interface Props {
   onHover?: (on: boolean) => void;
 }
 
-/** One task on the board. Completed rows grey out under a COMPLETED stamp and offer Undo. */
+/** One task on the board. A completed row fades, its title is struck through and its check fills; the check then undoes it. */
 export default function TaskRow({ task, own, parent, color, today, selected, onOpen, onToggle, onHover }: Props) {
   const done = Boolean(task.closed);
   const left = daysLeft(task.dueDate, today);
@@ -48,10 +48,9 @@ export default function TaskRow({ task, own, parent, color, today, selected, onO
           <small>{left.label}</small>
         </span>
       )}
-      <button className={s.check} onClick={onToggle} aria-label={done ? `Undo completing ${task.title}` : `Complete ${task.title}`}>
-        <Icon name={done ? "undo" : "check"} />
+      <button className={s.check} onClick={onToggle} aria-label={done ? `Undo completing ${task.title}` : `Complete ${task.title}`} title={done ? "Undo" : undefined}>
+        <Icon name="check" />
       </button>
-      {done && <Stamp />}
     </li>
   );
 }

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Bodoni_Moda, Inter, Saira_Semi_Condensed } from "next/font/google";
+import { Inter, Saira_Semi_Condensed } from "next/font/google";
 import type { ReactNode } from "react";
 import PwaRegister from "@/components/PwaRegister";
 import { APP_NAME } from "@/config/app";
@@ -14,7 +14,6 @@ import "@/ui/design.css";
  */
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 const saira = Saira_Semi_Condensed({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-saira", display: "swap" });
-const bodoni = Bodoni_Moda({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-bodoni", display: "swap" });
 
 export const metadata: Metadata = { title: APP_NAME, manifest: "/manifest.webmanifest" };
 
@@ -23,7 +22,7 @@ const themeScript = `try{var t=localStorage.getItem("aoi.theme");if(t==="light"|
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${inter.variable} ${saira.variable} ${bodoni.variable}`} suppressHydrationWarning>
+    <html lang="en" className={`${inter.variable} ${saira.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>

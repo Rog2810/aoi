@@ -42,7 +42,6 @@
 
   --body: var(--font-inter), Inter, system-ui, sans-serif;
   --display: var(--font-saira), "Saira Semi Condensed", "Arial Narrow", sans-serif;
-  --stamp: var(--font-bodoni), "Bodoni Moda", Didot, serif;
 
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --fast: 160ms;

@@ -27,7 +27,6 @@ export default function TodayTimebox({ snap, today, now, onOpen, onOpenEvent }: 
     <Panel
       title="Timebox"
       id="home-day"
-      code="03 / DAY"
       guide="timebox"
       style={{ gridArea: "day" }}
       actions={<Button size="small" onClick={() => router.push("/timebox")}>Plan</Button>}

@@ -1,22 +1,21 @@
 /* Home dashboard: four columns, two rows, filling the screen below the top bar.
-   Row 1: calendar (2 columns), agenda; row 2: session, missions, reminders. Today's timebox runs down column 4. */
+   The calendar spans columns 1-2 on top (about 57% of the height), with Session and Reminders side by side under it.
+   The agenda runs the full height of column 3, today's timebox the full height of column 4. */
 .grid {
   display: grid; gap: 14px;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  /* The bottom row gets just what its widgets need (two rows of reminder cards), shrinking on short windows;
-     the calendar and agenda get the rest. */
-  grid-template-rows: minmax(0, 1fr) min(300px, 38%);
-  grid-template-areas: "cal cal agenda day" "session missions reminders day";
+  grid-template-rows: minmax(0, 1.3fr) minmax(0, 1fr);
+  grid-template-areas: "cal cal agenda day" "session reminders agenda day";
   /* Exactly the space under the top bar (56 px) minus the page padding (12 px top, 24 px bottom), so the page
      never scrolls in this layout: on a short window the widgets squeeze instead. Only the stacked layouts scroll. */
   height: calc(100dvh - 56px - 12px - 24px); min-height: 0;
 }
 .grid > section { min-height: 0; }
 @media (max-width: 1200px) {
-  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; grid-auto-rows: minmax(360px, auto); height: auto; grid-template-areas: "cal cal" "agenda day" "session day" "missions reminders"; }
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; grid-auto-rows: minmax(360px, auto); height: auto; grid-template-areas: "cal cal" "agenda day" "session reminders"; }
 }
 @media (max-width: 700px) {
-  .grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "cal" "agenda" "session" "day" "missions" "reminders"; }
+  .grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "cal" "agenda" "session" "day" "reminders"; }
 }
 
 .empty { color: var(--ink2); font-size: 13px; padding: 4px 2px; }
@@ -104,31 +103,6 @@ button.blk:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--oran
 .row { display: flex; gap: 6px; flex-wrap: wrap; }
 .next { display: flex; align-items: center; gap: 8px; margin-top: auto; padding-top: 8px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--ink2); min-width: 0; }
 .next > span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
-/* ---------- Missions ---------- */
-.tw { position: relative; flex: 1; display: flex; }
-.tw > * { flex: 1; }
-/* Orange diamond with a pulsing ring: something here is ready to claim. */
-.ready { position: absolute; top: -4px; right: 10px; z-index: 2; width: 10px; height: 10px; pointer-events: none; }
-.ready::before { content: ""; position: absolute; inset: 0; background: var(--orange); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
-.ready::after { content: ""; position: absolute; inset: -4px; border: 1.5px solid var(--orange); transform: rotate(45deg); animation: ping 1.6s ease-out infinite; }
-@keyframes ping { from { opacity: 0.9; transform: rotate(45deg) scale(0.6); } to { opacity: 0; transform: rotate(45deg) scale(1.9); } }
-.mr {
-  --c: 8px;
-  position: relative; flex: none; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 7px 7px 7px 10px; background: var(--sunk);
-  clip-path: polygon(var(--c) 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%, 0 var(--c));
-}
-.mt { flex: 1; min-width: 0; display: grid; gap: 4px; font-size: 12.5px; line-height: 1.3; }
-.prog {
-  --c: 5px;
-  flex: none; width: 92px; display: grid; gap: 4px; padding: 6px 8px; background: var(--block); color: var(--onblock);
-  clip-path: polygon(var(--c) 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%, 0 var(--c));
-}
-.n { text-align: right; font: 600 16px/1 var(--display); font-variant-numeric: tabular-nums; }
-.n small { font-size: 11px; opacity: 0.65; }
-.bar2 { height: 3px; background: rgba(127, 127, 127, 0.35); }
-.bar2 i { display: block; height: 100%; background: var(--blue); }
-.claimed .mt, .claimed .prog { opacity: 0.3; }
 
 /* ---------- Reminders: two rows of small cards, scrolling sideways ---------- */
 .rail {

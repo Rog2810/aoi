@@ -34,7 +34,7 @@ export default function Backlog({ snap, today, tab, onTab, draggingId, onDragSta
   const scheduledCount = scheduled.reduce((n, d) => n + d.rows.length, 0);
 
   return (
-    <Panel title="Backlog" id="backlog-h" code="01 / QUEUE" className={s.fill} actions={<Button size="small" icon="plus" onClick={() => onNewSession("")}>New session</Button>}>
+    <Panel title="Backlog" id="backlog-h" className={s.fill} actions={<Button size="small" icon="plus" onClick={() => onNewSession("")}>New session</Button>}>
       <Tabs
         idBase="backlog"
         label="Backlog lists"

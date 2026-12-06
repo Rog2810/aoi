@@ -31,7 +31,7 @@ export default function DataPanel({ snap, onNotice }: { snap: Snapshot; onNotice
   const brokenWords = [broken.tasks && plural(broken.tasks, "task"), broken.events && plural(broken.events, "event"), broken.projects && plural(broken.projects, "project")].filter(Boolean).join(" and ");
 
   return (
-    <Panel title="Data" id="settings-data" code="03 / DATA" style={{ gridArea: "data" }} guide="settings-data">
+    <Panel title="Data" id="settings-data" style={{ gridArea: "data" }} guide="settings-data">
       {brokenTotal > 0 && (
         <div className={`${s.dataRow} ${s.warn}`}>
           <b>Broken links</b>

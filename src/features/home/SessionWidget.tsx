@@ -16,7 +16,7 @@ export default function SessionWidget() {
 
   if (!v) {
     return (
-      <Panel title="Session" id="home-session" code="04 / RUN" guide="session" style={{ gridArea: "session" }}>
+      <Panel title="Session" id="home-session" guide="session" style={{ gridArea: "session" }}>
         <div className={s.emptyBox}>
           <span>Nothing queued for today. Place sessions on the timebox and they line up here.</span>
           <Button onClick={() => router.push("/timebox")}>Open Timebox</Button>
@@ -32,7 +32,7 @@ export default function SessionWidget() {
   const ringCls = [s.ring, v.running && s.run, v.due && s.dueRing].filter(Boolean).join(" ");
 
   return (
-    <Panel title="Session" id="home-session" code="04 / RUN" guide="session" style={{ gridArea: "session" }}>
+    <Panel title="Session" id="home-session" guide="session" style={{ gridArea: "session" }}>
       <div className={s.ses2}>
         <div className={ringCls} role="progressbar" aria-label="Session progress" aria-valuemin={0} aria-valuemax={sess.plannedMinutes} aria-valuenow={v.worked} aria-valuetext={`${left} left`}>
           <svg viewBox="0 0 120 120" aria-hidden="true">

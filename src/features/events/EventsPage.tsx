@@ -67,7 +67,7 @@ export default function EventsPage() {
         <span data-guide="events-new"><Button variant="primary" icon="plus" onClick={() => setAdding(true)}>New event</Button></span>
       </div>
 
-      <Panel title={tab === "upcoming" ? `Next ${UPCOMING_DAYS} days` : "All events"} id="events-h" code="01 / EVT" decor className={`${s.panel} ${event ? s.withPanel : ""}`}>
+      <Panel title={tab === "upcoming" ? `Next ${UPCOMING_DAYS} days` : "All events"} id="events-h" decor className={`${s.panel} ${event ? s.withPanel : ""}`}>
         <div className={s.bar}>
           <div className={s.tabs} data-guide="events-tabs">
             <Tabs<TabId> idBase="events" label="Upcoming or all events" value={tab} onChange={setTab}

@@ -32,7 +32,6 @@ export default function Reminders({ snap, today, onError }: { snap: Snapshot; to
     <Panel
       title="Reminders"
       id="reminders"
-      code="06 / LOOP"
       decor
       guide="reminders"
       style={{ gridArea: "reminders" }}
