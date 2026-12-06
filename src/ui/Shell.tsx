@@ -25,7 +25,7 @@ const NAV: NavItem[] = [
   { label: "Calendar", href: "/calendar", icon: "calendar", built: false },
   { label: "Timebox", href: "/timebox", icon: "timebox", built: true },
   { label: "Layouts", href: "/layouts", icon: "layouts", built: false },
-  { label: "Settings", href: "/settings", icon: "settings", built: false },
+  { label: "Settings", href: "/settings", icon: "settings", built: true },
 ];
 
 const THEME_KEY = "aoi.theme";

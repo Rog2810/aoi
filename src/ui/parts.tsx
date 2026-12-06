@@ -257,16 +257,23 @@ export function Tabs<T extends string>({ idBase, label, tabs, value, onChange }:
   );
 }
 
-/** A short notice at the bottom of the screen that disappears by itself. Errors use the red tone. */
-export function Toast({ message, tone = "info", onDone }: { message: string; tone?: "info" | "error"; onDone: () => void }) {
+/**
+ * A short notice at the bottom of the screen that disappears by itself. Errors use the red tone.
+ * With `action` it gets a small button (like Undo) and stays up a little longer.
+ */
+export function Toast({ message, tone = "info", action, onDone }: { message: string; tone?: "info" | "error"; action?: { label: string; onClick: () => void }; onDone: () => void }) {
   useEffect(() => {
-    const id = window.setTimeout(onDone, tone === "error" ? 4500 : 2800);
+    const id = window.setTimeout(onDone, tone === "error" || action ? 5000 : 2800);
     return () => window.clearTimeout(id);
-  }, [message, tone, onDone]);
+  }, [message, tone, action, onDone]);
   return (
     <div className={cx(s.toast, tone === "error" && s.toastError)} role={tone === "error" ? "alert" : "status"}>
       {tone === "error" && <Icon name="alert" size={16} />}
       {message}
+      {/* Tutorial: `action?` is optional, so every existing <Toast> keeps working without it. */}
+      {action && (
+        <button type="button" className={s.toastAction} onClick={() => { action.onClick(); onDone(); }}>{action.label}</button>
+      )}
     </div>
   );
 }

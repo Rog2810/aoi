@@ -1,6 +1,6 @@
 import { addDays } from "../../lib/dates";
 import { ChangeBuilder, TABLES } from "../changeset";
-import { done, fail, todayOf, type Command } from "../command";
+import { done, fail, todayOf, touch, type Command } from "../command";
 import type { CalendarEvent, DateKey, Session, Task } from "../model";
 import { toRecords, type Snapshot } from "../snapshot";
 
@@ -114,5 +114,60 @@ export const loadDemoData: Command<void> = (ctx) => {
   reminder("r4", "Wash sheets", 20, 30);
   reminder("r5", "Water plants", 2, 4);
 
+  return done(b);
+};
+
+// src/core/commands/data.ts (add at the end of the file)
+/** Which label ids exist, for spotting links to deleted ones. */
+function labelIds(s: Snapshot) {
+  return { cats: new Set(s.categories.map((c) => c.id)), tags: new Set(s.tags.map((t) => t.id)), types: new Set(s.taskTypes.map((t) => t.id)) };
+}
+
+/**
+ * The same record with links to missing categories and tags removed, or null when it had none.
+ * (Tasks also lose a missing task type; see cleanTask.)
+ */
+function cleanLinks<R extends { categoryIds: string[]; tagIds: string[] }>(r: R, ids: ReturnType<typeof labelIds>): R | null {
+  const categoryIds = r.categoryIds.filter((id) => ids.cats.has(id));
+  const tagIds = r.tagIds.filter((id) => ids.tags.has(id));
+  if (categoryIds.length === r.categoryIds.length && tagIds.length === r.tagIds.length) return null;
+  return { ...r, categoryIds, tagIds };
+}
+function cleanTask(t: Task, ids: ReturnType<typeof labelIds>): Task | null {
+  const typeGone = t.typeId !== undefined && !ids.types.has(t.typeId);
+  const cleaned = cleanLinks(t, ids);
+  if (!typeGone) return cleaned;
+  return { ...(cleaned ?? t), typeId: undefined };
+}
+
+/**
+ * Tasks, events and projects that point at categories, tags or task types that no longer exist (left over from
+ * older data). The app already shows those as missing; Settings counts them and offers to tidy them up.
+ */
+export function brokenLinks(s: Snapshot): { tasks: number; events: number; projects: number } {
+  const ids = labelIds(s);
+  return {
+    tasks: s.tasks.filter((t) => cleanTask(t, ids)).length,
+    events: s.events.filter((e) => cleanLinks(e, ids)).length,
+    projects: s.projects.filter((p) => cleanLinks(p, ids)).length,
+  };
+}
+
+/** Removes every link to a missing category, tag or task type. Nothing else about the records changes. */
+export const removeBrokenLinks: Command<void> = (ctx) => {
+  const ids = labelIds(ctx.snap);
+  const b = new ChangeBuilder();
+  for (const t of ctx.snap.tasks) {
+    const fixed = cleanTask(t, ids);
+    if (fixed) b.put("tasks", touch(fixed, ctx));
+  }
+  for (const e of ctx.snap.events) {
+    const fixed = cleanLinks(e, ids);
+    if (fixed) b.put("events", touch(fixed, ctx));
+  }
+  for (const p of ctx.snap.projects) {
+    const fixed = cleanLinks(p, ids);
+    if (fixed) b.put("projects", touch(fixed, ctx));
+  }
   return done(b);
 };

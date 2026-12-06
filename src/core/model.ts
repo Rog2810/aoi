@@ -185,3 +185,23 @@ export interface MissionClaims {
 
 /** One-of-a-kind records, kept together in the `meta` table. */
 export type Meta = Timer | QueueState | Settings | MissionClaims;
+
+// src/core/model.ts
+export interface Category extends Base {
+  name: string;
+  color: CategoryColor;
+  order: number;
+  /** User's added notes, written in Settings. */
+  notes?: string;
+}
+
+export interface Tag extends Base {
+  name: string;
+  order:number;
+  notes?: string;
+}
+
+export interface TaskType extends Base{
+  name: string;
+  notes?: string;
+}

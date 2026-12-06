@@ -1,0 +1,126 @@
+/*
+ * Settings page. Like every page, its normal layout fits the window with no page scroll:
+ * two panels on the left (General, Data), Labels on the right, and only the label list scrolls.
+ * The height is the window minus the top bar (56px), the page's top padding (12px) and bottom padding (24px).
+ */
+.page { display: flex; flex-direction: column; height: calc(100dvh - 56px - 12px - 24px); min-height: 0; }
+.toolbar { flex: none; display: flex; align-items: baseline; gap: 14px; margin: 4px 0 12px; }
+.pageTitle { font: 600 28px/1 var(--display); letter-spacing: 0.12em; text-transform: uppercase; }
+.hint { font: 500 13px/1 var(--display); letter-spacing: 0.06em; color: var(--ink2); }
+
+.grid {
+  flex: 1; min-height: 0; display: grid; gap: 14px;
+  grid-template-columns: 450px minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas: "general labels" "data labels";
+  transition: margin-right var(--slow) var(--ease);
+}
+/* Leave room for the details panel on wide screens, so the list stays usable behind it. */
+.withPanel { margin-right: 420px; }
+/* Narrow windows stack the panels; then the page scrolls (allowed when stacked). */
+@media (max-width: 1100px) {
+  .page { height: auto; }
+  .grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; grid-template-areas: "general" "data" "labels"; }
+  .withPanel { margin-right: 0; }
+}
+
+/* ---------- General ---------- */
+.setting { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 6px 14px; align-items: start; padding: 10px 0; border-top: 1px solid var(--line); }
+.setting:first-of-type { border-top: 0; }
+.name { padding-top: 10px; font: 600 11px/1 var(--display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink2); }
+.control { display: grid; gap: 6px; min-width: 0; }
+.time { width: 110px; }
+.help { margin: 0; font-size: 12px; line-height: 1.4; color: var(--ink2); }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+
+/* Toggle chip: pressed = dark. Same look as the Events page's chips. */
+.chip {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 10px; border: 0;
+  background: var(--sunk); color: var(--ink2); font: 600 12px/1 var(--display); letter-spacing: 0.08em; text-transform: uppercase;
+  cursor: pointer; white-space: nowrap; transition: background-color var(--fast), color var(--fast);
+}
+.chip:hover { color: var(--ink); background: var(--hov); }
+.chip[aria-pressed="true"] { background: var(--block); color: var(--onblock); }
+.chip:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--blue); }
+
+/* ---------- Data ---------- */
+.dataRow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+.dataRow:first-of-type { border-top: 0; }
+.dataRow b { font: 600 13px/1.2 var(--display); letter-spacing: 0.08em; text-transform: uppercase; }
+.dataRow .help { grid-column: 1; }
+.warn { box-shadow: inset 2px 0 0 var(--orange); padding-left: 10px; }
+.counts { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 14px; font-size: 13px; }
+.counts li { display: flex; justify-content: space-between; padding: 5px 8px; background: var(--sunk); }
+.counts b { font: 600 13px/1 var(--display); }
+
+/* ---------- Labels ---------- */
+.tabs { width: 460px; max-width: 100%; }
+.list { flex: 1; min-height: 0; overflow: auto; padding-right: 4px; display: flex; flex-direction: column; gap: 6px; }
+.empty { color: var(--ink2); font-size: 13px; padding: 6px 2px; }
+
+/*
+ * A label card. The whole card is a button (.open, stretched underneath); the small controls sit above it.
+ * Columns: grip, colour (categories only), name, how much it's used, buttons. The name keeps its full width and
+ * the usage text gives way first (cut short with …) when the details panel squeezes the list.
+ */
+.row {
+  --c: 8px;
+  position: relative; flex: none; display: grid; align-items: center; gap: 10px; min-height: 46px; padding: 4px 8px 4px 6px;
+  grid-template-columns: 22px 26px minmax(110px, max-content) minmax(0, 1fr) auto;
+  background: var(--sunk);
+  clip-path: polygon(var(--c) 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%, 0 var(--c));
+  transition: background-color var(--fast), opacity var(--fast);
+}
+.noColor { grid-template-columns: 22px minmax(110px, max-content) minmax(0, 1fr) auto; }
+.row:hover, .selected { background: var(--hov); }
+.selected { box-shadow: inset 3px 0 0 var(--blue); }
+.row > * { position: relative; z-index: 1; }
+.row > .open { position: absolute; inset: 0; z-index: 0; border: 0; padding: 0; background: none; cursor: pointer; }
+.open:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--blue); }
+.dragging { opacity: 0.35; }
+.dropTarget { box-shadow: inset 0 2px 0 var(--blue); }
+.grip { width: 10px; height: 16px; margin: auto; background-image: radial-gradient(var(--ink2) 1.4px, transparent 1.6px); background-size: 5px 5px; cursor: grab; }
+.label { min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+.uses { min-width: 0; text-align: right; font-size: 12px; color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+.unused { font-style: italic; }
+.rowButtons { display: flex; gap: 4px; opacity: 0.55; transition: opacity var(--fast); }
+.row:hover .rowButtons, .row:focus-within .rowButtons { opacity: 1; }
+.add { display: flex; gap: 6px; align-items: flex-start; }
+.add > :first-child { flex: 1; }
+
+/* Colour button and palette (a popover: it opens in the browser's top layer, so the card's clipping can't cut it). */
+.swatch { width: 26px; height: 26px; display: grid; place-items: center; border: 0; padding: 0; background: none; cursor: pointer; }
+.swatch:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--blue); }
+.palette {
+  --c: 8px;
+  position: fixed; inset: auto; margin: 0; width: 220px; padding: 10px; border: 0;
+  display: none; grid-template-columns: repeat(4, 1fr); gap: 6px;
+  background: var(--panel); color: var(--ink); box-shadow: var(--lift);
+  clip-path: polygon(var(--c) 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%, 0 var(--c));
+}
+.palette:popover-open { display: grid; animation: pop var(--mid) var(--ease) both; }
+@keyframes pop { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.paletteTitle { grid-column: 1 / -1; font: 600 10px/1 var(--display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink2); }
+.color { display: grid; justify-items: center; gap: 4px; padding: 6px 2px; border: 0; background: var(--sunk); color: var(--ink2); font: 500 9.5px/1 var(--display); letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; }
+.color:hover { background: var(--hov); }
+.color[aria-pressed="true"] { background: var(--block); color: var(--onblock); }
+.color:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--blue); }
+.big { width: 16px; height: 16px; }
+
+/* ---------- Details panel ---------- */
+.kind { display: flex; align-items: center; gap: 8px; font: 600 11px/1 var(--display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink2); }
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.stat { display: grid; gap: 4px; padding: 8px 10px; background: var(--sunk); }
+.stat b { font: 600 22px/1 var(--display); font-variant-numeric: tabular-nums; text-shadow: var(--num-shadow); }
+.stat small { font: 600 9px/1 var(--display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink2); }
+.noValue b { color: var(--ink2); text-shadow: none; }
+.upcoming { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.upcoming li { display: grid; grid-template-columns: 82px 54px minmax(0, 1fr); align-items: center; gap: 8px; padding: 7px 10px; background: var(--sunk); font-size: 13px; }
+.upcoming b { font: 600 12.5px/1 var(--display); letter-spacing: 0.06em; text-transform: uppercase; }
+.upcoming .late { color: var(--red); }
+.upcoming li > :last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rename { display: flex; gap: 6px; align-items: flex-start; }
+.rename > :first-child { flex: 1; }
+.panelActions { margin-top: auto; display: flex; gap: 6px; }
+.panelActions > * { flex: 1; }
+.targets { display: flex; gap: 6px; flex-wrap: wrap; }
