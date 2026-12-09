@@ -37,6 +37,12 @@ export const shiftMonth = (month: string, by: number): string => {
 export const monthTitle = (month: string): string =>
   new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${month}-01T00:00:00Z`));
 
+/** The days an open task runs through: from the day it was made (or its due date, if that's earlier) to its due date. */
+export function taskSpan(t: Task, dayEnd: number): { from: DateKey; to: DateKey } {
+  const created = dayOf(new Date(t.createdAt), dayEnd);
+  return { from: created < t.dueDate ? created : t.dueDate, to: t.dueDate };
+}
+
 /** Six weeks covering the month, starting on the user's week start. */
 export function calendarMonth(snap: Snapshot, month: string, today: DateKey): CalendarCell[][] {
   const first = monthStart(month);
@@ -47,8 +53,7 @@ export function calendarMonth(snap: Snapshot, month: string, today: DateKey): Ca
   const spans = snap.tasks
     .filter((t) => !t.closed)
     .map((t) => {
-      const created = dayOf(new Date(t.createdAt), dayEnd);
-      return { task: t, taskId: t.id, from: created < t.dueDate ? created : t.dueDate, to: t.dueDate, color: categoryColor(t.categoryIds, snap.categories) };
+          return { task: t, taskId: t.id, ...taskSpan(t, dayEnd), color: categoryColor(t.categoryIds, snap.categories) };
     })
     .sort((a, b) => byDue(a.task, b.task)); // the agenda's order: due date, due time, then title
 
