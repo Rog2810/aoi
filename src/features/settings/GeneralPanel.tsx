@@ -33,7 +33,7 @@ function minutesOf(text: string): number | null {
 }
 
 /**
- * Day end, week start and sounds (the look is in AppearancePanel). Every change is saved straight away with the updateSettings command
+ * Day end and week start (the look is in AppearancePanel). Every change is saved straight away with the updateSettings command
  * (there is no Save button), and a short notice says so.
  */
 export default function GeneralPanel({ settings, onNotice }: { settings: Settings; onNotice: (message: string, tone?: "info" | "error") => void }) {
@@ -83,15 +83,6 @@ export default function GeneralPanel({ settings, onNotice }: { settings: Setting
           <ChipChoice label="Week starts on" value={settings.weekStart} onPick={(weekStart) => void save({ weekStart })}
             options={[{ value: 1 as const, label: "Monday" }, { value: 0 as const, label: "Sunday" }]} />
           <p className={s.help}>For the month calendar and date pickers.</p>
-        </div>
-      </div>
-
-      <div className={s.setting}>
-        <span className={s.name}>Sounds</span>
-        <div className={s.control}>
-          <ChipChoice label="Sounds" value={settings.sound} onPick={(sound) => void save({ sound })}
-            options={[{ value: false, label: "Off" }, { value: true, label: "On" }]} />
-          <p className={s.help}>Off by default. Clicks and confirmations play the sound files in the app’s sounds folder. Swap them for your own. No theme adds sounds.</p>
         </div>
       </div>
     </Panel>
