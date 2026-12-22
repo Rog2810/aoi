@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import type { DateKey, ID } from "@/core/model";
 import type { Snapshot } from "@/core/snapshot";
@@ -21,15 +22,15 @@ interface Props {
   onShow: (date: DateKey, sessionId: ID, start: number) => void;
   /** Opens the New session form, for a given task or with none chosen (""). */
   onNewSession: (taskId: ID | "") => void;
-  /** Opens the project form: for a given project, or a new one (""). */
-  onProject: (projectId: ID | "") => void;
+  /** Opens the form to edit a project. New ones are created on the Tasks page. */
+  onEditProject: (projectId: ID) => void;
   onRestoreProject: (projectId: ID) => void;
   /** A placed session is being dragged over the backlog: releasing it here unschedules it. */
   unscheduleHint: boolean;
 }
 
 /** One panel, three tabs: sessions without a slot, sessions placed from today on (by day), and projects. */
-export default function Backlog({ snap, today, tab, onTab, draggingId, onDragStart, onSchedule, onShow, onNewSession, onProject, onRestoreProject, unscheduleHint }: Props) {
+export default function Backlog({ snap, today, tab, onTab, draggingId, onDragStart, onSchedule, onShow, onNewSession, onEditProject, onRestoreProject, unscheduleHint }: Props) {
   const waiting = waitingGroups(snap, today);
   const scheduled = scheduledDays(snap, today);
   const projects = projectCards(snap, today);
@@ -38,9 +39,7 @@ export default function Backlog({ snap, today, tab, onTab, draggingId, onDragSta
   const scheduledCount = scheduled.reduce((n, d) => n + d.rows.length, 0);
 
   return (
-    <Panel title="Backlog" id="backlog-h" className={s.fill} actions={tab === "projects"
-      ? <Button size="small" icon="plus" onClick={() => onProject("")}>New project</Button>
-      : <Button size="small" icon="plus" onClick={() => onNewSession("")}>New session</Button>}>
+    <Panel title="Backlog" id="backlog-h" className={s.fill} actions={<Button size="small" icon="plus" onClick={() => onNewSession("")}>New session</Button>}>
       <Tabs
         idBase="backlog"
         label="Backlog lists"
@@ -116,7 +115,7 @@ export default function Backlog({ snap, today, tab, onTab, draggingId, onDragSta
 
         {tab === "projects" &&
           (projects.length === 0 ? (
-            <p className={s.empty}>No active projects. A project is ongoing work with no due date, like a portfolio or learning a language.</p>
+            <p className={s.empty}>No active projects. A project is ongoing work with no due date, like a portfolio or learning a language. Create one on the <Link href="/tasks">Tasks page</Link>.</p>
           ) : (
             projects.map((p) => {
               const what: Dragged = { kind: "project", projectId: p.project.id, minutes: 60 };
@@ -124,7 +123,7 @@ export default function Backlog({ snap, today, tab, onTab, draggingId, onDragSta
               return (
                 <article key={p.project.id} className={s.card} aria-label={p.project.title}>
                   <div className={s.cardTitle}><CatMark color={p.owner.color} /><span className={s.projectName}>{p.project.title}</span>
-                    <Button size="small" className={s.addBtn} aria-label={`Edit ${p.project.title}`} onClick={() => onProject(p.project.id)}>Edit</Button>
+                    <Button size="small" className={s.addBtn} aria-label={`Edit ${p.project.title}`} onClick={() => onEditProject(p.project.id)}>Edit</Button>
                   </div>
                   {p.target ? (
                     <div style={{ display: "grid", gap: 5 }}>

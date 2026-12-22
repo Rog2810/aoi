@@ -26,6 +26,7 @@ Reminders are for things without a deadline that come round again, like watering
 - See what's not started, in progress and completed today.
 - Break a big task into subtasks.
 - Organise tasks with categories and tags.
+- Create projects for ongoing work with no due date, like a portfolio. Set a weekly target if you like, and link tasks to them.
 - Give tasks a type, such as "Lab report". Once you've completed one, Aoi suggests an estimate for the next based on how long it really took.
 - Completed something by mistake? Undo brings the task and its sessions back.
 
@@ -41,7 +42,7 @@ Reminders are for things without a deadline that come round again, like watering
 ### Timebox
 - Drag sessions onto the day, move them, or drag the bottom edge to change their length.
 - If a gap is too short for a whole session, Aoi can place part of it and keep the rest for later.
-- Create projects for ongoing work with no due date, like a portfolio. Set a weekly target if you like, and see how much time you've put in this week.
+- Plan sessions for your projects, and see how much time you've put into each one this week.
 - Your day can run past midnight. It ends at 4:00 AM unless you change that in Settings.
 
 ### Session timer

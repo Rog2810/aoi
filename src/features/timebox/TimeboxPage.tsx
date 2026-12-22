@@ -31,8 +31,11 @@ function Board({ snap, now, today }: { snap: Snapshot; now: Date; today: DateKey
   const [day, setDay] = useState<DateKey>(today);
   // "/timebox?day=<date>" (from "Open in Timebox" on the Calendar) opens that day.
   useEffect(() => {
-    const d = new URLSearchParams(window.location.search).get("day");
+    const query = new URLSearchParams(window.location.search);
+    const d = query.get("day");
     if (d && isDateKey(d)) setDay(d);
+    // "/timebox?tab=projects" comes from the Tasks page, after creating a project.
+    if (query.get("tab") === "projects") setTab("projects");
   }, []);
   const [tab, setTab] = useState<BacklogTab>("unscheduled");
   const [selected, setSelected] = useState<ID | null>(null);
@@ -47,8 +50,8 @@ function Board({ snap, now, today }: { snap: Snapshot; now: Date; today: DateKey
   const [pointer, setPointer] = useState<{ x: number; y: number; label: string } | null>(null);
   const [dragId, setDragId] = useState<ID | null>(null);
   const [newFor, setNewFor] = useState<ID | "" | null>(null);
-  // The project form: closed (null), a new project (""), or the one being edited.
-  const [projectFor, setProjectFor] = useState<ID | "" | null>(null);
+  // The project being edited, if any.
+  const [projectFor, setProjectFor] = useState<ID | null>(null);
   const [overBacklog, setOverBacklogState] = useState(false);
   const overBacklogRef = useRef(false);
   const setOverBacklog = (v: boolean) => {
@@ -210,7 +213,7 @@ function Board({ snap, now, today }: { snap: Snapshot; now: Date; today: DateKey
             onSchedule={(what, title) => setTarget({ what: what as ScheduleTarget["what"], title, date: day < today ? today : day })}
             onShow={show}
             onNewSession={setNewFor}
-            onProject={setProjectFor}
+            onEditProject={setProjectFor}
             onRestoreProject={(id) => void restore(id)}
             unscheduleHint={overBacklog}
           />
