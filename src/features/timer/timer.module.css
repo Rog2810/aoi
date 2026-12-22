@@ -30,10 +30,10 @@
 
 /* Less room in the strip itself (it depends on the theme's fonts, not just the window): drop the details first,
    then the name; the clock and buttons always stay. At time-up the buttons are wider, so it drops things sooner. */
-@container (max-width: 640px) { .next span { display: none; } .due .next { display: none; } }
+@container (max-width: 640px) { .next { flex: none; } .next span { display: none; } .due .next { display: none; } }
 @container (max-width: 540px) { .next { display: none; } .due .tag, .due .meta { display: none; } }
-@container (max-width: 440px) { .tag, .meta { display: none; } .due .what { display: none; } }
-@container (max-width: 380px) { .clock small { display: none; } .clock { padding-left: 0; border-left: 0; } .due .actions .optional { display: none; } }
+@container (max-width: 440px) { .tag, .meta { display: none; } .due .what, .due .actions .optional { display: none; } }
+@container (max-width: 380px) { .clock small { display: none; } .clock { padding-left: 0; border-left: 0; } }
 @container (max-width: 330px) { .what { display: none; } }
 
 /* Sign-off */
