@@ -22,7 +22,7 @@ const NAV: NavItem[] = [
   { label: "Home", href: "/", icon: "home", built: true },
   { label: "Tasks", href: "/tasks", icon: "tasks", built: true },
   { label: "Events", href: "/events", icon: "events", built: true },
-  { label: "Calendar", href: "/calendar", icon: "calendar", built: false },
+  { label: "Calendar", href: "/calendar", icon: "calendar", built: true },
   { label: "Timebox", href: "/timebox", icon: "timebox", built: true },
   { label: "Layouts", href: "/layouts", icon: "layouts", built: false },
   { label: "Settings", href: "/settings", icon: "settings", built: true },

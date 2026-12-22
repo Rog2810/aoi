@@ -1,0 +1,98 @@
+/* Calendar page. It fits the window: the toolbar on top, then the month beside a fixed right-hand column. */
+.page { display: flex; flex-direction: column; height: calc(100dvh - var(--chrome)); min-height: 0; }
+.toolbar { flex: none; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 4px 0 12px; }
+.pageTitle { font: var(--title-weight) var(--page-title-size)/1 var(--title-font); letter-spacing: var(--title-track); text-transform: var(--title-caps); }
+.count { font: 500 13px/1 var(--num); letter-spacing: calc(0.06em * var(--track)); color: var(--ink2); }
+.cols { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 340px; grid-template-rows: minmax(0, 1fr); gap: var(--gap); }
+.side { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: var(--gap); }
+.navBtn { width: 28px; min-height: 26px; }
+
+/* ---------- The month ---------- */
+.weekdays, .grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.weekdays { flex: none; }
+.weekdays span { padding: 0 8px; font: 500 calc(10px * var(--ls))/1 var(--label); letter-spacing: calc(0.14em * var(--track)); text-transform: var(--caps); color: var(--ink2); }
+/* Rows share the height. A row never gets too short for two events and the diamonds: then the grid scrolls. */
+.grid { flex: 1; min-height: 0; grid-template-rows: repeat(6, minmax(80px, 1fr)); overflow-y: auto; }
+.cell {
+  display: flex; flex-direction: column; gap: 3px; min-width: 0; overflow: hidden; padding: 5px 8px 6px; border: 0;
+  background: var(--cell); color: inherit; font: inherit; text-align: left; cursor: pointer;
+  border-radius: var(--r-sm); box-shadow: var(--cell-ring); transition: box-shadow 0.18s var(--ease);
+}
+/* Four load steps: the theme's layer (--load-n) over the day's own background, as on Home. */
+.cell[data-level="1"], .swatch[data-level="1"] { background: var(--load-1), var(--cell); }
+.cell[data-level="2"], .swatch[data-level="2"] { background: var(--load-2), var(--cell); }
+.cell[data-level="3"], .swatch[data-level="3"] { background: var(--load-3), var(--cell); }
+.cell[data-level="4"], .swatch[data-level="4"] { background: var(--load-4), var(--cell); }
+/* A lit day: its task is hovered or open. */
+.lit { box-shadow: inset 0 var(--lit-y) 0 var(--lit-spread) var(--litc); }
+.cell:hover { outline: 1px solid var(--ink2); outline-offset: -1px; }
+.sel, .sel:hover { outline: 2px solid var(--blue); outline-offset: -2px; }
+.cell:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+
+.cellTop { flex: none; display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; min-height: 20px; }
+.dn { display: inline-grid; place-items: center; min-width: 24px; height: 20px; padding: 0 4px; margin-left: -4px; border-radius: var(--today-r); font: 600 15px/1 var(--num); font-variant-numeric: tabular-nums; }
+.today .dn { background: var(--today-bg); color: var(--ontoday); box-shadow: var(--today-ring); }
+.out .dn, .out .ev { opacity: 0.4; }
+.lines { display: flex; align-items: center; gap: 4px; padding-top: 1px; }
+.stack { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+.ln { display: block; width: 18px; height: 2px; transition: opacity 0.18s; }
+.more { font: 600 10px/1 var(--num); white-space: nowrap; }
+.ev { flex: none; display: flex; align-items: center; gap: 5px; min-width: 0; font-size: 11.5px; line-height: 14px; white-space: nowrap; }
+.ev b { font: 600 12px/1 var(--num); font-variant-numeric: tabular-nums; }
+.ev > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.cellEnd { flex: none; display: flex; align-items: center; gap: 4px; min-height: 10px; margin-top: auto; }
+.moreEvents { margin-left: auto; }
+.due { flex: none; width: 9px; height: 9px; clip-path: var(--sign-clip); transition: opacity 0.18s; }
+.dim { opacity: 0.22; }
+
+/* ---------- Legend ---------- */
+.legend { flex: none; }
+.keys, .cats { list-style: none; margin: 0; padding: 0; font-size: 12.5px; color: var(--ink2); }
+.keys { display: grid; gap: 8px; }
+.keys li { display: grid; grid-template-columns: 62px minmax(0, 1fr); align-items: center; gap: 10px; }
+.key { display: flex; align-items: center; gap: 3px; color: var(--ink); }
+.swatch { width: 13px; height: 13px; background: var(--cell); box-shadow: inset 0 0 0 1px var(--line); }
+.cats { display: flex; flex-wrap: wrap; gap: 6px 12px; max-height: 64px; overflow-y: auto; padding-top: 8px; border-top: 1px solid var(--line); }
+.cats li { display: flex; align-items: center; gap: 5px; min-width: 0; }
+.cats li > span:last-child { overflow-wrap: anywhere; }
+
+/* ---------- The chosen day ---------- */
+.dayPanel { flex: 1; min-height: 0; }
+.sub { margin: 0; font-size: 12px; color: var(--ink2); }
+.list { flex: 1; min-height: 0; overflow: auto; padding-right: 4px; display: flex; flex-direction: column; gap: 10px; }
+.group { flex: none; display: flex; flex-direction: column; gap: 6px; }
+.groupHead { display: flex; align-items: center; gap: 8px; }
+.chip { padding: 4px 8px; background: var(--sunk); color: var(--ink2); font: 600 calc(10px * var(--ls))/1 var(--label); letter-spacing: calc(0.14em * var(--track)); text-transform: var(--caps); }
+.chipLate { background: var(--red); color: var(--onred); }
+.rule { flex: 1; height: 1px; background: var(--line); }
+.code { font: 600 11px/1 var(--num); color: var(--ink2); }
+.item {
+  display: grid; grid-template-columns: 82px minmax(0, 1fr); align-items: center; gap: 10px; min-height: 44px; padding: 6px 10px; border: 0;
+  background: var(--row); color: inherit; font: inherit; text-align: left; cursor: pointer;
+  clip-path: var(--cut-md); border-radius: var(--r-md); transition: background-color var(--fast);
+}
+.item:hover { background: var(--row-hov); }
+.item:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--focus); }
+.when { font: 600 13px/1 var(--num); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.late { color: var(--red); }
+.what { display: grid; gap: 2px; min-width: 0; }
+.itemTitle { display: flex; align-items: center; gap: 7px; min-width: 0; font-weight: 600; font-size: 13px; }
+.itemTitle > span:last-child, .meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.meta { font-size: 12px; color: var(--ink2); }
+.empty { color: var(--ink2); font-size: 13px; padding: 2px; }
+.toTimebox { flex: none; }
+
+/* Narrow windows: one column, and the page scrolls. */
+@media (max-width: 1100px) {
+  .page { height: auto; }
+  .cols { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+  .grid { overflow: visible; }
+  .list { overflow: visible; }
+}
+/* Phones: no room for event names, so a day shows the events' marks only. */
+@media (max-width: 700px) {
+  .cell { padding: 4px; }
+  .ev:not(.key) b, .ev:not(.key) > span:last-child, .lines .more { display: none; }
+  .ln { width: 10px; }
+  .moreEvents { font-size: 9px; }
+}

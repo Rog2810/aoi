@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type {CalendarEvent } from "../../src/core/model";
 import {emptySnapshot, type Snapshot } from "../../src/core/snapshot";
-import { calendarPage, dayDetail, eventsOn } from "../../src/features/calendar/view";
+import { calendarPage, dayDetail, eventsOn, monthCounts, moveDay } from "../../src/features/calendar/view";
+import { isDateKey } from "../../src/lib/dates";
 import { task } from "../core/helpers";
 
 const today = "2026-12-08"; // a Tuesday
@@ -47,5 +48,40 @@ describe("day detail", () => {
     const s = snap({ tasks: [task("late", {createdAt: made("2026-11-25"), dueDate: "2026-12-05" })] });
     expect(dayDetail(s, today, today).overdue.map((t) => t.id)).toEqual(["late"]);
     expect(dayDetail(s, "2026-12-09", today).overdue).toEqual([]);
+  });
+});
+
+describe("month counts", () => {
+  it("counts open tasks due and every time an event happens", () => {
+    const s = snap({
+      tasks: [
+        task("in", { dueDate: "2026-12-31" }),
+        task("next month", { dueDate: "2027-01-01" }),
+        task("done", { dueDate: today, closed: { at: "", day: today, kind: "completed" } }),
+      ],
+      events: [event("once"), event("lab", { date: "2026-12-01", recurrence: "weekly" })],
+    });
+    expect(monthCounts(s, "2026-12")).toEqual({ due: 1, events: 6 }); // lab on 1, 8, 15, 22, 29
+  });
+});
+
+describe("moving with the keyboard", () => {
+  it("moves by day and week, across months", () => {
+    expect(moveDay("2026-12-31", "ArrowRight")).toBe("2027-01-01");
+    expect(moveDay("2026-12-03", "ArrowUp")).toBe("2026-11-26");
+    expect(moveDay(today, "a")).toBeNull();
+  });
+
+  it("moves by month, stopping at a shorter month's last day", () => {
+    expect(moveDay(today, "PageUp")).toBe("2026-11-08");
+    expect(moveDay("2027-01-31", "PageDown")).toBe("2027-02-28");
+    expect(moveDay("2026-12-31", "PageDown")).toBe("2027-01-31");
+  });
+});
+
+describe("dates from a web address", () => {
+  it("accepts real dates only", () => {
+    expect(isDateKey("2026-12-08")).toBe(true);
+    for (const bad of ["2026-02-30", "2026-13-01", "tomorrow", ""]) expect(isDateKey(bad)).toBe(false);
   });
 });

@@ -53,7 +53,7 @@ export function calendarMonth(snap: Snapshot, month: string, today: DateKey): Ca
   const spans = snap.tasks
     .filter((t) => !t.closed)
     .map((t) => {
-          return { task: t, taskId: t.id, ...taskSpan(t, dayEnd), color: categoryColor(t.categoryIds, snap.categories) };
+      return { task: t, taskId: t.id, ...taskSpan(t, dayEnd), color: categoryColor(t.categoryIds, snap.categories) };
     })
     .sort((a, b) => byDue(a.task, b.task)); // the agenda's order: due date, due time, then title
 
