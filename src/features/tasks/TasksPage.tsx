@@ -1,12 +1,14 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
 import { hasNoWork, isEmptyData, loadDemoData } from "@/core/commands/data";
 import { sessionsOf } from "@/core/derive";
 import type { ID } from "@/core/model";
+import ProjectDialog from "@/features/timebox/ProjectDialog";
 import { useClock, useDispatch, useSnapshot } from "@/store/react";
 import { categoryColor } from "@/ui/categories";
 import { plural } from "@/ui/format";
-import { Button, Panel, formStyles } from "@/ui/parts";
+import { Button, Panel, Toast, formStyles } from "@/ui/parts";
 import NewTaskDialog from "./NewTaskDialog";
 import TaskDetail from "./TaskDetail";
 import TaskRow from "./TaskRow";
@@ -24,9 +26,14 @@ export default function TasksPage() {
   const snap = useSnapshot();
   const clock = useClock();
   const dispatch = useDispatch();
+  const router = useRouter();
   const [selected, setSelected] = useState<ID | null>(null);
   const [adding, setAdding] = useState(false);
+  const [addingProject, setAddingProject] = useState(false);
   const [notice, setNotice] = useState<string>();
+  // Projects are listed in the Timebox, so the confirmation after creating one offers to go there.
+  const [added, setAdded] = useState<{ message: string; action: { label: string; onClick: () => void } } | null>(null);
+  const clearAdded = useCallback(() => setAdded(null), []);
   const { toggle, dialog } = useTaskToggle(snap, clock?.today, setNotice);
   // "/tasks?task=<id>" (from the Timebox's "Open task") opens that task's panel.
   useEffect(() => {
@@ -46,7 +53,10 @@ export default function TasksPage() {
       <div className={s.toolbar} data-surface="page">
         <h1 className={s.pageTitle}>Tasks</h1>
         <span className={s.grow} />
-        <Button variant="primary" icon="plus" onClick={() => setAdding(true)}>New task</Button>
+        <div className={s.create}>
+          <Button icon="plus" onClick={() => setAddingProject(true)}>New project</Button>
+          <Button variant="primary" icon="plus" onClick={() => setAdding(true)}>New task</Button>
+        </div>
       </div>
 
       {notice && (
@@ -99,6 +109,13 @@ export default function TasksPage() {
       {task && <TaskDetail key={task.id} task={task} snap={snap} today={today} onClose={() => setSelected(null)} onOpen={setSelected} onToggle={(t) => void toggle(t)} />}
 
       <NewTaskDialog open={adding} onClose={() => setAdding(false)} today={today} snap={snap} />
+      <ProjectDialog
+        open={addingProject}
+        snap={snap}
+        onClose={() => setAddingProject(false)}
+        onSaved={(message) => setAdded({ message, action: { label: "Open in Timebox", onClick: () => router.push("/timebox?tab=projects") } })}
+      />
+      {added && <Toast message={added.message} action={added.action} onDone={clearAdded} />}
 
       {dialog}
     </>

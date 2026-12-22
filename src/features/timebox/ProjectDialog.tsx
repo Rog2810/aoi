@@ -15,7 +15,7 @@ import s from "./timebox.module.css";
 
 interface Props { open: boolean; project?: Project; snap: Snapshot; onClose: () => void; onSaved: (message: string) => void }
 
-/** New project, or (with `project`) edit or archive one. The form is rebuilt each time it opens. */
+/** New project (from the Tasks page), or with `project` edit or archive one (from the Timebox). The form is rebuilt each time it opens. */
 export default function ProjectDialog(props: Props) {
   return (
     <Dialog open={props.open} title={props.project ? "Edit project" : "New project"} onClose={props.onClose}>
@@ -53,7 +53,7 @@ function ProjectForm({ project, snap, onClose, onSaved }: Props) {
     e.preventDefault();
     const r = await dispatch(saveProject, { id: project?.id, title: form.title, notes: form.notes, categoryIds: form.categoryIds, tagIds: form.tagIds, weeklyTargetMinutes: targetOf(form.hours) });
     if (r.ok) {
-      onSaved(project ? "Project saved." : `${form.title.trim()} added. Drag its session onto the day to plan it.`);
+      onSaved(project ? "Project saved." : `${form.title.trim()} added.`);
       return onClose();
     }
     setErrors(r.fields ?? {});

@@ -1,6 +1,7 @@
 .toolbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 4px 0 14px; }
 .pageTitle { font: var(--title-weight) var(--page-title-size)/1 var(--title-font); letter-spacing: var(--title-track); text-transform: var(--title-caps); }
 .toolbar .grow { flex: 1; }
+.create { display: flex; gap: 8px; }
 
 .notice { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; padding: 8px 12px; background: var(--panel); color: var(--red); }
 .notice span { flex: 1; }
