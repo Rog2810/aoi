@@ -24,6 +24,12 @@
 .seg[data-state="started"] { background: linear-gradient(90deg, var(--blue) 50%, transparent 50%); border-color: var(--blue); }
 .seg[data-state="missed"] { border-style: dashed; border-color: var(--red); }
 .seg[data-state="waiting"] { border-color: var(--ink2); opacity: 0.45; }
+.projectName { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.archived { flex: none; display: grid; gap: 4px; margin-top: 4px; }
+.archivedRow { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 0 4px 0 12px; background: var(--sunk); border-radius: var(--r-md); color: var(--ink2); font-size: 13px; }
+.archivedRow > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* In the project form: away from Save, at the left end. */
+.archive { margin-right: auto; }
 .rows { display: grid; gap: 4px; }
 .row {
   display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 4px 0 8px;

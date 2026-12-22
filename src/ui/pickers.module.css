@@ -87,7 +87,7 @@
 .multi:hover { background: var(--hov); }
 .multi:focus-within { box-shadow: var(--input-focus); }
 .multiInvalid { box-shadow: var(--input-bad); }
-.multiInput { flex: 1; min-width: 120px; min-height: 26px; padding: 0 4px; border: 0; background: transparent; color: var(--ink); outline: none; }
+.multiInput { flex: 1; min-width: min(120px, 100%); min-height: 26px; padding: 0 4px; border: 0; background: transparent; color: var(--ink); outline: none; }
 .multiInput::placeholder { color: var(--ink2); }
 .chip {
   display: inline-flex; align-items: center; gap: 6px; min-height: 26px; padding: 0 6px 0 8px; border: 0;
