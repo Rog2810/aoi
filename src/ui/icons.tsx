@@ -21,7 +21,6 @@ const PATHS = {
   events: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4",
   calendar: "M4 5h16v15H4zM4 9h16M9 9v11M15 9v11M4 14.5h16",
   timebox: "M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16zM12 8v4l3 2",
-  layouts: "M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z",
   settings: "M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6zM12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1",
 } as const;
 
