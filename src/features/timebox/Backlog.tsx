@@ -2,9 +2,9 @@
 import type { PointerEvent as ReactPointerEvent } from "react";
 import type { DateKey, ID } from "@/core/model";
 import type { Snapshot } from "@/core/snapshot";
-import { dayName, duration } from "@/ui/format";
+import { dayName, duration, plural } from "@/ui/format";
 import { Button, CatMark, Panel, Tabs } from "@/ui/parts";
-import { projectCards, range, scheduledDays, waitingGroups, type Dragged } from "./view";
+import { archivedProjects, projectCards, range, scheduledDays, waitingGroups, type Dragged } from "./view";
 import s from "./timebox.module.css";
 
 export type BacklogTab = "unscheduled" | "scheduled" | "projects";
@@ -21,20 +21,26 @@ interface Props {
   onShow: (date: DateKey, sessionId: ID, start: number) => void;
   /** Opens the New session form, for a given task or with none chosen (""). */
   onNewSession: (taskId: ID | "") => void;
+  /** Opens the project form: for a given project, or a new one (""). */
+  onProject: (projectId: ID | "") => void;
+  onRestoreProject: (projectId: ID) => void;
   /** A placed session is being dragged over the backlog: releasing it here unschedules it. */
   unscheduleHint: boolean;
 }
 
 /** One panel, three tabs: sessions without a slot, sessions placed from today on (by day), and projects. */
-export default function Backlog({ snap, today, tab, onTab, draggingId, onDragStart, onSchedule, onShow, onNewSession, unscheduleHint }: Props) {
+export default function Backlog({ snap, today, tab, onTab, draggingId, onDragStart, onSchedule, onShow, onNewSession, onProject, onRestoreProject, unscheduleHint }: Props) {
   const waiting = waitingGroups(snap, today);
   const scheduled = scheduledDays(snap, today);
   const projects = projectCards(snap, today);
+  const archived = archivedProjects(snap);
   const waitingCount = waiting.reduce((n, g) => n + g.rows.length, 0);
   const scheduledCount = scheduled.reduce((n, d) => n + d.rows.length, 0);
 
   return (
-    <Panel title="Backlog" id="backlog-h" className={s.fill} actions={<Button size="small" icon="plus" onClick={() => onNewSession("")}>New session</Button>}>
+    <Panel title="Backlog" id="backlog-h" className={s.fill} actions={tab === "projects"
+      ? <Button size="small" icon="plus" onClick={() => onProject("")}>New project</Button>
+      : <Button size="small" icon="plus" onClick={() => onNewSession("")}>New session</Button>}>
       <Tabs
         idBase="backlog"
         label="Backlog lists"
@@ -110,23 +116,25 @@ export default function Backlog({ snap, today, tab, onTab, draggingId, onDragSta
 
         {tab === "projects" &&
           (projects.length === 0 ? (
-            <p className={s.empty}>No active projects.</p>
+            <p className={s.empty}>No active projects. A project is ongoing work with no due date, like a portfolio or learning a language.</p>
           ) : (
             projects.map((p) => {
               const what: Dragged = { kind: "project", projectId: p.project.id, minutes: 60 };
               const title = `${p.project.title}, session ${p.next}`;
               return (
                 <article key={p.project.id} className={s.card} aria-label={p.project.title}>
-                  <div className={s.cardTitle}><CatMark color={p.owner.color} /><span>{p.project.title}</span></div>
+                  <div className={s.cardTitle}><CatMark color={p.owner.color} /><span className={s.projectName}>{p.project.title}</span>
+                    <Button size="small" className={s.addBtn} aria-label={`Edit ${p.project.title}`} onClick={() => onProject(p.project.id)}>Edit</Button>
+                  </div>
                   {p.target ? (
                     <div style={{ display: "grid", gap: 5 }}>
-                      <span className={s.meta}>{duration(p.weekMinutes)} of {duration(p.target)} this week</span>
+                      <span className={s.meta}>{duration(p.weekMinutes)} of {duration(p.target)} this week{p.openTasks > 0 && ` · ${plural(p.openTasks, "open task")}`}</span>
                       <span className={s.bar} role="img" aria-label={`${Math.round((p.weekMinutes / p.target) * 100)}% of the weekly target`}>
                         <i style={{ width: `${Math.min(100, (p.weekMinutes / p.target) * 100)}%` }} />
                       </span>
                     </div>
                   ) : (
-                    <span className={s.meta}>{duration(p.weekMinutes)} this week · no weekly target</span>
+                    <span className={s.meta}>{duration(p.weekMinutes)} this week · no weekly target{p.openTasks > 0 && ` · ${plural(p.openTasks, "open task")}`}</span>
                   )}
                   <div className={s.rows}>
                     <div className={s.row} onPointerDown={(e) => onDragStart(e, what, `${p.project.title} · S${p.next} · 60 min`)}>
@@ -140,6 +148,18 @@ export default function Backlog({ snap, today, tab, onTab, draggingId, onDragSta
               );
             })
           ))}
+
+        {tab === "projects" && archived.length > 0 && (
+          <section aria-label="Archived projects" className={s.archived}>
+            <div className={s.dayHead}><span className={s.chip}>Archived</span><span className={s.rule} /><span className={s.code}>{archived.length}</span></div>
+            {archived.map((p) => (
+              <div key={p.id} className={s.archivedRow}>
+                <span>{p.title}</span>
+                <Button size="small" icon="undo" aria-label={`Restore ${p.title}`} onClick={() => onRestoreProject(p.id)}>Restore</Button>
+              </div>
+            ))}
+          </section>
+        )}
       </div>
       {unscheduleHint && (
         <div className={s.unscheduleZone} aria-hidden="true">

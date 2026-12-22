@@ -175,7 +175,7 @@ export function scheduledDays(snap: Snapshot, today: DateKey): ScheduledDay[] {
 
 export { weekStartOf };
 
-export interface ProjectCard { project: Project; owner: Owner; next: number; weekMinutes: number; target?: number }
+export interface ProjectCard { project: Project; owner: Owner; next: number; weekMinutes: number; target?: number; openTasks: number }
 
 
 /** Active projects with this week's worked minutes and the number their next session will get. */
@@ -187,6 +187,9 @@ export function projectCards(snap: Snapshot, today: DateKey): ProjectCard[] {
     .map((project) => {
       const own = sessionsOf(project.id, snap.sessions).filter((s) => !isDropped(s));
       const weekMinutes = own.reduce((n, s) => n + (s.closed && s.closed.day >= from && daysBetween(from, s.closed.day) < 7 ? s.closed.minutes : 0), 0);
-      return { project, owner: { id: project.id, type: "project" as const, title: project.title, color: categoryColor(project.categoryIds, snap.categories) }, next: own.length + 1, weekMinutes, target: project.weeklyTargetMinutes };
+      return { project, owner: { id: project.id, type: "project" as const, title: project.title, color: categoryColor(project.categoryIds, snap.categories) }, next: own.length + 1, weekMinutes, target: project.weeklyTargetMinutes, openTasks: snap.tasks.filter((t) => t.projectId === project.id && !t.closed).length };
     });
 }
+
+/** Archived projects, by name, for the list at the bottom of the Projects tab. */
+export const archivedProjects = (snap: Snapshot) => snap.projects.filter((p) => p.status === "archived").sort((a, b) => a.title.localeCompare(b.title));

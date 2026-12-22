@@ -41,6 +41,7 @@ Reminders are for things without a deadline that come round again, like watering
 ### Timebox
 - Drag sessions onto the day, move them, or drag the bottom edge to change their length.
 - If a gap is too short for a whole session, Aoi can place part of it and keep the rest for later.
+- Create projects for ongoing work with no due date, like a portfolio. Set a weekly target if you like, and see how much time you've put in this week.
 - Your day can run past midnight. It ends at 4:00 AM unless you change that in Settings.
 
 ### Session timer
@@ -94,5 +95,4 @@ Aoi isn't hosted online yet, so for now you run it on your own computer. You nee
 
 - Syncing between devices
 - Backing up or exporting your data
-- Creating projects (the Projects tab in the Timebox only shows the demo project)
 - Sounds

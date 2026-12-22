@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import type { Ctx } from "@/core/command";
 import { dayWindow, resizeSession, scheduleProjectSession, scheduleSession, SNAP_MINUTES, unscheduleSession } from "@/core/commands/schedule";
+import { restoreProject } from "@/core/commands/projects";
 import type { DateKey, ID } from "@/core/model";
 import type { Snapshot } from "@/core/snapshot";
 import { isDateKey } from "@/lib/dates";
@@ -12,6 +13,7 @@ import Backlog, { type BacklogTab } from "./Backlog";
 import DayColumn, { PX } from "./DayColumn";
 import ScheduleDialog, { type ScheduleTarget } from "./ScheduleDialog";
 import NewSessionDialog from "./NewSessionDialog";
+import ProjectDialog from "./ProjectDialog";
 import { nowMinute, planDrop, range, sessionsInDay, type Drop, type Dragged, type SessionBlock } from "./view";
 import s from "./timebox.module.css";
 
@@ -45,6 +47,8 @@ function Board({ snap, now, today }: { snap: Snapshot; now: Date; today: DateKey
   const [pointer, setPointer] = useState<{ x: number; y: number; label: string } | null>(null);
   const [dragId, setDragId] = useState<ID | null>(null);
   const [newFor, setNewFor] = useState<ID | "" | null>(null);
+  // The project form: closed (null), a new project (""), or the one being edited.
+  const [projectFor, setProjectFor] = useState<ID | "" | null>(null);
   const [overBacklog, setOverBacklogState] = useState(false);
   const overBacklogRef = useRef(false);
   const setOverBacklog = (v: boolean) => {
@@ -176,6 +180,11 @@ function Board({ snap, now, today }: { snap: Snapshot; now: Date; today: DateKey
     if (!r.ok) return say(r.error, "error");
     say(b.owner.type === "project" ? `Removed ${b.owner.title} · S${b.number}. Project sessions only exist while scheduled.` : `${b.owner.title} · S${b.number} is back in Unscheduled.`);
   };
+  const restore = async (id: ID) => {
+    const r = await dispatch(restoreProject, { id });
+    if (!r.ok) return say(r.error, "error");
+    say("Project restored.");
+  };
   const show = (date: DateKey, sessionId: ID, start: number) => {
     setDay(date);
     setSelected(sessionId);
@@ -201,6 +210,8 @@ function Board({ snap, now, today }: { snap: Snapshot; now: Date; today: DateKey
             onSchedule={(what, title) => setTarget({ what: what as ScheduleTarget["what"], title, date: day < today ? today : day })}
             onShow={show}
             onNewSession={setNewFor}
+            onProject={setProjectFor}
+            onRestoreProject={(id) => void restore(id)}
             unscheduleHint={overBacklog}
           />
         </div>
@@ -240,6 +251,14 @@ function Board({ snap, now, today }: { snap: Snapshot; now: Date; today: DateKey
           setDay(date);
           return placeDrop(t.what, date, d);
         }}
+      />
+
+      <ProjectDialog
+        open={projectFor !== null}
+        project={snap.projects.find((p) => p.id === projectFor)}
+        snap={snap}
+        onClose={() => setProjectFor(null)}
+        onSaved={(message) => say(message)}
       />
 
       <NewSessionDialog
