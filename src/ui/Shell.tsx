@@ -16,16 +16,15 @@ import { installScrolling } from "./scrolling";
 import { useLook } from "./themes/useLook";
 import s from "./shell.module.css";
 
-interface NavItem { label: string; href: string; icon: IconName; built: boolean }
-/** The menu. Pages not rebuilt yet still open the prototype's version. */
+interface NavItem { label: string; href: string; icon: IconName }
+/** The menu. */
 const NAV: NavItem[] = [
-  { label: "Home", href: "/", icon: "home", built: true },
-  { label: "Tasks", href: "/tasks", icon: "tasks", built: true },
-  { label: "Events", href: "/events", icon: "events", built: true },
-  { label: "Calendar", href: "/calendar", icon: "calendar", built: false },
-  { label: "Timebox", href: "/timebox", icon: "timebox", built: true },
-  { label: "Layouts", href: "/layouts", icon: "layouts", built: false },
-  { label: "Settings", href: "/settings", icon: "settings", built: true },
+  { label: "Home", href: "/", icon: "home" },
+  { label: "Tasks", href: "/tasks", icon: "tasks" },
+  { label: "Events", href: "/events", icon: "events" },
+  { label: "Calendar", href: "/calendar", icon: "calendar" },
+  { label: "Timebox", href: "/timebox", icon: "timebox" },
+  { label: "Settings", href: "/settings", icon: "settings" },
 ];
 
 /** Shown by the guide button on a page that has no guide of its own yet, so every page has the same button. */
@@ -33,7 +32,7 @@ const PLACEHOLDER_GUIDE: GuideStep[] = [
   { target: "page", title: "Tips for this page", body: "A guide for this page is on its way. Until then: the menu at the top left opens every page, and the moon button switches light and dark." },
 ];
 
-/** Frame for every rebuilt page: top bar, hidden menu, then the page. It opens straight onto the page. */
+/** Frame for every page: top bar, hidden menu, then the page. It opens straight onto the page. */
 export default function Shell({ children }: { children: ReactNode }) {
   return (
     <GuideProvider>
@@ -121,11 +120,7 @@ function Frame({ children }: { children: ReactNode }) {
                 );
                 return (
                   <li key={n.href} style={{ display: "flex" }}>
-                    {n.built ? (
-                      <Link href={n.href} className={`${s.item} ${current ? s.current : ""}`} style={style} aria-current={current ? "page" : undefined}>{inner}</Link>
-                    ) : (
-                      <span className={`${s.item} ${s.soon}`} style={style} aria-disabled="true">{inner}</span>
-                    )}
+                    <Link href={n.href} className={`${s.item} ${current ? s.current : ""}`} style={style} aria-current={current ? "page" : undefined}>{inner}</Link>
                   </li>
                 );
               })}

@@ -82,7 +82,7 @@ function ClearDialog({ open, snap, onClose, onNotice }: { open: boolean; snap: S
       <ul className={s.counts} aria-label="This deletes">
         {counts.map(([name, n]) => <li key={name}><span>{name}</span><b>{n}</b></li>)}
       </ul>
-      <p>It can’t be undone. Your settings (theme, day end, week start, sounds) stay.</p>
+      <p>It can’t be undone. Your settings (theme, day end, week start) stay.</p>
       <Field label="Type CLEAR to confirm" id="clear-confirm">
         {(p) => <input {...p} value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="CLEAR" autoComplete="off" />}
       </Field>

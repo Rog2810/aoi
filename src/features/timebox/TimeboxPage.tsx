@@ -4,6 +4,7 @@ import type { Ctx } from "@/core/command";
 import { dayWindow, resizeSession, scheduleProjectSession, scheduleSession, SNAP_MINUTES, unscheduleSession } from "@/core/commands/schedule";
 import type { DateKey, ID } from "@/core/model";
 import type { Snapshot } from "@/core/snapshot";
+import { isDateKey } from "@/lib/dates";
 import { useClock, useDispatch, useSnapshot } from "@/store/react";
 import { dayName, duration } from "@/ui/format";
 import { Toast } from "@/ui/parts";
@@ -26,6 +27,11 @@ export default function TimeboxPage() {
 function Board({ snap, now, today }: { snap: Snapshot; now: Date; today: DateKey }) {
   const dispatch = useDispatch();
   const [day, setDay] = useState<DateKey>(today);
+  // "/timebox?day=<date>" (from "Open in Timebox" on the Calendar) opens that day.
+  useEffect(() => {
+    const d = new URLSearchParams(window.location.search).get("day");
+    if (d && isDateKey(d)) setDay(d);
+  }, []);
   const [tab, setTab] = useState<BacklogTab>("unscheduled");
   const [selected, setSelected] = useState<ID | null>(null);
   const [target, setTarget] = useState<ScheduleTarget | null>(null);

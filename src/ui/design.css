@@ -254,3 +254,8 @@ html::-webkit-scrollbar-thumb, [data-scroll]::-webkit-scrollbar-thumb { border: 
   :root { --fast: 1ms; --mid: 1ms; --slow: 1ms; }
   *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0ms !important; transition-duration: 1ms !important; }
 }
+
+/* Narrow windows: the session strip sits on a second row of the top bar. Everything placed under the bar follows --top-h. */
+@media (max-width: 760px) {
+  html[data-theme]:has([data-session-bar]) { --top-h: 100px; }
+}

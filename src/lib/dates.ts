@@ -32,6 +32,9 @@ export const addDays = (key: string, n: number): string => {
   return `${t.getUTCFullYear()}-${String(t.getUTCMonth() + 1).padStart(2, "0")}-${String(t.getUTCDate()).padStart(2, "0")}`;
 };
 
+/** Is this text a real "YYYY-MM-DD" date? For dates that come from outside, like a web address. */
+export const isDateKey = (text: string): boolean => /^\d{4}-\d{2}-\d{2}$/.test(text) && addDays(text, 0) === text;
+
 /** Minutes from midnight -> locale time text, e.g. 540 -> "9:00 AM". */
 export const formatMinute = (m: number): string =>
   new Date(2000, 0, 1, Math.floor(m / 60) % 24, m % 60).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { CalendarEvent } from "../src/domain/types";
+import type { CalendarEvent } from "../src/core/model";
 import { addDays } from "../src/lib/dates";
 import { occursOn } from "../src/lib/events";
 

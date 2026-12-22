@@ -18,7 +18,7 @@ import s from "./settings.module.css";
 
 /** The ⓘ guide's stops. Each `target` matches a panel's `guide` prop. */
 const GUIDE: GuideStep[] = [
-  { target: "settings-general", title: "General", body: "When your day ends, which day starts the week, and sounds. Changes save as you make them." },
+  { target: "settings-general", title: "General", body: "When your day ends and which day starts the week. Changes save as you make them." },
   { target: "settings-appearance", title: "Appearance", body: "Pick a theme: it changes only how Aoi looks, never what it shows. Light or dark is a separate choice; every theme has both." },
   { target: "settings-labels", title: "Labels", body: "Your categories, tags and task types. Click a card for its numbers and notes; recolour, reorder, merge or delete them here." },
   { target: "settings-data", title: "Data", body: "Tidy up links to deleted labels, load demo data into an empty Aoi, or clear everything." },
