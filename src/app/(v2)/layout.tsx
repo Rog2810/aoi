@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { DM_Sans, Fraunces, IBM_Plex_Mono, IBM_Plex_Sans, Instrument_Serif, Inter, Roboto_Flex, Saira_Semi_Condensed } from "next/font/google";
 import type { ReactNode } from "react";
-import PwaRegister from "@/components/PwaRegister";
+import PwaRegister from "@/ui/PwaRegister";
 import { APP_NAME } from "@/config/app";
 import { ClockProvider, StoreProvider } from "@/store/react";
 import Shell from "@/ui/Shell";
@@ -16,8 +16,7 @@ import "@/ui/themes/cuttingmat.css";
 import "@/ui/themes/pastel.css";
 
 /*
- * Root layout for rebuilt pages. The prototype's pages live in the (legacy) group with their own root layout;
- * moving between the two groups reloads the page, so their global styles never mix.
+ * Root layout: the theme styles, the fonts, the data store and the frame around every page.
  * Fonts are downloaded at build time and served by the app itself, so they work offline.
  */
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
