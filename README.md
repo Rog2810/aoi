@@ -45,6 +45,11 @@ Reminders are for things without a deadline that come round again, like watering
 - Plan sessions for your projects, and see how much time you've put into each one this week.
 - Your day can run past midnight. It ends at 4:00 AM unless you change that in Settings.
 
+### Layouts
+- Put together your own pages from the widgets on Home: add the ones you want, drag them where you like and pull their edges to resize them.
+- Keep as many as you need, such as a Focus page with only the timer and an End of day page with everything on it, and switch between them with the tabs.
+- Start from a ready-made page, a copy of one of yours, or a blank one.
+
 ### Session timer
 - The timer stays in the bar at the top as you move between pages, and keeps counting if you close the tab.
 - Pause, skip or finish at any time. When time is up, add 15 more minutes or finish.

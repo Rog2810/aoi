@@ -3,7 +3,7 @@ import { done, fail, type Command } from "../command";
 import { MAX_DAY_END_MINUTE } from "../day";
 import type { Settings } from "../model";
 
-export type SettingsChange = Partial<Omit<Settings, "id">>;
+export type SettingsChange = Partial<Omit<Settings, "id" | "layoutId">>; // layoutId: see openLayout
 
 export const updateSettings: Command<SettingsChange> = (ctx, change) => {
   const next: Settings = { ...ctx.snap.settings, ...change, id: "settings" };

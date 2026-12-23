@@ -252,13 +252,15 @@ export function Tabs<T extends string>({ idBase, label, tabs, value, onChange }:
 /**
  * A short notice at the bottom of the screen that disappears by itself. Errors use the red tone.
  * With `action` it gets a small button (like Undo) and stays up a little longer.
+ * It is drawn into <body> (a portal), so one shown by a widget isn't clipped to the widget.
  */
 export function Toast({ message, tone = "info", action, onDone }: { message: string; tone?: "info" | "error"; action?: { label: string; onClick: () => void }; onDone: () => void }) {
   useEffect(() => {
     const id = window.setTimeout(onDone, tone === "error" || action ? 5000 : 2800);
     return () => window.clearTimeout(id);
   }, [message, tone, action, onDone]);
-  return (
+  if (typeof document === "undefined") return null;
+  return createPortal(
     <div className={cx(s.toast, tone === "error" && s.toastError)} role={tone === "error" ? "alert" : "status"}>
       {tone === "error" && <Icon name="alert" size={16} />}
       {message}
@@ -266,6 +268,7 @@ export function Toast({ message, tone = "info", action, onDone }: { message: str
       {action && (
         <button type="button" className={s.toastAction} onClick={() => { action.onClick(); onDone(); }}>{action.label}</button>
       )}
-    </div>
+    </div>,
+    document.body,
   );
 }

@@ -87,13 +87,13 @@ button.blk:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--oran
 
 /* ---------- Session ---------- */
 .ses2 { display: flex; gap: 14px; align-items: center; }
-.ring { position: relative; flex: none; width: 118px; height: 118px; }
+.ring { position: relative; flex: none; width: var(--ring, 118px); height: var(--ring, 118px); }
 .ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
 .trk { stroke: var(--sunk); }
 .arc { stroke: var(--blue); transition: stroke-dashoffset 0.9s linear; }
 .dueRing .arc { stroke: var(--orange); }
 .rt { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 3px; }
-.rt b { font: 600 26px/1 var(--display); font-variant-numeric: tabular-nums; text-shadow: var(--num-shadow); }
+.rt b { font: 600 calc(var(--ring, 118px) * 0.22)/1 var(--display); font-variant-numeric: tabular-nums; text-shadow: var(--num-shadow); }
 .rt span { font: 500 calc(9px * var(--ls))/1 var(--label); letter-spacing: calc(0.16em * var(--track)); color: var(--ink2); text-transform: var(--caps); }
 .run .rt b { color: var(--blue); }
 .dueRing .rt b { color: var(--orange); }
@@ -113,7 +113,7 @@ button.blk:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--oran
   box-shadow: 0 0 0 4px rgba(240, 164, 58, 0.2), 0 0 14px rgba(240, 164, 58, 0.7);
 }
 .obarDay { stroke: var(--mk-done); } /* by day the sun's path is warm */
-.ort b { font: 500 24px/1 var(--body); letter-spacing: -0.01em; text-shadow: none; }
+.ort b { font: 500 calc(var(--ring, 118px) * 0.2)/1 var(--body); letter-spacing: -0.01em; text-shadow: none; }
 .ort.day { align-content: end; padding-bottom: 12px; gap: 10px; }
 .si { display: grid; gap: 4px; min-width: 0; }
 .st { font: var(--title-weight) calc(var(--title-size) + 2px)/1.15 var(--title-font); letter-spacing: calc(0.02em * var(--track)); overflow-wrap: anywhere; }
@@ -156,3 +156,32 @@ button.blk:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--oran
 .panelActions > * { flex: 1; }
 .remove:hover { color: var(--red); }
 .remove:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--focus); }
+
+/* ---------- On a layout (features/layouts) ----------
+   There each widget sits in a size container, so these follow the room it was given. Home has no such container,
+   so none of this applies there. */
+@container (min-width: 0px) {
+  .ses2 { --ring: clamp(84px, min(40cqh, 34cqw), 320px); }
+}
+/* Tall and narrow: the clock goes above the text. */
+@container (max-width: 330px) and (min-height: 330px) { .ses2 { flex-direction: column; align-items: flex-start; --ring: clamp(84px, min(36cqh, 60cqw), 320px); } }
+/* Short: only the clock, the name and the buttons, so the buttons are never cut off. */
+@container (max-height: 240px) {
+  .ses2 { --ring: clamp(56px, 34cqh, 84px); }
+  .ses2 .meta, .next { display: none; }
+  .ses2 .st { font-size: 14px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  .ses2 + .row > * { min-height: 32px; padding: 0 10px; }
+}
+/* Large, like the Focus layout: centred, with bigger text. */
+@container (min-width: 480px) and (min-height: 340px) {
+  .ses2 { flex: 1; justify-content: center; gap: 36px; --ring: clamp(118px, min(52cqh, 38cqw), 380px); }
+  .ses2 .si { gap: 8px; }
+  .ses2 .st { font-size: 26px; }
+  .ses2 .meta { font-size: 14px; }
+  .ses2 + .row { justify-content: center; }
+  .next { margin-top: 4px; }
+}
+/* A narrow calendar: shorter task lines, so they stay clear of the day numbers. */
+@container (max-width: 460px) { .ln { width: 8px; } .lines { right: 4px; } }
+/* Too short for two rows of reminder cards. */
+@container (max-height: 240px) { .rail { grid-template-rows: minmax(0, 1fr); } }

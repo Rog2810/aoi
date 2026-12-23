@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { updateSettings } from "@/core/commands/settings";
+import { activeLayout } from "@/core/layout";
 import { attention, todayStats } from "@/features/home/view";
 import SessionBar from "@/features/timer/SessionBar";
 import { useClock, useDispatch, useSnapshot } from "@/store/react";
@@ -24,6 +25,7 @@ const NAV: NavItem[] = [
   { label: "Events", href: "/events", icon: "events" },
   { label: "Calendar", href: "/calendar", icon: "calendar" },
   { label: "Timebox", href: "/timebox", icon: "timebox" },
+  { label: "Layouts", href: "/layouts", icon: "layouts" },
   { label: "Settings", href: "/settings", icon: "settings" },
 ];
 
@@ -62,9 +64,9 @@ function Frame({ children }: { children: ReactNode }) {
   const Backdrop = theme.Backdrop;
   const need = snap && clock ? attention(snap, clock.today) : null;
   const parts = clock ? clockParts(clock.now, theme.clock) : null;
-  // Home has its own Session widget, so the strip hides there and today's numbers take its place.
-  const home = path === "/";
-  const stats = home && snap && clock ? todayStats(snap, clock.today) : null;
+  // Home has its own Session widget, and so may a layout. The strip hides there and today's numbers take its place.
+  const ownSession = path === "/" || (path === "/layouts" && Boolean(snap && activeLayout(snap)?.widgets.some((w) => w.widget === "session")));
+  const stats = ownSession && snap && clock ? todayStats(snap, clock.today) : null;
 
   return (
     <>
@@ -83,7 +85,7 @@ function Frame({ children }: { children: ReactNode }) {
             {parts.weekday && <small aria-hidden="true">{parts.weekday}</small>}
           </div>
         )}
-        <SessionBar hidden={home} />
+        <SessionBar hidden={ownSession} />
         <div className={s.spacer} />
         {stats && (
           <>

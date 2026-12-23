@@ -4,18 +4,19 @@ import { done, fail, todayOf, touch, type Command } from "../command";
 import type { CalendarEvent, DateKey, Session, Task } from "../model";
 import { toRecords, type Snapshot } from "../snapshot";
 
-/** True when there is nothing of the user's own yet (settings don't count). */
+/** True when there is nothing of the user's own yet (settings and layouts don't count). */
 export const isEmptyData = (s: Snapshot) =>
   !s.tasks.length && !s.sessions.length && !s.events.length && !s.projects.length && !s.reminders.length && !s.categories.length && !s.tags.length && !s.taskTypes.length;
 
 /** True when there are no tasks, events or projects yet (the Tasks page shows its welcome panel then). */
 export const hasNoWork = (s: Snapshot) => !s.tasks.length && !s.events.length && !s.projects.length;
 
-/** Deletes every record except settings. The timer and today's queue go back to empty. */
+/** Deletes every record except settings and layouts (how Aoi is set up, not what is in it). The timer and today's queue go back to empty. */
 export const clearAllData: Command<void> = (ctx) => {
   const b = new ChangeBuilder();
   const records = toRecords(ctx.snap);
   for (const table of TABLES) {
+    if (table === "layouts") continue;
     for (const r of records[table] as { id: string }[]) if (!(table === "meta" && r.id === "settings")) b.del(table, r.id);
   }
   return done(b);

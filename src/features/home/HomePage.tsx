@@ -1,18 +1,8 @@
 "use client";
-import { useCallback, useState } from "react";
-import type { ID } from "@/core/model";
-import { useClock, useSnapshot } from "@/store/react";
+import { Fragment } from "react";
 import { usePageGuide, type GuideStep } from "@/ui/guide";
-import { Toast } from "@/ui/parts";
-import EventDetail from "@/features/events/EventDetail";
-import { nowMinute } from "@/features/timebox/view";
-import TaskDetail from "@/features/tasks/TaskDetail";
-import { useTaskToggle } from "@/features/tasks/useTaskToggle";
-import Agenda from "./Agenda";
-import MonthCalendar from "./MonthCalendar";
-import Reminders from "./Reminders";
-import SessionWidget from "./SessionWidget";
-import TodayTimebox from "./TodayTimebox";
+import { useDashboard } from "./useDashboard";
+import { HOME_WIDGETS, widgetById } from "./widgets";
 import s from "./home.module.css";
 
 /** The ⓘ guide's stops, in order. Each `target` matches a widget's `guide` prop. */
@@ -26,42 +16,17 @@ const GUIDE: GuideStep[] = [
 
 /** Home: the dashboard. Every widget reads the same snapshot, so they always agree. */
 export default function HomePage() {
-  const snap = useSnapshot();
-  const clock = useClock();
-  const [selected, setSelected] = useState<ID | null>(null);
-  const [hover, setHover] = useState<ID | null>(null);
-  // One side panel at a time: opening an event closes the task panel and the other way round.
-  const [selectedEvent, setSelectedEvent] = useState<ID | null>(null);
-  const [notice, setNotice] = useState<{ message: string; tone: "info" | "error" }>();
-  const clearNotice = useCallback(() => setNotice(undefined), []);
-  const [error, setError] = useState<string>();
-  const clearError = useCallback(() => setError(undefined), []);
-  const { toggle, dialog } = useTaskToggle(snap, clock?.today, setError);
+  const { props, overlays } = useDashboard();
   usePageGuide(GUIDE);
-
-  if (!snap || !clock) return <p role="status">Loading…</p>;
-  const { today, now } = clock;
-  const task = snap.tasks.find((t) => t.id === selected);
-  const event = snap.events.find((e) => e.id === selectedEvent);
-  const openTask = (id: ID | null) => { setSelectedEvent(null); setSelected(id); };
-  const openEvent = (id: ID) => { setSelected(null); setSelectedEvent(id); };
-  const nowMin = now.getHours() * 60 + now.getMinutes();
+  if (!props) return <p role="status">Loading…</p>;
 
   return (
     <>
       <h1 className="sr-only">Home</h1>
       <div className={s.grid}>
-        <MonthCalendar snap={snap} today={today} active={hover ?? (task && !task.closed ? task.id : null)} onHover={setHover} />
-        <Agenda snap={snap} today={today} nowMinute={nowMin} selected={selected} onOpen={openTask} selectedEvent={selectedEvent} onOpenEvent={openEvent} onToggle={(t) => void toggle(t)} onHover={setHover} onError={setError} />
-        <TodayTimebox snap={snap} today={today} now={now} onOpen={openTask} onOpenEvent={openEvent} />
-        <SessionWidget />
-        <Reminders snap={snap} today={today} onError={setError} />
+        {HOME_WIDGETS.map((id) => <Fragment key={id}>{widgetById(id)?.render(props)}</Fragment>)}
       </div>
-      {task && <TaskDetail key={task.id} task={task} snap={snap} today={today} onClose={() => setSelected(null)} onOpen={setSelected} onToggle={(t) => void toggle(t)} />}
-      {event && <EventDetail key={event.id} event={event} snap={snap} today={today} nowMinute={nowMinute(today, today, now) ?? 0} onClose={() => setSelectedEvent(null)} onNotice={(message, tone = "info") => setNotice({ message, tone })} />}
-      {dialog}
-      {notice && <Toast message={notice.message} tone={notice.tone} onDone={clearNotice} />}
-      {error && <Toast message={error} tone="error" onDone={clearError} />}
+      {overlays}
     </>
   );
 }

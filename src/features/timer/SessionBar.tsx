@@ -11,8 +11,8 @@ import { clockText, useSession } from "./useSession";
 import s from "./timer.module.css";
 
 /**
- * The session timer strip, inside the top bar on every page. With `hidden` (Home, which has its own
- * Session widget) it draws nothing but keeps its background jobs: it stops the clock at time-up, ends long
+ * The session timer strip, inside the top bar on every page. With `hidden` (Home, or a layout with
+ * the Session widget) it draws nothing but keeps its background jobs: it stops the clock at time-up, ends long
  * pauses, releases missed sessions, and flags the browser tab while paused or out of time.
  */
 export default function SessionBar({ hidden = false }: { hidden?: boolean }) {

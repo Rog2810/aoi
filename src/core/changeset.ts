@@ -1,4 +1,4 @@
-import type { CalendarEvent, Category, Meta, MissedSession, Project, Reminder, Session, Slot, Tag, Task, TaskType } from "./model";
+import type { CalendarEvent, Category, Layout, Meta, MissedSession, Project, Reminder, Session, Slot, Tag, Task, TaskType } from "./model";
 
 /** Every database table and the record it holds. */
 export interface Tables {
@@ -12,10 +12,11 @@ export interface Tables {
   categories: Category;
   tags: Tag;
   taskTypes: TaskType;
+  layouts: Layout;
   meta: Meta;
 }
 export type TableName = keyof Tables;
-export const TABLES: TableName[] = ["tasks", "sessions", "slots", "events", "projects", "reminders", "missed", "categories", "tags", "taskTypes", "meta"];
+export const TABLES: TableName[] = ["tasks", "sessions", "slots", "events", "projects", "reminders", "missed", "categories", "tags", "taskTypes", "layouts", "meta"];
 
 /**
  * Everything one action changes: records to save and ids to delete, per table.

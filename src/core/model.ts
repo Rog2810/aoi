@@ -175,6 +175,24 @@ export interface Settings {
   /** Light or dark, or follow the device. */
   mode: "system" | "light" | "dark";
   sound: boolean;
+  /** The layout on show on the Layouts page. If it is null or gone, the first one shows. */
+  layoutId: ID | null;
+}
+
+/** One widget's place on a layout, in grid cells (core/layout.ts). `widget` is an id from features/home/widgets. */
+export interface PlacedWidget {
+  widget: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/** A page of widgets the user put together (Focus, End of day). Each widget is on it at most once. */
+export interface Layout extends Base {
+  name: string;
+  order: number;
+  widgets: PlacedWidget[];
 }
 
 /** One-of-a-kind records, kept together in the `meta` table. */

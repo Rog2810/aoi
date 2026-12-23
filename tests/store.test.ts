@@ -1,4 +1,5 @@
 import "fake-indexeddb/auto";
+import Dexie from "dexie";
 import { beforeEach, describe, expect, it } from "vitest";
 import { ChangeBuilder } from "../src/core/changeset";
 import { done, type Command } from "../src/core/command";
@@ -47,5 +48,20 @@ describe("store", () => {
     expect(s.settings.dayEndMinute).toBe(240);
     expect(s.timer.sessionId).toBeNull();
     expect(s.queue.skipped).toEqual([]);
+  });
+
+  it("opens data saved before layouts existed, with everything still there", async () => {
+    const name = `aoi-old-${Math.random()}`;
+    const old = new Dexie(name);
+    old.version(1).stores({ tasks: "id, parentId, projectId", sessions: "id, ownerId", slots: "id, &sessionId, date", events: "id, date", projects: "id", reminders: "id", missed: "id, date", meta: "id" });
+    old.version(2).stores({ categories: "id", tags: "id", taskTypes: "id" });
+    await old.table("tasks").put({ id: "t", ...stamp, title: "Lab", dueDate: "2026-12-10", categoryIds: [], tagIds: [] });
+    await old.table("meta").put({ id: "settings", dayEndMinute: 120, weekStart: 0, theme: "quiet", mode: "dark", sound: false });
+    old.close();
+
+    const s = await readSnapshot(new AoiStore(name));
+    expect(s.tasks.map((t) => t.title)).toEqual(["Lab"]);
+    expect(s.settings).toMatchObject({ dayEndMinute: 120, theme: "quiet", layoutId: null });
+    expect(s.layouts).toEqual([]);
   });
 });

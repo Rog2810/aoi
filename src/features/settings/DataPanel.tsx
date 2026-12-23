@@ -47,7 +47,7 @@ export default function DataPanel({ snap, onNotice }: { snap: Snapshot; onNotice
       <div className={s.dataRow}>
         <b>Clear all data</b>
         <Button size="small" variant="danger" disabled={empty} onClick={() => setClearing(true)}>Clear…</Button>
-        <p className={s.help}>Deletes every task, event, session and label. Settings stay.</p>
+        <p className={s.help}>Deletes every task, event, session and label. Settings and layouts stay.</p>
       </div>
 
       <ClearDialog open={clearing} snap={snap} onClose={() => setClearing(false)} onNotice={onNotice} />
@@ -82,7 +82,7 @@ function ClearDialog({ open, snap, onClose, onNotice }: { open: boolean; snap: S
       <ul className={s.counts} aria-label="This deletes">
         {counts.map(([name, n]) => <li key={name}><span>{name}</span><b>{n}</b></li>)}
       </ul>
-      <p>It can’t be undone. Your settings (theme, day end, week start) stay.</p>
+      <p>It can’t be undone. Your settings (theme, day end, week start) and layouts stay.</p>
       <Field label="Type CLEAR to confirm" id="clear-confirm">
         {(p) => <input {...p} value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="CLEAR" autoComplete="off" />}
       </Field>

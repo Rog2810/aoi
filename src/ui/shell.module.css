@@ -41,7 +41,7 @@
 .breakdown .tag { justify-content: flex-start; }
 .breakdown .tag svg:last-child { margin-left: auto; }
 .zero { opacity: 0.45; }
-/* Today's numbers (Home only). */
+/* Today's numbers (Home, and layouts with the Session widget). */
 .stat { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; }
 .stat b { font: 600 var(--stat-size)/1 var(--num); font-variant-numeric: tabular-nums; text-shadow: var(--num-shadow); }
 .stat small { font: 500 calc(10px * var(--ls))/1 var(--label); letter-spacing: calc(0.14em * var(--track)); text-transform: var(--caps); color: var(--ink2); }
