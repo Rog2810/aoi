@@ -4,10 +4,11 @@
  */
 import { labelsOf, type LabelKind } from "@/core/commands/labels";
 import { sessionsOf, spentMinutes } from "@/core/derive";
-import type { Category, DateKey, ID, Tag, Task, TaskType } from "@/core/model";
+import type { Category, DateKey, ID, Iso, Tag, Task, TaskType } from "@/core/model";
 import type { Snapshot } from "@/core/snapshot";
 import { comingUp, isCurrent } from "@/features/events/view";
-import { plural } from "@/ui/format";
+import { toDateKey } from "@/lib/dates";
+import { longDate, plural, timeOf } from "@/ui/format";
 
 export type Label = Category | Tag | TaskType;
 
@@ -30,6 +31,19 @@ export function usesText(uses: { tasks: number; events: number; projects: number
   const parts = [uses.tasks && plural(uses.tasks, "task"), uses.events && plural(uses.events, "event"), uses.projects && plural(uses.projects, "project")].filter(Boolean);
   return parts.length ? parts.join(" · ") : "Not used";
 }
+
+/** How much there is of everything, for the Clear and Restore questions. */
+export const dataCounts = (snap: Snapshot): (readonly [name: string, n: number])[] => [
+  ["Tasks", snap.tasks.length],
+  ["Events", snap.events.length],
+  ["Sessions", snap.sessions.length],
+  ["Reminders", snap.reminders.length],
+  ["Projects", snap.projects.length],
+  ["Labels", snap.categories.length + snap.tags.length + snap.taskTypes.length],
+];
+
+/** A stored moment in local time: "December 10, 2026, 14:32". */
+export const momentText = (iso: Iso): string => `${longDate(toDateKey(new Date(iso)))}, ${timeOf(iso)}`;
 
 /** One line of the "Coming up" list in the details panel. */
 export interface UpcomingItem { key: string; date: DateKey; kind: "Task" | "Event"; title: string; overdue: boolean }

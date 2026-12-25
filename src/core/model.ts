@@ -186,6 +186,8 @@ export interface Settings {
   sound: boolean;
   /** The layout on show on the Layouts page. If it is null or gone, the first one shows. */
   layoutId: ID | null;
+  /** When the last backup file was made, or null if never. */
+  lastBackupAt: Iso | null;
 }
 
 /** One widget's place on a layout, in grid cells (core/layout.ts). `widget` is an id from features/home/widgets. */

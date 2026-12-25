@@ -112,6 +112,12 @@
 .counts { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 14px; font-size: 13px; }
 .counts li { display: flex; justify-content: space-between; padding: 5px 8px; background: var(--sunk); }
 .counts b { font: 600 13px/1 var(--num); }
+.compare { width: 100%; border-collapse: collapse; font-size: 13px; }
+.compare th, .compare td { padding: 6px 8px; text-align: right; }
+.compare tbody th { text-align: left; font-weight: inherit; }
+.compare tbody tr { background: var(--sunk); border-bottom: 3px solid var(--float); }
+.compare tbody td { width: 30%; font: 600 13px/1 var(--num); font-variant-numeric: tabular-nums; }
+.compare thead th { font: 600 calc(10px * var(--ls))/1.2 var(--label); letter-spacing: calc(0.1em * var(--track)); text-transform: var(--caps); color: var(--ink2); }
 
 /* ---------- Labels ---------- */
 .tabs { width: 460px; max-width: 100%; }
