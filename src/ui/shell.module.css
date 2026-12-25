@@ -55,8 +55,9 @@
    around a fixed middle row, so every diamond sits on the line. */
 .track { position: absolute; left: 60px; right: 60px; top: 50%; height: 1px; margin-top: -0.5px; background: var(--line); }
 .items { position: absolute; inset: 0 60px; margin: 0; padding: 0; list-style: none; display: flex; justify-content: space-between; }
+.items li { flex: 0 1 110px; min-width: 0; } /* they get narrower together when the window is */
 .item {
-  position: relative; width: 110px; height: 100%;
+  position: relative; width: 100%; height: 100%;
   display: grid; grid-template-rows: 1fr 11px 1fr; justify-items: center; row-gap: 10px;
   color: var(--ink); text-decoration: none;
   animation: drop 0.36s var(--ease) both; animation-delay: var(--d);

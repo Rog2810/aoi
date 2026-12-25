@@ -15,7 +15,7 @@ const within = (day: DateKey, from: DateKey, days: number) => day >= from && day
  * A session's worked minutes by day. Sessions saved before the split was kept count on a single day: the day they
  * were closed or, still open, the day they were last saved.
  */
-function workByDay(s: Session, dayEnd: number): Record<DateKey, number> {
+export function workByDay(s: Session, dayEnd: number): Record<DateKey, number> {
   if (s.workedByDay) return s.workedByDay;
   const minutes = workMinutes(s);
   return minutes > 0 ? { [s.closed?.day ?? dayOf(new Date(s.updatedAt), dayEnd)]: minutes } : {};

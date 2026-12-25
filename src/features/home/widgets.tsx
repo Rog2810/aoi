@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { Size } from "@/core/layout";
 import { nowMinute } from "@/features/timebox/view";
 import type { IconName } from "@/ui/icons";
+import WeekWidget from "@/features/report/WeekWidget";
 import Agenda from "./Agenda";
 import MonthCalendar from "./MonthCalendar";
 import Reminders from "./Reminders";
@@ -54,6 +55,11 @@ export const WIDGETS: Widget[] = [
     id: "reminders", name: "Reminders", icon: "bell", about: "Things that come round again, and the days since you did them.",
     size: { w: 8, h: 6 }, min: { w: 5, h: 4 },
     render: (p) => <Reminders snap={p.snap} today={p.today} onError={p.onError} />,
+  },
+  {
+    id: "week", name: "Week", icon: "report", about: "The time you worked each day this week, session by session.",
+    size: { w: 10, h: 8 }, min: { w: 8, h: 7 },
+    render: (p) => <WeekWidget snap={p.snap} today={p.today} />,
   },
 ];
 

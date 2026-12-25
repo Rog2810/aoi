@@ -1,0 +1,255 @@
+/** What the weekly report shows, worked out from the snapshot. Pure functions, so they are easy to test. */
+import { weekStartOf } from "@/core/day";
+import { lookups } from "@/core/derive";
+import type { Category, DateKey, ID, Session } from "@/core/model";
+import type { Snapshot } from "@/core/snapshot";
+import { workByDay } from "@/core/worked";
+import { addDays, daysBetween } from "@/lib/dates";
+import { colorVar, namesOf } from "@/ui/categories";
+import { duration } from "@/ui/format";
+
+/** Which category the report is about: one category's id, NO_CATEGORY for work without one, or null for everything. */
+export type Filter = ID | null;
+export const NO_CATEGORY = "";
+
+/** One session's work on one day: a block of that day's bar. */
+export interface Block {
+  sessionId: ID;
+  title: string;
+  /** The session's number within its task or project. */
+  number: number | undefined;
+  /** Worked on this day, and on every day together (more when the session was carried over to another day). */
+  minutes: number;
+  sessionMinutes: number;
+  finished: boolean;
+  /** The category its time counts under (see countsUnder), or NO_CATEGORY. */
+  category: ID;
+  /** Every category it has: "School, Work". Empty without one. */
+  categoryNames: string;
+}
+
+export interface ReportDay {
+  date: DateKey;
+  isToday: boolean;
+  /** Part of the averages: not still to come, and not before the first day anything was worked. */
+  counted: boolean;
+  minutes: number;
+  /** Bottom of the bar first. */
+  blocks: Block[];
+}
+
+export interface Totals {
+  minutes: number;
+  /** Per counted day, days off included as zero. Null when no day counts yet. */
+  dailyAverage: number | null;
+  /** Time worked divided by the sessions worked on. Null when there were none. */
+  sessionAverage: number | null;
+  finished: number;
+  missed: number;
+  best: { date: DateKey; minutes: number } | null;
+}
+
+export interface WeekReport { days: ReportDay[]; week: Totals; all: Totals }
+
+/* ---------------------------------------------------------------- where the time counts */
+
+/**
+ * The category a task's or project's time counts under: its first one that still exists. That is also the one that
+ * gives it its colour everywhere in Aoi, and counting time once makes the categories add up to the total.
+ */
+const countsUnder = (categoryIds: ID[], categories: Category[]): ID => categoryIds.find((id) => categories.some((c) => c.id === id)) ?? NO_CATEGORY;
+
+interface Owner { title: string; category: ID; categoryNames: string }
+
+/** The task or project a session belongs to. One that no longer exists still has its time counted, without a category. */
+function ownerFinder(snap: Snapshot): (ownerId: ID) => Owner {
+  const owners = new Map<ID, Owner>(
+    [...snap.tasks, ...snap.projects].map((o) => [o.id, { title: o.title, category: countsUnder(o.categoryIds, snap.categories), categoryNames: namesOf(o.categoryIds, snap.categories) }]),
+  );
+  return (id) => owners.get(id) ?? { title: "Deleted task", category: NO_CATEGORY, categoryNames: "" };
+}
+
+interface Work { session: Session; date: DateKey; minutes: number }
+
+/** Every session's minutes, one entry for each day it was worked on. */
+const allWork = (snap: Snapshot): Work[] =>
+  snap.sessions.flatMap((session) =>
+    Object.entries(workByDay(session, snap.settings.dayEndMinute))
+      .filter(([, minutes]) => minutes > 0)
+      .map(([date, minutes]) => ({ session, date, minutes })),
+  );
+
+const earliest = (dates: DateKey[]): DateKey | null => dates.reduce<DateKey | null>((a, b) => (a === null || b < a ? b : a), null);
+
+/** The first day of the earliest week with anything to report, or null when there is nothing yet. */
+export function firstWeek(snap: Snapshot): DateKey | null {
+  const first = earliest([...allWork(snap).map((w) => w.date), ...snap.missed.map((m) => m.date)]);
+  return first && weekStartOf(first, snap.settings.weekStart);
+}
+
+/* ---------------------------------------------------------------- the report */
+
+function totals(work: Work[], countedDays: number, finished: number, missed: number): Totals {
+  const minutes = work.reduce((n, w) => n + w.minutes, 0);
+  const sessions = new Set(work.map((w) => w.session.id)).size;
+  const byDay = new Map<DateKey, number>();
+  for (const w of work) byDay.set(w.date, (byDay.get(w.date) ?? 0) + w.minutes);
+  let best: Totals["best"] = null;
+  // The earlier day wins a tie.
+  for (const date of [...byDay.keys()].sort()) if (!best || byDay.get(date)! > best.minutes) best = { date, minutes: byDay.get(date)! };
+  return {
+    minutes,
+    dailyAverage: countedDays > 0 ? Math.round(minutes / countedDays) : null,
+    sessionAverage: sessions > 0 ? Math.round(minutes / sessions) : null,
+    finished, missed, best,
+  };
+}
+
+/**
+ * The order of a day's blocks, from the bottom of the bar: sessions finished that day in the order they were
+ * finished, then the ones left open or carried over to a later day (those were still going when the day ended).
+ */
+function byTime(a: Work, b: Work): number {
+  const key = ({ session: s, date }: Work) => (s.closed?.day === date ? `0 ${s.closed.at}` : `1 ${s.updatedAt}`);
+  return key(a).localeCompare(key(b)) || a.session.seq - b.session.seq;
+}
+
+/** The week starting on `from`, next to all time, for everything or for one category. */
+export function weekReport(snap: Snapshot, from: DateKey, today: DateKey, filter: Filter): WeekReport {
+  const to = addDays(from, 6);
+  const inWeek = (date: DateKey) => from <= date && date <= to;
+  const ownerOf = ownerFinder(snap);
+  const shown = (x: { ownerId: ID }) => filter === null || ownerOf(x.ownerId).category === filter;
+
+  const everything = allWork(snap);
+  // The same first day whatever the category, so the categories' averages add up to the average of everything.
+  const first = earliest(everything.map((w) => w.date));
+  const counted = (date: DateKey) => first !== null && first <= date && date <= today;
+
+  const work = everything.filter((w) => shown(w.session));
+  const finished = snap.sessions.filter((s) => s.closed?.by === "user" && shown(s));
+  const missed = snap.missed.filter(shown);
+  const { numbers } = lookups(snap);
+
+  const days = Array.from({ length: 7 }, (_, i): ReportDay => {
+    const date = addDays(from, i);
+    const blocks = work.filter((w) => w.date === date).sort(byTime).map(({ session: s, minutes }): Block => ({
+      sessionId: s.id, number: numbers.get(s.id), minutes, finished: Boolean(s.closed), ...ownerOf(s.ownerId),
+      sessionMinutes: Object.values(workByDay(s, snap.settings.dayEndMinute)).reduce((n, m) => n + m, 0),
+    }));
+    return { date, isToday: date === today, counted: counted(date), minutes: blocks.reduce((n, b) => n + b.minutes, 0), blocks };
+  });
+
+  return {
+    days,
+    week: totals(work.filter((w) => inWeek(w.date)), days.filter((d) => d.counted).length, finished.filter((s) => inWeek(s.closed!.day)).length, missed.filter((m) => inWeek(m.date)).length),
+    all: totals(work, first ? Math.max(0, daysBetween(first, today) + 1) : 0, finished.length, missed.length),
+  };
+}
+
+/* ---------------------------------------------------------------- categories */
+
+/** How a category is drawn: its colour, and two letters so that colour is never the only clue. */
+export interface CategoryLook { name: string; color: string; code: string }
+export type Looks = Map<ID, CategoryLook>;
+
+/**
+ * Two letters for each category, none of them the same: the first letter with the next one that is still free
+ * (School SC, Science SI). A name with nothing left to try gets a number instead.
+ */
+export function categoryLooks(categories: Category[]): Looks {
+  const used = new Set<string>();
+  const looks: Looks = new Map();
+  categories.forEach((c, i) => {
+    const [first, ...rest] = [...c.name.toUpperCase()].filter((ch) => /[\p{L}\p{N}]/u.test(ch));
+    const code = rest.map((ch) => first + ch).find((x) => !used.has(x)) ?? `${first ?? ""}${i + 1}`;
+    used.add(code);
+    looks.set(c.id, { name: c.name, color: colorVar(c.color), code });
+  });
+  return looks.set(NO_CATEGORY, { name: "No category", color: colorVar("none"), code: "–" });
+}
+
+export interface CategoryTime { id: ID; minutes: number }
+
+/** Each category's time in the week, in the user's order. "No category" is listed only if work without one was ever done. */
+export function categoryTimes(snap: Snapshot, from: DateKey): CategoryTime[] {
+  const to = addDays(from, 6);
+  const ownerOf = ownerFinder(snap);
+  const times = new Map<ID, number>(snap.categories.map((c) => [c.id, 0]));
+  for (const w of allWork(snap)) {
+    const id = ownerOf(w.session.ownerId).category;
+    times.set(id, (times.get(id) ?? 0) + (from <= w.date && w.date <= to ? w.minutes : 0));
+  }
+  return [...times].map(([id, minutes]) => ({ id, minutes }));
+}
+
+/* ---------------------------------------------------------------- drawing */
+
+const STEPS = [15, 30, 60, 120, 180, 240, 360];
+
+/** The time axis: at most five even steps, tall enough for `max` minutes. */
+export function timeAxis(max: number): { top: number; ticks: number[] } {
+  const need = Math.max(max, 60);
+  const step = STEPS.find((s) => need <= s * 5) ?? STEPS[STEPS.length - 1];
+  const top = Math.ceil(need / step) * step;
+  return { top, ticks: Array.from({ length: top / step + 1 }, (_, i) => i * step) };
+}
+
+/** Where the keyboard is in the chart: a day and one of its sessions. */
+export interface Spot { date: DateKey; sessionId: ID }
+
+/**
+ * The block an arrow key moves to: up and down within a day, left and right to the nearest day with work, Home and
+ * End to the first and last. Null when there is nowhere to go, or for any other key.
+ */
+export function moveSpot(days: ReportDay[], at: Spot, key: string): Spot | null {
+  const d = days.findIndex((x) => x.date === at.date);
+  const b = days[d]?.blocks.findIndex((x) => x.sessionId === at.sessionId) ?? -1;
+  if (b < 0) return null;
+  const spot = (day: ReportDay | undefined, i: number): Spot | null => {
+    const block = day?.blocks[Math.min(i, day.blocks.length - 1)];
+    return day && block ? { date: day.date, sessionId: block.sessionId } : null;
+  };
+  const worked = (x: ReportDay) => x.blocks.length > 0;
+  switch (key) {
+    case "ArrowUp": return b + 1 < days[d].blocks.length ? spot(days[d], b + 1) : null;
+    case "ArrowDown": return b > 0 ? spot(days[d], b - 1) : null;
+    case "ArrowRight": return spot(days.slice(d + 1).find(worked), b);
+    case "ArrowLeft": return spot(days.slice(0, d).findLast(worked), b);
+    case "Home": return spot(days.find(worked), 0);
+    case "End": return spot(days.findLast(worked), 0);
+    default: return null;
+  }
+}
+
+/* ---------------------------------------------------------------- words */
+
+/** A length of time in little space: "45m", "2h", "2h 05". */
+export const shortTime = (minutes: number): string => {
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return h === 0 ? `${m}m` : m === 0 ? `${h}h` : `${h}h ${String(m).padStart(2, "0")}`;
+};
+
+const utcDate = (key: DateKey) => new Date(`${key}T00:00:00Z`);
+
+/** "Dec 21 – 27", with the year when it isn't this one. */
+export function weekRange(from: DateKey, today: DateKey): string {
+  const to = addDays(from, 6);
+  const year = to.slice(0, 4) === today.slice(0, 4) ? undefined : "numeric";
+  return new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", year, timeZone: "UTC" }).formatRange(utcDate(from), utcDate(to));
+}
+
+/** "Mon", and "Monday, Dec 21" for screen readers. */
+export const weekday = (key: DateKey): string => new Intl.DateTimeFormat(undefined, { weekday: "short", timeZone: "UTC" }).format(utcDate(key));
+export const fullDay = (key: DateKey): string => new Intl.DateTimeFormat(undefined, { weekday: "long", month: "short", day: "numeric", timeZone: "UTC" }).format(utcDate(key));
+
+/** "Session 2", "Session 2, not finished yet", or "Session 2, 30 of 75 min (the rest on another day)". */
+export function sessionText(b: Block): string {
+  const name = b.number === undefined ? "Session" : `Session ${b.number}`;
+  if (b.sessionMinutes > b.minutes) return `${name}, ${b.minutes} of ${b.sessionMinutes} min (the rest on another day)`;
+  return b.finished ? name : `${name}, not finished yet`;
+}
+
+/** Everything about a block in one line, for screen readers. */
+export const blockLabel = (b: Block, date: DateKey): string => `${fullDay(date)}: ${duration(b.minutes)}, ${b.title}. ${sessionText(b)}. ${b.categoryNames || "No category"}.`;
