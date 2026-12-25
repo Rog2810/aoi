@@ -39,6 +39,7 @@ export const dataCounts = (snap: Snapshot): (readonly [name: string, n: number])
   ["Sessions", snap.sessions.length],
   ["Reminders", snap.reminders.length],
   ["Projects", snap.projects.length],
+  ["Classes", snap.classes.length],
   ["Labels", snap.categories.length + snap.tags.length + snap.taskTypes.length],
 ];
 

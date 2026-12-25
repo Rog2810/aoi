@@ -8,8 +8,9 @@ import { isDateKey, toDateKey } from "../../lib/dates";
 import { ChangeBuilder, TABLES, type TableName, type Tables } from "../changeset";
 import { done, execute, type Command } from "../command";
 import { MAX_DAY_END_MINUTE } from "../day";
+import { areMarks, type Marks } from "../grades";
 import { layoutProblem } from "../layout";
-import { CATEGORY_COLORS, type Base, type DraftSession, type Iso, type Meta, type PlacedWidget, type Session, type SlotTime } from "../model";
+import { CATEGORY_COLORS, type Assignment, type Base, type ClassPart, type DraftSession, type Iso, type Meta, type PlacedWidget, type Session, type SlotTime } from "../model";
 import { fromRecords, toRecords, type Records, type Snapshot } from "../snapshot";
 import { pauseTimer } from "./timer";
 
@@ -69,7 +70,8 @@ const minutesByDay: Check = (v) => isObject(v) && Object.entries(v).every(([k, m
 const CHECKS: { [K in Exclude<TableName, "meta">]: Checks<Tables[K]> } = {
   tasks: {
     ...base, ...labels, title: text, notes: maybe(text), startDate: maybe(day), dueDate: day, dueTime: maybe(clock), preferredSessionMinutes: maybe(number),
-    typeId: maybe(text), parentId: maybe(text), projectId: maybe(text), closed: maybe(shape({ at: moment, day, kind: oneOf("completed", "cancelled") })),
+    typeId: maybe(text), parentId: maybe(text), projectId: maybe(text), classId: maybe(text), assignmentId: maybe(text),
+    closed: maybe(shape({ at: moment, day, kind: oneOf("completed", "cancelled") })),
   },
   sessions: {
     ...base, ownerType: oneOf("task", "project"), ownerId: id, seq: number, plannedMinutes: number, defaultMinutes: maybe(number), workedMinutes: number,
@@ -90,6 +92,14 @@ const CHECKS: { [K in Exclude<TableName, "meta">]: Checks<Tables[K]> } = {
     ...base, name: text, order: number,
     widgets: (v) => listOf(shape<PlacedWidget>({ widget: id, x: number, y: number, w: number, h: number }))(v) && layoutProblem(v as PlacedWidget[]) === null,
   },
+  classes: {
+    ...base, name: text, code: maybe(text), color: oneOf(...CATEGORY_COLORS), goal: maybe(number), order: number,
+    parts: listOf(shape<ClassPart>({ id, name: text, weight: number, dropLowest: number })),
+  },
+  assignments: {
+    ...base, classId: id, partId: id, title: text, dueDate: maybe(day), excused: maybe(flag), order: number,
+    grade: maybe((v) => shape<NonNullable<Assignment["grade"]>>({ score: number, outOf: number, day })(v) && areMarks(v as Marks)),
+  },
 };
 
 const META: { [M in Meta as M["id"]]: Checks<M> } = {
@@ -98,6 +108,7 @@ const META: { [M in Meta as M["id"]]: Checks<M> } = {
   settings: {
     id, dayEndMinute: (v) => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= MAX_DAY_END_MINUTE, weekStart: oneOf(0, 1),
     theme: text, mode: oneOf("system", "light", "dark"), sound: flag, layoutId: orNull(text), lastBackupAt: orNull(moment),
+    showClasses: maybe(flag), // backups from before Classes don't have it
   },
   draft: {
     id, startedAt: moment,
@@ -110,7 +121,7 @@ const META: { [M in Meta as M["id"]]: Checks<M> } = {
 
 const WORDS: Record<TableName, string> = {
   tasks: "Task", sessions: "Session", slots: "Scheduled time", events: "Event", projects: "Project", reminders: "Reminder", missed: "Missed session",
-  categories: "Category", tags: "Tag", taskTypes: "Task type", layouts: "Layout", meta: "Setting",
+  categories: "Category", tags: "Tag", taskTypes: "Task type", layouts: "Layout", classes: "Class", assignments: "Assignment", meta: "Setting",
 };
 
 /** Where a table's list goes wrong ("Task 3, dueDate"), or null. Ids, and the session of a slot, may appear once. */

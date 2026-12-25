@@ -21,7 +21,7 @@ describe("settings view", () => {
   });
   it("counts what's in Aoi, with all kinds of label together", () => {
     const s: Snapshot = { ...emptySnapshot(), tasks: [task("a")], sessions: [session("s", "a", 1), session("s2", "a", 2)], categories: [cat("a", 1)], taskTypes: [{ id: "z", ...stamp, name: "Zebra" }] };
-    expect(Object.fromEntries(dataCounts(s))).toEqual({ Tasks: 1, Events: 0, Sessions: 2, Reminders: 0, Projects: 0, Labels: 2 });
+    expect(Object.fromEntries(dataCounts(s))).toEqual({ Tasks: 1, Events: 0, Sessions: 2, Reminders: 0, Projects: 0, Classes: 0, Labels: 2 });
   });
   it("shows a stored moment in local time", () => {
     expect(momentText(new Date(2026, 11, 3, 9, 5).toISOString())).toMatch(/2026.*, 09:05$/);

@@ -6,6 +6,7 @@ import { done, type Command } from "../src/core/command";
 import { makeBackup, readBackup, replaceAll } from "../src/core/commands/backup";
 import { loadDemoData } from "../src/core/commands/data";
 import { draftPlan, inDraft, keepDraft, startDraft } from "../src/core/commands/draft";
+import { createClass } from "../src/core/commands/classes";
 import { resizeSession, scheduleSession } from "../src/core/commands/schedule";
 import { createTask } from "../src/core/commands/tasks";
 import { minutesWorked } from "../src/core/worked";
@@ -118,5 +119,26 @@ describe("store", () => {
     expect(s.tasks.map((t) => t.title)).toEqual(["Lab"]);
     expect(s.settings).toMatchObject({ dayEndMinute: 120, theme: "quiet", layoutId: null });
     expect(s.layouts).toEqual([]);
+  });
+
+  it("opens data saved before classes existed, and can save a class next to it", async () => {
+    const name = `aoi-old-${Math.random()}`;
+    const old = new Dexie(name);
+    old.version(1).stores({ tasks: "id, parentId, projectId", sessions: "id, ownerId", slots: "id, &sessionId, date", events: "id, date", projects: "id", reminders: "id", missed: "id, date", meta: "id" });
+    old.version(2).stores({ categories: "id", tags: "id", taskTypes: "id" });
+    old.version(3).stores({ layouts: "id" });
+    await old.table("tasks").put({ id: "t", ...stamp, title: "Lab", dueDate: "2026-12-10", categoryIds: [], tagIds: [] });
+    await old.table("layouts").put({ id: "l", ...stamp, name: "Focus", order: 1, widgets: [] });
+    await old.table("meta").put({ id: "settings", dayEndMinute: 120, weekStart: 0, theme: "quiet", mode: "dark", sound: false, layoutId: "l" });
+    old.close();
+
+    const store = new AoiStore(name);
+    const r = await run(store, createClass, { id: "c", name: "Cell Biology", color: "sage", parts: [{ name: "Labs", weight: 100, count: 2, dropLowest: 0 }] });
+    expect(r.ok).toBe(true);
+    const s = await readSnapshot(store);
+    expect(s.tasks.map((t) => t.title)).toEqual(["Lab"]);
+    expect(s.layouts.map((l) => l.name)).toEqual(["Focus"]);
+    expect(s.settings).toMatchObject({ dayEndMinute: 120, theme: "quiet", layoutId: "l", showClasses: true });
+    expect(s.assignments.map((a) => a.title)).toEqual(["Lab 1", "Lab 2"]);
   });
 });

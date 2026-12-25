@@ -38,7 +38,7 @@ export default function DataPanel({ snap, onNotice }: { snap: Snapshot; onNotice
         <div className={`${s.dataRow} ${s.warn}`}>
           <b>Broken links</b>
           <Button size="small" onClick={() => void fixLinks()}>Remove them</Button>
-          <p className={s.help}>{brokenWords} {brokenTotal === 1 ? "points" : "point"} at categories, tags or task types that no longer exist. They already show as having none; this tidies them up for good.</p>
+          <p className={s.help}>{brokenWords} {brokenTotal === 1 ? "points" : "point"} at categories, tags, task types or classes that no longer exist. They already show as having none; this tidies them up for good.</p>
         </div>
       )}
       <div className={s.dataRow}>
@@ -59,7 +59,7 @@ export default function DataPanel({ snap, onNotice }: { snap: Snapshot; onNotice
       <div className={s.dataRow}>
         <b>Clear all data</b>
         <Button size="small" variant="danger" disabled={empty} onClick={() => setClearing(true)}>Clear…</Button>
-        <p className={s.help}>Deletes every task, event, session and label. Settings and layouts stay.</p>
+        <p className={s.help}>Deletes every task, event, session, class and label. Settings and layouts stay.</p>
       </div>
 
       <ClearDialog open={clearing} snap={snap} onClose={() => setClearing(false)} onNotice={onNotice} onSave={backup.save} />

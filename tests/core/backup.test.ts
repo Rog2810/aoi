@@ -17,7 +17,7 @@ const closed = { at: "2026-11-30T09:00:00.000Z", day: "2026-11-30" };
 const full: Snapshot = {
   ...emptySnapshot(),
   tasks: [
-    task("a", { notes: "Zoë’s “notes” 📚\nline 2", startDate: "2026-11-28", dueTime: "23:59", preferredSessionMinutes: 45, categoryIds: ["c"], tagIds: ["g"], typeId: "y", projectId: "p" }),
+    task("a", { notes: "Zoë’s “notes” 📚\nline 2", startDate: "2026-11-28", dueTime: "23:59", preferredSessionMinutes: 45, categoryIds: ["c"], tagIds: ["g"], typeId: "y", projectId: "p", classId: "k", assignmentId: "q" }),
     task("b", { parentId: "a", closed: { ...closed, kind: "cancelled" } }),
   ],
   sessions: [
@@ -34,9 +34,14 @@ const full: Snapshot = {
   tags: [{ id: "g", ...stamp, name: "Reading", order: 1, notes: "n" }],
   taskTypes: [{ id: "y", ...stamp, name: "Essay", notes: "n" }],
   layouts: [{ id: "l", ...stamp, name: "Focus", order: 1, widgets: [{ widget: "timer", x: 0, y: 0, w: 12, h: 16 }] }],
+  classes: [{ id: "k", ...stamp, name: "Biology", code: "BIO 101", color: "slate", goal: 85, order: 1, parts: [{ id: "kp", name: "Labs", weight: 25, dropLowest: 1 }] }],
+  assignments: [
+    { id: "q", ...stamp, classId: "k", partId: "kp", title: "Lab 1", dueDate: "2026-12-10", grade: { score: 18, outOf: 20, day: "2026-12-12" }, order: 1 },
+    { id: "q2", ...stamp, classId: "k", partId: "kp", title: "Lab 2", excused: true, order: 2 },
+  ],
   timer: { id: "timer", sessionId: "s1", runningSince: null, bankedSeconds: 720, lastActiveAt: "2026-12-01T11:50:00.000Z" },
   queue: { id: "queue", day: "2026-12-01", skipped: ["s3"], pinnedId: "s1" },
-  settings: { id: "settings", dayEndMinute: 180, weekStart: 0, theme: "quiet", mode: "dark", sound: true, layoutId: "l", lastBackupAt: null },
+  settings: { id: "settings", dayEndMinute: 180, weekStart: 0, theme: "quiet", mode: "dark", sound: true, layoutId: "l", lastBackupAt: null, showClasses: false },
   draft: {
     id: "draft", startedAt: "2026-12-01T09:00:00.000Z",
     sessions: [
@@ -109,6 +114,15 @@ describe("checking a backup file", () => {
     delete f.data.layouts;
     expect(problem(f)).toBeNull();
   });
+  it("reads one from before Classes, and shows Classes then", () => {
+    const f = parsed();
+    delete f.data.classes;
+    delete f.data.assignments;
+    delete f.data.meta[2].showClasses;
+    const { snap } = read(JSON.stringify(f));
+    expect(snap.settings.showClasses).toBe(true);
+    expect([snap.classes, snap.assignments]).toEqual([[], []]);
+  });
   it("has one of every table to test with", () => {
     for (const t of TABLES) expect(parsed().data[t].length, t).toBeGreaterThan(0);
   });
@@ -134,6 +148,8 @@ describe("checking a backup file", () => {
       ["Event 1, startMinute", (d) => (d.events[0].startMinute = null)],
       ["Category 1, color", (d) => (d.categories[0].color = "neon")],
       ["Layout 1, widgets", (d) => (d.layouts[0].widgets[0].w = 99)],
+      ["Class 1, parts", (d) => delete d.classes[0].parts[0].weight],
+      ["Assignment 1, grade", (d) => (d.assignments[0].grade.outOf = 0)],
       ["Setting 3, dayEndMinute", (d) => (d.meta[2].dayEndMinute = 5000)],
       ["Setting 4, sessions", (d) => (d.meta[3].sessions[0].slot.date = "someday")],
       ["Setting 4, sessions", (d) => delete d.meta[3].sessions[1].session.ownerId],

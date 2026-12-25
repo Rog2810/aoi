@@ -6,7 +6,7 @@ import { toRecords, type Snapshot } from "../snapshot";
 
 /** True when there is nothing of the user's own yet (settings and layouts don't count). */
 export const isEmptyData = (s: Snapshot) =>
-  !s.tasks.length && !s.sessions.length && !s.events.length && !s.projects.length && !s.reminders.length && !s.categories.length && !s.tags.length && !s.taskTypes.length;
+  !s.tasks.length && !s.sessions.length && !s.events.length && !s.projects.length && !s.reminders.length && !s.categories.length && !s.tags.length && !s.taskTypes.length && !s.classes.length;
 
 /** True when there are no tasks, events or projects yet (the Tasks page shows its welcome panel then). */
 export const hasNoWork = (s: Snapshot) => !s.tasks.length && !s.events.length && !s.projects.length;
@@ -118,34 +118,36 @@ export const loadDemoData: Command<void> = (ctx) => {
   return done(b);
 };
 
-/** Which label ids exist, for spotting links to deleted ones. */
-function labelIds(s: Snapshot) {
-  return { cats: new Set(s.categories.map((c) => c.id)), tags: new Set(s.tags.map((t) => t.id)), types: new Set(s.taskTypes.map((t) => t.id)) };
+/** Which labels, classes and assignments exist, for spotting links to deleted ones. */
+function knownIds(s: Snapshot) {
+  return { cats: new Set(s.categories.map((c) => c.id)), tags: new Set(s.tags.map((t) => t.id)), types: new Set(s.taskTypes.map((t) => t.id)), classes: new Set(s.classes.map((c) => c.id)), assignments: new Set(s.assignments.map((a) => a.id)) };
 }
 
 /**
  * The same record with links to missing categories and tags removed, or null when it had none.
- * (Tasks also lose a missing task type; see cleanTask.)
+ * (Tasks also lose a missing task type, class or assignment; see cleanTask.)
  */
-function cleanLinks<R extends { categoryIds: string[]; tagIds: string[] }>(r: R, ids: ReturnType<typeof labelIds>): R | null {
+function cleanLinks<R extends { categoryIds: string[]; tagIds: string[] }>(r: R, ids: ReturnType<typeof knownIds>): R | null {
   const categoryIds = r.categoryIds.filter((id) => ids.cats.has(id));
   const tagIds = r.tagIds.filter((id) => ids.tags.has(id));
   if (categoryIds.length === r.categoryIds.length && tagIds.length === r.tagIds.length) return null;
   return { ...r, categoryIds, tagIds };
 }
-function cleanTask(t: Task, ids: ReturnType<typeof labelIds>): Task | null {
-  const typeGone = t.typeId !== undefined && !ids.types.has(t.typeId);
+function cleanTask(t: Task, ids: ReturnType<typeof knownIds>): Task | null {
+  const gone: Partial<Task> = {};
+  if (t.typeId !== undefined && !ids.types.has(t.typeId)) gone.typeId = undefined;
+  if (t.classId !== undefined && !ids.classes.has(t.classId)) gone.classId = gone.assignmentId = undefined;
+  if (t.assignmentId !== undefined && !ids.assignments.has(t.assignmentId)) gone.assignmentId = undefined;
   const cleaned = cleanLinks(t, ids);
-  if (!typeGone) return cleaned;
-  return { ...(cleaned ?? t), typeId: undefined };
+  return Object.keys(gone).length ? { ...(cleaned ?? t), ...gone } : cleaned;
 }
 
 /**
- * Tasks, events and projects that point at categories, tags or task types that no longer exist (left over from
- * older data). The app already shows those as missing; Settings counts them and offers to tidy them up.
+ * Tasks, events and projects that point at categories, tags, task types or classes that no longer exist (left over
+ * from older data). The app already shows those as missing; Settings counts them and offers to tidy them up.
  */
 export function brokenLinks(s: Snapshot): { tasks: number; events: number; projects: number } {
-  const ids = labelIds(s);
+  const ids = knownIds(s);
   return {
     tasks: s.tasks.filter((t) => cleanTask(t, ids)).length,
     events: s.events.filter((e) => cleanLinks(e, ids)).length,
@@ -153,9 +155,9 @@ export function brokenLinks(s: Snapshot): { tasks: number; events: number; proje
   };
 }
 
-/** Removes every link to a missing category, tag or task type. Nothing else about the records changes. */
+/** Removes every link to a missing category, tag, task type or class. Nothing else about the records changes. */
 export const removeBrokenLinks: Command<void> = (ctx) => {
-  const ids = labelIds(ctx.snap);
+  const ids = knownIds(ctx.snap);
   const b = new ChangeBuilder();
   for (const t of ctx.snap.tasks) {
     const fixed = cleanTask(t, ids);

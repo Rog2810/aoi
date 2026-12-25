@@ -1,6 +1,6 @@
 import { TABLES, type Changeset, type TableName, type Tables } from "./changeset";
 import { DEFAULT_DAY_END_MINUTE } from "./day";
-import type { CalendarEvent, Category, Draft, Layout, MissedSession, Project, QueueState, Reminder, Session, Settings, Slot, Tag, Task, TaskType, Timer } from "./model";
+import type { Assignment, CalendarEvent, Category, Draft, Layout, MissedSession, Project, QueueState, Reminder, SchoolClass, Session, Settings, Slot, Tag, Task, TaskType, Timer } from "./model";
 import { withWorkByDay } from "./worked";
 
 /** All of the user's data at one moment. Commands read it; the screen is drawn from it. */
@@ -16,6 +16,8 @@ export interface Snapshot {
   tags: Tag[];
   taskTypes: TaskType[];
   layouts: Layout[];
+  classes: SchoolClass[];
+  assignments: Assignment[];
   timer: Timer;
   queue: QueueState;
   settings: Settings;
@@ -23,7 +25,7 @@ export interface Snapshot {
   draft: Draft | null;
 }
 
-export const DEFAULT_SETTINGS: Settings = { id: "settings", dayEndMinute: DEFAULT_DAY_END_MINUTE, weekStart: 1, theme: "original", mode: "system", sound: false, layoutId: null, lastBackupAt: null };
+export const DEFAULT_SETTINGS: Settings = { id: "settings", dayEndMinute: DEFAULT_DAY_END_MINUTE, weekStart: 1, theme: "original", mode: "system", sound: false, layoutId: null, lastBackupAt: null, showClasses: true };
 
 const MODES: readonly string[] = ["system", "light", "dark"];
 
@@ -56,6 +58,8 @@ export function fromRecords(r: Records): Snapshot {
     tags: [...r.tags].sort((a, b) => a.order - b.order),
     taskTypes: [...r.taskTypes].sort((a, b) => a.name.localeCompare(b.name)),
     layouts: [...r.layouts].sort((a, b) => a.order - b.order),
+    classes: [...r.classes].sort((a, b) => a.order - b.order),
+    assignments: [...r.assignments].sort((a, b) => a.order - b.order),
     timer: { ...DEFAULT_TIMER, ...(meta("timer") as Timer | undefined) },
     queue: { ...DEFAULT_QUEUE, ...(meta("queue") as QueueState | undefined) },
     settings,
@@ -76,12 +80,14 @@ export function toRecords(s: Snapshot): Records {
     tags: s.tags,
     taskTypes: s.taskTypes,
     layouts: s.layouts,
+    classes: s.classes,
+    assignments: s.assignments,
     meta: [s.timer, s.queue, s.settings, ...(s.draft ? [s.draft] : [])],
   };
 }
 
 export const emptySnapshot = (): Snapshot =>
-  fromRecords({ tasks: [], sessions: [], slots: [], events: [], projects: [], reminders: [], missed: [], categories: [], tags: [], taskTypes: [], layouts: [], meta: [] });
+  fromRecords({ tasks: [], sessions: [], slots: [], events: [], projects: [], reminders: [], missed: [], categories: [], tags: [], taskTypes: [], layouts: [], classes: [], assignments: [], meta: [] });
 
 /** The snapshot after a changeset, computed in memory (deletes first, then saves, like the database). */
 export function applyToSnapshot(s: Snapshot, c: Changeset): Snapshot {
