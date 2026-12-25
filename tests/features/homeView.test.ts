@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { emptySnapshot, type Snapshot } from "../../src/core/snapshot";
 import type { ReactElement } from "react";
 import { widgetById, type Widget } from "../../src/features/home/widgets";
-import { attention, calendarMonth, reminderCards, shiftMonth, todayRange, upcomingEvents, weekdayNames } from "../../src/features/home/view";
+import { attention, calendarMonth, reminderCards, shiftMonth, taskSpan, todayRange, upcomingEvents, weekdayNames } from "../../src/features/home/view";
 import { at, session, slot, task } from "../core/helpers";
 
 const today = "2026-12-01";
@@ -28,6 +28,18 @@ describe("month calendar", () => {
     expect(cell("2026-12-02").dues.map((x) => x.taskId)).toEqual(["b"]);
     expect(cell(today).isToday).toBe(true);
     expect(cell("2026-12-04").level).toBe(0);
+  });
+  it("starts a task's line and shading on its start date instead of the day it was made", () => {
+    const createdAt = new Date(2026, 11, 2, 12).toISOString();
+    const s: Snapshot = { ...emptySnapshot(), tasks: [task("later", { createdAt, startDate: "2026-12-07", dueDate: "2026-12-09" }), task("earlier", { createdAt, startDate: "2026-12-01", dueDate: "2026-12-03" })] };
+    const days = calendarMonth(s, "2026-12", today).flat();
+    const daysOf = (id: string) => days.filter((c) => c.spans.some((x) => x.taskId === id)).map((c) => c.date);
+    expect(daysOf("later")).toEqual(["2026-12-07", "2026-12-08", "2026-12-09"]);
+    expect(daysOf("earlier")).toEqual(["2026-12-01", "2026-12-02", "2026-12-03"]);
+    expect(days.filter((c) => c.level > 0).map((c) => c.date)).toEqual(["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-07", "2026-12-08", "2026-12-09"]);
+  });
+  it("never starts a line after the due date", () => {
+    expect(taskSpan(task("t", { startDate: "2026-12-20", dueDate: "2026-12-10" }), 240)).toEqual({ from: "2026-12-10", to: "2026-12-10" });
   });
   it("orders a day's tasks like the agenda: due date, due time, then title (not creation order)", () => {
     const made = (h: number) => new Date(2026, 10, 25, h).toISOString();

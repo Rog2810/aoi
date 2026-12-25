@@ -12,7 +12,7 @@ const MAX_DUES = 3;
 
 /**
  * The month at a glance. Darker days carry more open work; the short lines on a day are open tasks running
- * through it (from when they were made to their due date) and the diamonds are due dates. Hovering or opening
+ * through it (from their start date to their due date) and the diamonds are due dates. Hovering or opening
  * a task lights up its span and dims the rest.
  */
 export default function MonthCalendar({ snap, today, active, onHover }: { snap: Snapshot; today: DateKey; active: ID | null; onHover: (id: ID | null) => void }) {

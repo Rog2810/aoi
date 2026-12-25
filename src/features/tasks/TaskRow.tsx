@@ -4,7 +4,7 @@ import { daysLeft, longDate, shortDate, timeOf } from "@/ui/format";
 import { Icon } from "@/ui/icons";
 import { CatMark } from "@/ui/parts";
 import { SessionMarksRow, type MarkItem } from "@/ui/SessionMarks";
-import { sessionCount } from "./view";
+import { sessionCount, startsText } from "./view";
 import s from "./tasks.module.css";
 
 interface Props {
@@ -33,6 +33,7 @@ export default function TaskRow({ task, own, parent, color, today, selected, onO
   const meta = closed
     ? `${closed.kind === "completed" ? "Completed" : "Cancelled"} ${closed.day === today ? "" : `${shortDate(closed.day)}, `}${timeOf(closed.at)}`
     : `${shortDate(task.dueDate)}${task.dueTime ? ` ${task.dueTime}` : ""} · ${count.total ? `${count.done}/${count.total} sessions` : "no sessions"}`;
+  const starts = startsText(task, today);
   const dueWords = left.late ? `${left.n} ${left.n === 1 ? "day" : "days"} overdue` : left.n === 0 ? "due today" : `${left.n} ${left.n === 1 ? "day" : "days"} left`;
 
   return (
@@ -41,14 +42,14 @@ export default function TaskRow({ task, own, parent, color, today, selected, onO
       onMouseEnter={onHover && (() => onHover(true))}
       onMouseLeave={onHover && (() => onHover(false))}
     >
-      <button className={s.open} onClick={onOpen} aria-label={`${task.title}${closed ? `, ${closed.kind}` : `, due ${longDate(task.dueDate)}, ${dueWords}`}. Open details.`}>
+      <button className={s.open} onClick={onOpen} aria-label={`${task.title}${closed ? `, ${closed.kind}` : `, due ${longDate(task.dueDate)}, ${dueWords}${starts ? `, starts ${longDate(task.startDate!)}` : ""}`}. Open details.`}>
         <span className={s.title}><CatMark color={color} />{task.title}</span>
         {marks && marks.length > 0 && !done ? (
           <span className={s.metaRow}><span className={s.meta}>{meta}</span><SessionMarksRow items={marks} taskId={task.id} /></span>
         ) : (
           <span className={s.meta}>{meta}</span>
         )}
-        {parent && <span className={s.meta}>Subtask of {parent.title}</span>}
+        {(starts || parent) && <span className={s.meta}>{[starts, parent && `Subtask of ${parent.title}`].filter(Boolean).join(" · ")}</span>}
       </button>
       {!done && (
         <span className={`${s.days} ${left.late ? s.late : ""}`} aria-hidden="true">

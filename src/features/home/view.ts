@@ -19,7 +19,7 @@ export interface CalendarCell {
   isToday: boolean;
   /** 0-4: how much open work runs through this day (shading). */
   level: 0 | 1 | 2 | 3 | 4;
-  /** Open tasks running through this day, from creation to due date, in the agenda's order. */
+  /** Open tasks running through this day (see taskSpan), in the agenda's order. */
   spans: CalendarSpan[];
   /** Open tasks due this day. */
   dues: CalendarSpan[];
@@ -37,10 +37,10 @@ export const shiftMonth = (month: string, by: number): string => {
 export const monthTitle = (month: string): string =>
   new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${month}-01T00:00:00Z`));
 
-/** The days an open task runs through: from the day it was made (or its due date, if that's earlier) to its due date. */
+/** The days an open task runs through: from its start date, or the day it was made if it has none, to its due date. Never starts after the due date. */
 export function taskSpan(t: Task, dayEnd: number): { from: DateKey; to: DateKey } {
-  const created = dayOf(new Date(t.createdAt), dayEnd);
-  return { from: created < t.dueDate ? created : t.dueDate, to: t.dueDate };
+  const start = t.startDate ?? dayOf(new Date(t.createdAt), dayEnd);
+  return { from: start < t.dueDate ? start : t.dueDate, to: t.dueDate };
 }
 
 /** Six weeks covering the month, starting on the user's week start. */

@@ -52,6 +52,8 @@ export interface TaskType extends Base {
 export interface Task extends Base {
   title: string;
   notes?: string;
+  /** The day its calendar line begins, never after the due date. Missing means the day it was created. It can be worked on before then. */
+  startDate?: DateKey;
   dueDate: DateKey;
   dueTime?: string; // "HH:mm"
   preferredSessionMinutes?: number;

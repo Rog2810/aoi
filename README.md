@@ -24,6 +24,7 @@ Reminders are for things without a deadline that come round again, like watering
 
 ### Tasks
 - See what's not started, in progress and closed today.
+- Give a task a start date if it can wait, such as something for reading week. Its line on the calendar begins that day instead of the day you added it, and you can still work on it sooner.
 - Change anything about a task later. If you change its estimate, Aoi adjusts the sessions you haven't scheduled yet.
 - Add several sessions at once, and delete the ones you don't need.
 - Cancel a task you no longer plan to do and keep the time you worked on it, or delete it completely.

@@ -11,9 +11,9 @@
 .list { list-style: none; margin: 0; padding: 0 2px 0 0; display: flex; flex-direction: column; gap: 6px; max-height: calc(100vh - 200px); overflow: auto; }
 .empty { color: var(--ink2); font-size: 13px; padding: 6px 0; }
 
-/* Task row: title and meta on the left, days left on the right (no box), then the complete button. */
+/* Task row: title and meta on the left, days left on the right (no box), then the complete button. It keeps its height: a full list scrolls. */
 .row {
-  position: relative; display: flex; align-items: stretch; min-height: 58px;
+  position: relative; flex: none; display: flex; align-items: stretch; min-height: 58px;
   background: var(--row);
   clip-path: var(--cut-md); border-radius: var(--r-md);
   transition: background-color var(--fast);
