@@ -1,0 +1,180 @@
+"use client";
+import { useState } from "react";
+import { deleteClass } from "@/core/commands/classes";
+import { assignmentMinutes, classMinutes, classTasks, isWaitingForGrade } from "@/core/classWork";
+import { sessionsFor, spentMinutes, estimateMinutes } from "@/core/derive";
+import { average, droppedIds, partAverage, percentOf, placed, weightTotal, worthEach, type BookPart, type Gradebook, type Tries } from "@/core/grades";
+import type { Assignment, DateKey, ID } from "@/core/model";
+import type { Snapshot } from "@/core/snapshot";
+import { useDispatch } from "@/store/react";
+import { duration, shortDate } from "@/ui/format";
+import { Button, Dialog, Divider, formStyles, Label, Panel, Tabs, Tag, type Say } from "@/ui/parts";
+import AssignmentDialog from "./AssignmentDialog";
+import { ClassMark, DaysLeft, GradeBar, Percent } from "./bits";
+import Calculator from "./Calculator";
+import ClassDialog from "./ClassDialog";
+import { AddGrade } from "./ClassList";
+import GradeChart from "./GradeChart";
+import { comingUp, decimal, roughDuration, taskNote, TITLE_ID } from "./view";
+import s from "./classes.module.css";
+
+type TabId = "grades" | "calc" | "chart" | "next";
+
+interface Props {
+  book: Gradebook;
+  snap: Snapshot;
+  today: DateKey;
+  selected: ID | null;
+  onOpenAssignment: (id: ID) => void;
+  onOpenTask: (id: ID) => void;
+  onBack: () => void;
+  say: Say;
+}
+
+/** One class: where it stands, its grades, and beside them the calculator, the chart and what is coming up. */
+export default function ClassView({ book, snap, today, selected, onOpenAssignment, onOpenTask, onBack, say }: Props) {
+  const dispatch = useDispatch();
+  // Narrow windows show one of the four at a time. Wide ones always show the grades, so "grades" means the calculator there.
+  const [tab, setTab] = useState<TabId>("grades");
+  const [dialog, setDialog] = useState<"edit" | "delete" | "assignment" | null>(null);
+  // Kept here, so they are still there after a look at another tab.
+  const [tries, setTries] = useState<Tries>({});
+  const [others, setOthers] = useState(false);
+  const all = placed(book);
+  const total = weightTotal(book.parts);
+  const dropped = droppedIds(book);
+  const right = tab === "grades" ? "calc" : tab;
+
+  const remove = async () => {
+    setDialog(null);
+    const r = await dispatch(deleteClass, { id: book.id });
+    if (!r.ok) return say(r.error, "error");
+    say(`${book.name} deleted.`);
+    onBack();
+  };
+
+  return (
+    <div className={s.page}>
+      <div className={s.toolbar} data-surface="page">
+        <Button icon="left" aria-label="Back to all classes" onClick={onBack} />
+        <h1 id={TITLE_ID} tabIndex={-1} className={s.pageTitle}>{book.name}</h1>
+        <span className={s.hint}><ClassMark color={book.color} /> {book.code}</span>
+        <span className={s.grow} />
+        <Button onClick={() => setDialog("edit")}>Edit class</Button>
+        <Button variant="danger" onClick={() => setDialog("delete")}>Delete</Button>
+      </div>
+
+      <section className={s.report} aria-label="Grade so far">
+        <span className={`${s.stat} ${s.lead}`}><Percent value={average(book)} /><span className={s.label}><i className={s.keyAverage} aria-hidden="true" />Average so far</span></span>
+        <span className={s.stat}><Percent value={book.goal} /><span className={s.label}><i className={s.keyGoal} aria-hidden="true" />Goal</span></span>
+        <span className={s.stat}><b>{roughDuration(classMinutes(snap, book.id))}</b><span className={s.label}>Time worked</span></span>
+        <GradeBar book={book} />
+      </section>
+
+      <div className={s.narrowTabs}>
+        <Tabs<TabId> idBase="class-narrow" label="Parts of this class" value={tab} onChange={setTab}
+          tabs={[{ id: "grades", label: "Grades" }, { id: "calc", label: "Calculator" }, { id: "chart", label: "Time" }, { id: "next", label: "Next" }]} />
+      </div>
+      <div className={s.halves} data-tab={tab} id="class-narrow-panel">
+        <Panel title="Grades" id="class-grades" count={`${all.filter((x) => x.assignment.grade).length} of ${all.length}`} className={s.left}
+          actions={<Button size="small" icon="plus" onClick={() => setDialog("assignment")}>Add</Button>}>
+          {total !== 100 && (
+            <div className={s.warnBar}>
+              <span>The weights add up to {decimal(total)}%, not 100%. Grades are worked out of {decimal(total)} for now.</span>
+              <Button size="small" onClick={() => setDialog("edit")}>Fix weights</Button>
+            </div>
+          )}
+          <div className={s.colHead} aria-hidden="true"><span /><span className={s.label}>Time</span><span className={s.label}>Grade</span></div>
+          <div className={s.list} data-scroll="">
+            {book.parts.map((p) => <PartGrades key={p.id} book={book} part={p} snap={snap} today={today} dropped={dropped} selected={selected} onOpen={onOpenAssignment} />)}
+          </div>
+        </Panel>
+        <section className={`${s.plate} ${s.right}`} aria-label="Calculator, chart and what is coming up">
+          <div className={s.wideTabs}>
+            <Tabs<TabId> idBase="class" label="Calculator, chart or coming up" value={right} onChange={setTab}
+              tabs={[{ id: "calc", label: "Calculator" }, { id: "chart", label: "Time and grade" }, { id: "next", label: "Coming up" }]} />
+          </div>
+          <div className={s.tabPanel} id="class-panel" role="tabpanel" aria-labelledby={`class-tab-${right}`}>
+            {right === "calc" && <Calculator book={book} tries={tries} onTries={setTries} />}
+            {right === "chart" && <GradeChart book={book} snap={snap} today={today} others={others} onOthers={setOthers} onOpen={onOpenAssignment} />}
+            {right === "next" && <Next book={book} snap={snap} today={today} selected={selected} onOpenAssignment={onOpenAssignment} onOpenTask={onOpenTask} />}
+          </div>
+        </section>
+      </div>
+
+      <ClassDialog open={dialog === "edit"} snap={snap} editing={book.id} onClose={() => setDialog(null)} onSaved={() => { setDialog(null); say("Class saved."); }} />
+      <AssignmentDialog open={dialog === "assignment"} book={book} snap={snap} today={today} onClose={() => setDialog(null)} onSaved={(title) => { setDialog(null); say(`${title} added.`); }} />
+      <Dialog open={dialog === "delete"} title="Delete this class?" onClose={() => setDialog(null)}>
+        <p>“{book.name}” and its grades will be deleted. This can’t be undone. Its tasks and the time you worked on them are kept.</p>
+        <div className={formStyles.actions}>
+          <Button onClick={() => setDialog(null)}>Keep it</Button>
+          <Button variant="danger" onClick={() => void remove()}>Delete</Button>
+        </div>
+      </Dialog>
+    </div>
+  );
+}
+
+/** One part of the grade: its weight and average, then its assignments. */
+function PartGrades({ book, part, snap, today, dropped, selected, onOpen }: {
+  book: Gradebook; part: BookPart; snap: Snapshot; today: DateKey; dropped: Set<ID>; selected: ID | null; onOpen: (id: ID) => void;
+}) {
+  const now = partAverage(part);
+  const several = part.assignments.length > 1;
+  const rule = `${decimal(worthEach(book, part))}% each${part.dropLowest ? ` · lowest ${part.dropLowest === 1 ? "one" : part.dropLowest} dropped` : ""}`;
+  return (
+    <section className={s.part} aria-label={part.name}>
+      <Divider label={part.name} right={
+        <>
+          <span className={s.weight}>{decimal(part.weight)}%{several && <span className={s.wideOnly}> · {rule}</span>}</span>
+          {several && now !== null && <span className={s.num}><span className="sr-only">average </span>{decimal(now)}%</span>}
+        </>
+      } />
+      {part.assignments.map((a) => (
+        <button key={a.id} type="button" className={`${s.row} ${s.gradeRow} ${a.excused || dropped.has(a.id) ? s.off : ""} ${a.id === selected ? s.sel : ""}`} onClick={() => onOpen(a.id)}>
+          <span className={s.text}>
+            <span className={s.name}><span>{a.title}</span>{a.excused ? <Tag soft>Excused</Tag> : dropped.has(a.id) && <Tag soft>Dropped</Tag>}</span>
+            <small>{a.grade ? `Graded ${shortDate(a.grade.day)}` : a.dueDate ? `Due ${shortDate(a.dueDate)}` : "No date yet"}</small>
+          </span>
+          <span className={s.time}>{assignmentMinutes(snap, a.id) > 0 && duration(assignmentMinutes(snap, a.id))}</span>
+          <span className={s.grade}><GradeCell a={a} snap={snap} today={today} /></span>
+        </button>
+      ))}
+    </section>
+  );
+}
+
+function GradeCell({ a, snap, today }: { a: Assignment; snap: Snapshot; today: DateKey }) {
+  if (a.grade) return <b>{decimal(percentOf(a)!)}%</b>;
+  if (isWaitingForGrade(snap, a, today)) return <AddGrade />;
+  return a.dueDate && !a.excused ? <DaysLeft due={a.dueDate} today={today} quiet /> : null;
+}
+
+/** The class's open tasks, and its ungraded work with a date. */
+function Next({ book, snap, today, selected, onOpenAssignment, onOpenTask }: Pick<Props, "book" | "snap" | "today" | "selected" | "onOpenAssignment" | "onOpenTask">) {
+  const tasks = classTasks(snap, book.id).filter((t) => !t.closed).sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+  const next = comingUp([book], today);
+  return (
+    <div className={s.list} data-scroll="">
+      <Divider label="Open tasks" right={<Label>{tasks.length}</Label>} />
+      {tasks.map((t) => {
+        const own = sessionsFor(snap, t.id);
+        return (
+          <button key={t.id} type="button" className={`${s.row} ${t.id === selected ? s.sel : ""}`} onClick={() => onOpenTask(t.id)}>
+            <span className={s.text}><span className={s.name}><span>{t.title}</span></span><small>{duration(spentMinutes(own))} of {duration(estimateMinutes(own))} · due {shortDate(t.dueDate)}</small></span>
+            <DaysLeft due={t.dueDate} today={today} />
+          </button>
+        );
+      })}
+      {tasks.length === 0 && <p className={s.empty}>No open tasks for this class.</p>}
+      <Divider label="To be graded" right={<Label>{next.length}</Label>} />
+      {next.map(({ assignment: a, part }) => (
+        <button key={a.id} type="button" className={`${s.row} ${a.id === selected ? s.sel : ""}`} onClick={() => onOpenAssignment(a.id)}>
+          <span className={s.text}><span className={s.name}><span>{a.title}</span></span><small>{shortDate(a.dueDate!)} · worth {decimal(worthEach(book, part))}% · {taskNote(snap, a)}</small></span>
+          <DaysLeft due={a.dueDate!} today={today} />
+        </button>
+      ))}
+      {next.length === 0 && <p className={s.empty}>Nothing with a due date.</p>}
+    </div>
+  );
+}

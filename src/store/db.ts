@@ -19,6 +19,8 @@ export class AoiStore extends Dexie {
   tags!: Table<Tables["tags"], string>;
   taskTypes!: Table<Tables["taskTypes"], string>;
   layouts!: Table<Tables["layouts"], string>;
+  classes!: Table<Tables["classes"], string>;
+  assignments!: Table<Tables["assignments"], string>;
   meta!: Table<Tables["meta"], string>;
 
   constructor(name = "aoi2") {
@@ -37,6 +39,8 @@ export class AoiStore extends Dexie {
     this.version(2).stores({ categories: "id", tags: "id", taskTypes: "id" });
     // v3: the Layouts page.
     this.version(3).stores({ layouts: "id" });
+    // v4: the Classes page.
+    this.version(4).stores({ classes: "id", assignments: "id, classId" });
   }
 }
 

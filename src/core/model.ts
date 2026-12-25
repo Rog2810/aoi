@@ -60,6 +60,9 @@ export interface Task extends Base {
   typeId?: ID;
   parentId?: ID; // a subtask is a full task linked to its parent
   projectId?: ID;
+  /** The class it is for, and the graded assignment its time counts towards. Never an assignment without its class. */
+  classId?: ID;
+  assignmentId?: ID;
   /** Set when the user completes or cancels the task. Open tasks have no `closed`. */
   closed?: Closed & { kind: "completed" | "cancelled" };
 }
@@ -132,6 +135,41 @@ export interface Project extends Base {
   weeklyTargetMinutes?: number;
 }
 
+/** One part of how a class is graded: "Labs, 25%, the lowest one dropped". Its assignments share the weight evenly. */
+export interface ClassPart {
+  id: ID;
+  name: string;
+  /** In percent, as the syllabus has it. A class's weights may add up to something other than 100 (see grades.ts). */
+  weight: number;
+  /** How many of its lowest grades don't count. */
+  dropLowest: number;
+}
+
+/** A class the user takes, and how it is graded. Averages and predictions are worked out in grades.ts. */
+export interface SchoolClass extends Base {
+  name: string;
+  code?: string;
+  color: CategoryColor;
+  /** The final grade the user is aiming for, in percent. */
+  goal?: number;
+  parts: ClassPart[];
+  order: number;
+}
+
+/** Something graded in a class. It can exist without a task; the tasks that count for it point at it. */
+export interface Assignment extends Base {
+  classId: ID;
+  partId: ID;
+  title: string;
+  dueDate?: DateKey;
+  /** The marks as given (18 out of 20), and the day they were entered. Missing until it is graded. */
+  grade?: { score: number; outOf: number; day: DateKey };
+  /** Left out of the grade altogether. */
+  excused?: boolean;
+  /** Its place within its part. */
+  order: number;
+}
+
 /** Repeats forever with no deadline. Marking it done resets "days since". */
 export interface Reminder extends Base {
   title: string;
@@ -186,6 +224,8 @@ export interface Settings {
   sound: boolean;
   /** The layout on show on the Layouts page. If it is null or gone, the first one shows. */
   layoutId: ID | null;
+  /** Whether Classes is shown. Hiding it deletes nothing. */
+  showClasses: boolean;
 }
 
 /** One widget's place on a layout, in grid cells (core/layout.ts). `widget` is an id from features/home/widgets. */

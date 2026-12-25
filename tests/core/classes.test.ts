@@ -1,0 +1,229 @@
+import { describe, expect, it } from "vitest";
+import { assignmentMinutes, assignmentTasks, assignmentType, classMinutes, isWaitingForGrade, usualMinutes } from "../../src/core/classWork";
+import {
+  createClass, deleteAssignment, deleteClass, deletedBy, newTitles, restoreAssignment, saveAssignment, setExcused, setGrade, updateClass, type ClassInput, type PartInput,
+} from "../../src/core/commands/classes";
+import { brokenLinks, clearAllData, isEmptyData, removeBrokenLinks } from "../../src/core/commands/data";
+import { updateTask } from "../../src/core/commands/tasks";
+import { gradebooks } from "../../src/core/grades";
+import type { SchoolClass } from "../../src/core/model";
+import { emptySnapshot, type Snapshot } from "../../src/core/snapshot";
+import { at, err, ok, session, task } from "./helpers";
+
+const part = (name: string, weight: number, count: number, extra: Partial<PartInput> = {}): PartInput => ({ name, weight, count, dropLowest: 0, ...extra });
+const input = (extra: Partial<ClassInput> = {}): ClassInput => ({ name: "Cell Biology", color: "sage", parts: [part("Quizzes", 40, 3), part("Final exam", 60, 1)], ...extra });
+const start = (): Snapshot => ok(emptySnapshot(), createClass, { id: "bio", ...input({ code: " BIOL 205 ", goal: 85 }) });
+
+const titles = (s: Snapshot, partName: string) => gradebooks(s)[0].parts.find((p) => p.name === partName)!.assignments.map((a) => a.title);
+const idOf = (s: Snapshot, title: string) => s.assignments.find((a) => a.title === title)!.id;
+/** A class's own form values, to change one thing and save it again. */
+const edited = (s: Snapshot, change: (parts: PartInput[]) => PartInput[] = (p) => p, extra: Partial<ClassInput> = {}) => {
+  const c = s.classes[0];
+  const parts = c.parts.map((p) => ({ id: p.id, name: p.name, weight: p.weight, dropLowest: p.dropLowest, count: s.assignments.filter((a) => a.partId === p.id).length }));
+  return { id: c.id, name: c.name, code: c.code, color: c.color, goal: c.goal, ...extra, parts: change(parts) };
+};
+/** The class with a graded quiz and two tasks counting for the final. */
+const busy = (): Snapshot => {
+  let s = start();
+  s = ok(s, setGrade, { id: idOf(s, "Quiz 1"), marks: { score: 8, outOf: 10 } });
+  const link = { classId: "bio", assignmentId: idOf(s, "Final exam") };
+  return {
+    ...s,
+    tasks: [task("study", { ...link, typeId: "exam" }), task("practice", link), task("notes", { parentId: "study" }), task("reading", { classId: "bio" }), task("laundry")],
+    sessions: [session("a", "study", 1, { workedMinutes: 40 }), session("b", "practice", 1, { workedMinutes: 25 }), session("c", "notes", 1, { workedMinutes: 10 }), session("d", "reading", 1, { workedMinutes: 5 }), session("e", "laundry", 1, { workedMinutes: 99 })],
+    taskTypes: [{ id: "exam", createdAt: "", updatedAt: "", rev: 1, name: "Exam study" }],
+  };
+};
+
+describe("adding a class", () => {
+  it("creates its parts and the assignments in them", () => {
+    const s = start();
+    expect(s.classes[0]).toMatchObject({ id: "bio", name: "Cell Biology", code: "BIOL 205", goal: 85 });
+    expect(titles(s, "Quizzes")).toEqual(["Quiz 1", "Quiz 2", "Quiz 3"]);
+    expect(titles(s, "Final exam")).toEqual(["Final exam"]);
+    expect(isEmptyData(s)).toBe(false);
+  });
+  it("saves weights that don't add up to 100", () => {
+    expect(ok(emptySnapshot(), createClass, { id: "x", ...input({ parts: [part("Essays", 95, 2)] }) }).classes).toHaveLength(1);
+  });
+  it("explains what is wrong", () => {
+    const fields = (i: Partial<ClassInput>, s = emptySnapshot()) => err(s, createClass, { id: "x", ...input(i) }).fields;
+    expect(fields({ name: " " })).toHaveProperty("name");
+    expect(fields({ name: "cell biology" }, start())).toHaveProperty("name");
+    for (const goal of [0, 101, NaN]) expect(fields({ goal })).toHaveProperty("goal");
+    expect(fields({ parts: [] })?.parts).toMatch(/at least one part/);
+    expect(fields({ parts: [part("Labs", 50, 2), part("labs ", 50, 2)] })?.parts).toMatch(/two parts called/);
+    for (const weight of [0, -5, 101, NaN]) expect(fields({ parts: [part("Labs", weight, 2)] })?.parts).toMatch(/weight/);
+    for (const count of [0, 1.5, 41, NaN]) expect(fields({ parts: [part("Labs", 100, count)] })?.parts).toMatch(/how many/);
+    expect(fields({ parts: [part("Labs", 100, 3, { dropLowest: 3 })] })?.parts).toMatch(/drop 2 at most/);
+  });
+  it("names assignments after their part, without repeating a name", () => {
+    expect(newTitles("Lab reports", 2, [])).toEqual(["Lab report 1", "Lab report 2"]);
+    expect(newTitles("Essays", 1, [])).toEqual(["Essays"]);
+    expect(newTitles("Quizzes", 2, ["Quiz 1", "Quiz 3", "Quiz 4"])).toEqual(["Quiz 5", "Quiz 6"]);
+    expect(newTitles("Quizzes", 1, ["Quiz 1", "quiz 3"])).toEqual(["Quiz 4"]);
+    expect(["Classes", "Activities", "Thesis", "Syllabus"].map((n) => newTitles(n, 2, [])[0])).toEqual(["Class 1", "Activity 1", "Thesis 1", "Syllabus 1"]);
+  });
+});
+
+describe("editing a class", () => {
+  it("changes nothing else when saved as it is", () => {
+    const s = busy();
+    const next = ok(s, updateClass, edited(s));
+    expect(next.assignments).toEqual(s.assignments);
+    expect(next.tasks).toEqual(s.tasks);
+    expect(next.classes[0].parts).toEqual(s.classes[0].parts);
+  });
+  it("adds assignments when a part grows, and a whole new part", () => {
+    const s = start();
+    const next = ok(s, updateClass, edited(s, (p) => [{ ...p[0], count: 5 }, p[1], part("Labs", 10, 2)]));
+    expect(titles(next, "Quizzes")).toEqual(["Quiz 1", "Quiz 2", "Quiz 3", "Quiz 4", "Quiz 5"]);
+    expect(titles(next, "Labs")).toEqual(["Lab 1", "Lab 2"]);
+  });
+  it("deletes blank assignments before ones with a date, and never a graded one", () => {
+    let s = busy();
+    s = ok(s, saveAssignment, { id: idOf(s, "Quiz 3"), classId: "bio", partId: s.classes[0].parts[0].id, title: "Quiz 3", dueDate: "2026-12-20" });
+    const smaller = edited(s, (p) => [{ ...p[0], count: 2 }, p[1]]);
+    expect(deletedBy(s, s.classes[0], smaller.parts).map((a) => a.title)).toEqual(["Quiz 2"]);
+    expect(titles(ok(s, updateClass, smaller), "Quizzes")).toEqual(["Quiz 1", "Quiz 3"]);
+    expect(deletedBy(s, s.classes[0], edited(s, (p) => [{ ...p[0], count: 1 }, p[1]]).parts).map((a) => a.title)).toEqual(["Quiz 2", "Quiz 3"]);
+    s = ok(s, setGrade, { id: idOf(s, "Quiz 2"), marks: { score: 5, outOf: 10 } });
+    expect(err(s, updateClass, edited(s, (p) => [{ ...p[0], count: 1 }, p[1]])).fields?.parts).toMatch(/2 already have grades/);
+  });
+  it("removes a part with its assignments, unless it has grades; the tasks stay", () => {
+    const s = busy();
+    expect(err(s, updateClass, edited(s, (p) => [p[1]])).fields?.parts).toMatch(/Quizzes has grades/);
+    const next = ok(s, updateClass, edited(s, (p) => [p[0]]));
+    expect(next.assignments.map((a) => a.title)).not.toContain("Final exam");
+    expect(next.tasks.find((t) => t.id === "study")).toMatchObject({ classId: "bio", typeId: "exam" });
+    expect(next.tasks.every((t) => !t.assignmentId)).toBe(true);
+    expect(classMinutes(next, "bio")).toBe(80);
+  });
+  it("fails for a class or part that is gone", () => {
+    const s = start();
+    expect(err(s, updateClass, { ...edited(s), id: "nope" }).error).toMatch(/no longer exists/);
+    expect(err(s, updateClass, edited(s, (p) => [{ ...p[0], id: "nope" }, p[1]])).error).toMatch(/parts no longer exists/);
+  });
+});
+
+describe("deleting a class", () => {
+  it("takes its assignments along, and keeps the tasks and the time on them", () => {
+    const s = ok(busy(), deleteClass, { id: "bio" });
+    expect([s.classes.length, s.assignments.length, s.tasks.length, s.sessions.length]).toEqual([0, 0, 5, 5]);
+    expect(s.tasks.every((t) => !t.classId && !t.assignmentId)).toBe(true);
+  });
+});
+
+describe("assignments and grades", () => {
+  it("adds one at the end of its part, and moves one to another part", () => {
+    let s = start();
+    const [quizzes, final] = s.classes[0].parts;
+    s = ok(s, saveAssignment, { classId: "bio", partId: quizzes.id, title: " Pop quiz ", dueDate: "2026-12-12" });
+    expect(titles(s, "Quizzes")).toEqual(["Quiz 1", "Quiz 2", "Quiz 3", "Pop quiz"]);
+    s = ok(s, setGrade, { id: idOf(s, "Pop quiz"), marks: { score: 9, outOf: 10 } });
+    s = ok(s, saveAssignment, { id: idOf(s, "Pop quiz"), classId: "bio", partId: final.id, title: "Practice final" });
+    expect(titles(s, "Final exam")).toEqual(["Final exam", "Practice final"]);
+    expect(s.assignments.find((a) => a.title === "Practice final")).toMatchObject({ grade: { score: 9, outOf: 10 } });
+    expect(s.assignments.find((a) => a.title === "Practice final")!.dueDate).toBeUndefined();
+  });
+  it("explains what is wrong", () => {
+    const s = start();
+    const [quizzes, final] = s.classes[0].parts;
+    expect(err(s, saveAssignment, { classId: "bio", partId: quizzes.id, title: " " }).fields).toHaveProperty("title");
+    expect(err(s, saveAssignment, { classId: "bio", partId: "nope", title: "x" }).fields).toHaveProperty("partId");
+    expect(err(s, saveAssignment, { classId: "bio", partId: quizzes.id, title: "x", dueDate: "soon" }).fields).toHaveProperty("dueDate");
+    expect(err(s, saveAssignment, { id: idOf(s, "Final exam"), classId: "bio", partId: quizzes.id, title: "x" }).fields?.partId).toMatch(/only one in Final exam/);
+    expect(err(s, saveAssignment, { classId: "gone", partId: final.id, title: "x" }).error).toMatch(/class no longer exists/);
+  });
+  it("keeps the day of a grade when it is corrected, and forgets it when it is removed", () => {
+    let s = start();
+    const id = idOf(s, "Quiz 1");
+    s = ok(s, setGrade, { id, marks: { score: 7, outOf: 10 } }, at("12:00", "2026-12-01"));
+    s = ok(s, setGrade, { id, marks: { score: 8, outOf: 10 } }, at("12:00", "2026-12-05"));
+    expect(s.assignments.find((a) => a.id === id)!.grade).toEqual({ score: 8, outOf: 10, day: "2026-12-01" });
+    expect(ok(s, setGrade, { id, marks: null }).assignments.find((a) => a.id === id)!.grade).toBeUndefined();
+    for (const marks of [{ score: -1, outOf: 10 }, { score: 5, outOf: 0 }, { score: NaN, outOf: 10 }, { score: 40, outOf: 20 }]) expect(err(s, setGrade, { id, marks }).error).toMatch(/18\/20/);
+  });
+  it("excuses one and keeps its grade", () => {
+    let s = busy();
+    const id = idOf(s, "Quiz 1");
+    s = ok(s, setExcused, { id, excused: true });
+    expect(s.assignments.find((a) => a.id === id)).toMatchObject({ excused: true, grade: { score: 8 } });
+    expect(ok(s, setExcused, { id, excused: false }).assignments.find((a) => a.id === id)!.excused).toBeUndefined();
+  });
+  it("deletes one and can put it back with its tasks linked, but keeps at least one in a part", () => {
+    let s = busy();
+    expect(err(s, deleteAssignment, { id: idOf(s, "Final exam") }).error).toMatch(/only one in its part/);
+    s = ok(s, saveAssignment, { classId: "bio", partId: s.classes[0].parts[1].id, title: "Oral exam" });
+    const assignment = s.assignments.find((a) => a.title === "Final exam")!;
+    const gone = ok(s, deleteAssignment, { id: assignment.id });
+    expect(gone.tasks.filter((t) => t.assignmentId)).toEqual([]);
+    const back = ok(gone, restoreAssignment, { assignment, taskIds: ["study", "practice"] });
+    expect(back.tasks.filter((t) => t.assignmentId === assignment.id).map((t) => t.id)).toEqual(["study", "practice"]);
+    expect(err(back, restoreAssignment, { assignment, taskIds: [] }).error).toMatch(/already back/);
+    expect(err(ok(gone, deleteClass, { id: "bio" }), restoreAssignment, { assignment, taskIds: [] }).error).toMatch(/no longer exists/);
+  });
+});
+
+describe("time on classes", () => {
+  it("adds up every task that counts, with a subtask following its parent, each once", () => {
+    const s = busy();
+    const final = idOf(s, "Final exam");
+    expect(assignmentTasks(s, final).map((t) => t.id)).toEqual(["study", "practice", "notes"]);
+    expect(assignmentMinutes(s, final)).toBe(75);
+    expect(classMinutes(s, "bio")).toBe(80);
+    expect(assignmentType(s, final)).toBe("exam");
+  });
+  it("lets a subtask count for something else than its parent", () => {
+    const s = busy();
+    const quiz = idOf(s, "Quiz 2");
+    const moved = { ...s, tasks: s.tasks.map((t) => (t.id === "notes" ? { ...t, classId: "bio", assignmentId: quiz } : t)) };
+    expect(assignmentMinutes(moved, quiz)).toBe(10);
+    expect(assignmentMinutes(moved, idOf(s, "Final exam"))).toBe(65);
+    expect(classMinutes(moved, "bio")).toBe(80);
+  });
+  it("asks for a grade once the due date has passed and its tasks are closed", () => {
+    let s = busy();
+    const final = () => s.assignments.find((a) => a.title === "Final exam")!;
+    s = ok(s, saveAssignment, { id: final().id, classId: "bio", partId: final().partId, title: "Final exam", dueDate: "2026-12-10" });
+    expect(isWaitingForGrade(s, final(), "2026-12-11")).toBe(false); // still has open tasks
+    s = { ...s, tasks: s.tasks.map((t) => ({ ...t, closed: { at: "2026-12-10T12:00:00.000Z", day: "2026-12-10", kind: "completed" as const } })) };
+    expect(isWaitingForGrade(s, final(), "2026-12-10")).toBe(false);
+    expect(isWaitingForGrade(s, final(), "2026-12-11")).toBe(true);
+    s = ok(s, setExcused, { id: final().id, excused: true });
+    expect(isWaitingForGrade(s, final(), "2026-12-11")).toBe(false);
+  });
+  it("compares with the usual time for graded work of the same type", () => {
+    let s = busy();
+    const quizzes = ["Quiz 1", "Quiz 2", "Quiz 3"].map((t) => idOf(s, t));
+    s = { ...s, tasks: [...s.tasks, ...quizzes.map((id, i) => task(`q${i}`, { classId: "bio", assignmentId: id, typeId: "quiz" }))], sessions: [...s.sessions, ...quizzes.map((_, i) => session(`qs${i}`, `q${i}`, 1, { workedMinutes: 30 + i * 20 }))] };
+    s = ok(s, setGrade, { id: quizzes[1], marks: { score: 9, outOf: 10 } });
+    expect(usualMinutes(s, "quiz", quizzes[2])).toEqual({ minutes: 40, count: 2 });
+    expect(usualMinutes(s, "quiz", quizzes[0])).toEqual({ minutes: 50, count: 1 });
+    expect(usualMinutes(s, "exam", quizzes[0])).toBeNull();
+  });
+});
+
+describe("the rest of Aoi", () => {
+  it("keeps a task's class when the task is edited", () => {
+    const s = busy();
+    const { title, dueDate, categoryIds, tagIds, typeId } = s.tasks[0];
+    const next = ok({ ...s, tasks: s.tasks.filter((t) => t.id !== "notes") }, updateTask, { taskId: "study", title: `${title}!`, dueDate, categoryIds, tagIds, typeId });
+    expect(next.tasks.find((t) => t.id === "study")).toMatchObject({ title: "study!", classId: "bio", assignmentId: idOf(s, "Final exam") });
+  });
+  it("finds and removes links to classes and assignments that are gone", () => {
+    const s = busy();
+    expect(brokenLinks(s).tasks).toBe(0);
+    const noAssignments = { ...s, assignments: [] };
+    expect(brokenLinks(noAssignments).tasks).toBe(2);
+    expect(ok(noAssignments, removeBrokenLinks, undefined).tasks.map((t) => [t.classId, t.assignmentId])).toEqual([["bio", undefined], ["bio", undefined], [undefined, undefined], ["bio", undefined], [undefined, undefined]]);
+    const fixed = ok({ ...s, classes: [] as SchoolClass[] }, removeBrokenLinks, undefined);
+    expect(fixed.tasks.every((t) => !t.classId && !t.assignmentId)).toBe(true);
+    expect(fixed.tasks.find((t) => t.id === "study")!.typeId).toBe("exam");
+  });
+  it("clears classes with everything else", () => {
+    const s = ok(busy(), clearAllData, undefined);
+    expect([s.classes, s.assignments]).toEqual([[], []]);
+    expect(isEmptyData(s)).toBe(true);
+  });
+});
