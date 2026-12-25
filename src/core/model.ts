@@ -32,17 +32,21 @@ export interface Category extends Base {
   name: string;
   color: CategoryColor;
   order: number;
+  /** Written in Settings, like a tag's and a task type's. */
+  notes?: string;
 }
 
 /** A free label (Reading, Group Work). No limit per task. */
 export interface Tag extends Base {
   name: string;
   order: number;
+  notes?: string;
 }
 
 /** What kind of work a task is (Essay, Lab report). One per task; past ones of the same type suggest an estimate. */
 export interface TaskType extends Base {
   name: string;
+  notes?: string;
 }
 
 export interface Task extends Base {
@@ -202,23 +206,3 @@ export interface Layout extends Base {
 
 /** One-of-a-kind records, kept together in the `meta` table. */
 export type Meta = Timer | QueueState | Settings;
-
-// src/core/model.ts
-export interface Category extends Base {
-  name: string;
-  color: CategoryColor;
-  order: number;
-  /** User's added notes, written in Settings. */
-  notes?: string;
-}
-
-export interface Tag extends Base {
-  name: string;
-  order:number;
-  notes?: string;
-}
-
-export interface TaskType extends Base{
-  name: string;
-  notes?: string;
-}

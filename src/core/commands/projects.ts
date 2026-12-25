@@ -3,7 +3,7 @@ import { done, fail, stamp, todayOf, touch, type Command } from "../command";
 import { sessionsOf } from "../derive";
 import type { ID, Project } from "../model";
 import type { Snapshot } from "../snapshot";
-import { LIMITS } from "./tasks";
+import { labelErrors } from "./tasks";
 
 export interface ProjectInput {
   title: string;
@@ -22,9 +22,7 @@ export function validateProject(i: ProjectInput, snap: Snapshot): Record<string,
   if (!i.title.trim()) e.title = "Enter a title.";
   const w = i.weeklyTargetMinutes;
   if (w !== undefined && !(w >= 1 && w <= WEEK_MINUTES)) e.weeklyTargetMinutes = "Enter hours like 4 or 2.5, or leave it blank.";
-  if (i.categoryIds.length > LIMITS.categories) e.categoryIds = `Choose at most ${LIMITS.categories} categories.`;
-  else if (i.categoryIds.some((id) => !snap.categories.some((c) => c.id === id))) e.categoryIds = "One of these categories no longer exists.";
-  if (i.tagIds.some((id) => !snap.tags.some((t) => t.id === id))) e.tagIds = "One of these tags no longer exists.";
+  Object.assign(e, labelErrors(i, snap));
   return e;
 }
 

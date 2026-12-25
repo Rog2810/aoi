@@ -189,26 +189,6 @@ export const FieldError = ({ id, children }: { id?: string; children: ReactNode 
   <div id={id} className={s.error} role="alert"><Icon name="alert" size={15} />{children}</div>
 );
 
-/** Toggle chips for picking categories or tags (checkboxes underneath). */
-export function Choices({ legend, options, value, onChange, error, id }: {
-  legend: string; id: string; options: { id: string; name: string; color?: string }[]; value: string[]; onChange: (next: string[]) => void; error?: string;
-}) {
-  return (
-    <fieldset className={s.fieldset} aria-describedby={error ? `${id}-err` : undefined}>
-      <legend className={s.fieldLabel}>{legend}</legend>
-      <div className={s.choices}>
-        {options.map((o) => (
-          <label key={o.id} className={s.choice}>
-            <input type="checkbox" checked={value.includes(o.id)} onChange={() => onChange(value.includes(o.id) ? value.filter((x) => x !== o.id) : [...value, o.id])} />
-            <span>{o.color && <CatMark color={o.color} />}{o.name}</span>
-          </label>
-        ))}
-      </div>
-      {error && <FieldError id={`${id}-err`}>{error}</FieldError>}
-    </fieldset>
-  );
-}
-
 export const formStyles = { form: s.form, row: s.row, actions: s.actions, input: s.input };
 
 /**
@@ -264,7 +244,6 @@ export function Toast({ message, tone = "info", action, onDone }: { message: str
     <div className={cx(s.toast, tone === "error" && s.toastError)} role={tone === "error" ? "alert" : "status"}>
       {tone === "error" && <Icon name="alert" size={16} />}
       {message}
-      {/* Tutorial: `action?` is optional, so every existing <Toast> keeps working without it. */}
       {action && (
         <button type="button" className={s.toastAction} onClick={() => { action.onClick(); onDone(); }}>{action.label}</button>
       )}

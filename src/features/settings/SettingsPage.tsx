@@ -28,10 +28,6 @@ const GUIDE: GuideStep[] = [
  * The Settings page. This outer part only waits for the data and the clock; the real page is SettingsContent.
  * Splitting it this way means SettingsContent always has data, so its hooks never need a "not loaded yet" case.
  */
-// Tutorial: `export default` is what page.tsx imports. Hooks (useSnapshot, useClock,
-// usePageGuide) must run on every render, so they come before the early return.
-// Tutorial: `export default` is what page.tsx imports. Hooks (useSnapshot, useClock,
-// usePageGuide) must run on every render, so they come before the early return.
 export default function SettingsPage() {
   const snap = useSnapshot();
   const clock = useClock();
@@ -44,10 +40,6 @@ export default function SettingsPage() {
  * It owns the state that more than one panel needs (which label tab is showing, which label's details are open,
  * the notice at the bottom) and passes it down; each panel does the rest itself.
  */
-// Tutorial: "lifting state up": state that two panels share lives in their parent, which passes
-// the value and a setter down as props.
-// Tutorial: "lifting state up": state that two panels share lives in their parent, which passes
-// the value and a setter down as props.
 function SettingsContent({ snap, clock }: { snap: Snapshot; clock: { now: Date; today: DateKey } }) {
   const [kind, setKind] = useState<LabelKind>("category");
   const [selected, setSelected] = useState<ID | null>(null);

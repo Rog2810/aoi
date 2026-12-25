@@ -1,16 +1,15 @@
 "use client";
 import { useState, type FormEvent } from "react";
-import type { Command } from "@/core/command";
-import { createCategory, createTag, createTaskType, type NewLabel } from "@/core/commands/labels";
-import { createTask, LIMITS } from "@/core/commands/tasks";
+import { createTaskType } from "@/core/commands/labels";
+import { createTask } from "@/core/commands/tasks";
 import { typicalMinutes } from "@/core/derive";
 import type { DateKey } from "@/core/model";
 import type { Snapshot } from "@/core/snapshot";
 import { useDispatch } from "@/store/react";
-import { colorVar } from "@/ui/categories";
 import { duration, shortDate } from "@/ui/format";
+import { LabelFields, useLabelCreator } from "@/ui/LabelFields";
 import { Button, Dialog, Field, FieldError, formStyles } from "@/ui/parts";
-import { DateInput, MultiSelect, Select, TimeInput } from "@/ui/pickers";
+import { DateInput, Select, TimeInput } from "@/ui/pickers";
 import { parseTimeText } from "@/ui/timeText";
 import s from "./tasks.module.css";
 
@@ -61,14 +60,7 @@ function TaskForm({ onClose, snap, today }: Props) {
   const type = snap.taskTypes.find((t) => t.id === form.typeId);
   const typical = type ? typicalMinutes(type.id, snap.tasks, snap.sessions) : null;
 
-  /** Makes a category, tag or type from typed text; returns its id so the field can select it. */
-  const creator = (command: Command<NewLabel>) => async (name: string) => {
-    const id = crypto.randomUUID();
-    const r = await dispatch(command, { id, name });
-    if (r.ok) return id;
-    setGeneral(r.error);
-    return null;
-  };
+  const creator = useLabelCreator(setGeneral);
   /** A subtask starts with its parent's due date, categories, tags and project. They stay independent afterwards. */
   const pickParent = (id: string) => {
     const p = parents.find((x) => x.id === id);
@@ -157,18 +149,7 @@ function TaskForm({ onClose, snap, today }: Props) {
           )}
         </Field>
       )}
-      <Field label={`Categories (up to ${LIMITS.categories})`} id="nt-cats" error={errors.categoryIds}>
-        {(p) => (
-          <MultiSelect id={p.id} invalid={p["aria-invalid"]} describedBy={p["aria-describedby"]} values={form.categoryIds} onChange={(v) => set("categoryIds", v)} max={LIMITS.categories}
-            onCreate={creator(createCategory)} placeholder="School, Work…" options={snap.categories.map((c) => ({ value: c.id, label: c.name, color: colorVar(c.color) }))} />
-        )}
-      </Field>
-      <Field label="Tags" id="nt-tags" error={errors.tagIds}>
-        {(p) => (
-          <MultiSelect id={p.id} invalid={p["aria-invalid"]} describedBy={p["aria-describedby"]} values={form.tagIds} onChange={(v) => set("tagIds", v)}
-            onCreate={creator(createTag)} placeholder="Reading, Group work…" options={snap.tags.map((t) => ({ value: t.id, label: t.name }))} />
-        )}
-      </Field>
+      <LabelFields idBase="nt" snap={snap} value={form} onChange={set} errors={errors} tagExample="Reading, Group work…" onError={setGeneral} />
       <Field label="Notes (optional)" id="nt-notes">
         {(p) => <textarea {...p} rows={3} value={form.notes} onChange={(e) => set("notes", e.target.value)} />}
       </Field>

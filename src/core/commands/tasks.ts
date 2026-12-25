@@ -1,3 +1,4 @@
+import { isDateKey } from "../../lib/dates";
 import { ChangeBuilder } from "../changeset";
 import { done, fail, stamp, todayOf, touch, type Command } from "../command";
 import { nextSeq, sessionsOf } from "../derive";
@@ -8,7 +9,7 @@ import { minutesSoFar } from "../timer";
 import { setWorked } from "../worked";
 
 /** Limits live here, not in the database, so they can change later. Tags have no limit; a task has at most one type. */
-export const LIMITS = { categories: 2, estimateMinutes: 100 * 60, sessionMinutes: 24 * 60, minSessionMinutes: MIN_SESSION_MINUTES } as const;
+export const LIMITS = { categories: 2, estimateMinutes: 100 * 60, sessionMinutes: 24 * 60 } as const;
 
 export interface TaskInput {
   title: string;
@@ -26,17 +27,24 @@ export interface TaskInput {
 
 const isWhole = (n: number, min: number, max: number) => Number.isInteger(n) && n >= min && n <= max;
 
+/** The category and tag checks every form shares: field name -> message. */
+export function labelErrors(i: { categoryIds: ID[]; tagIds: ID[] }, snap: Snapshot): Record<string, string> {
+  const e: Record<string, string> = {};
+  if (i.categoryIds.length > LIMITS.categories) e.categoryIds = `Choose at most ${LIMITS.categories} categories.`;
+  else if (i.categoryIds.some((id) => !snap.categories.some((c) => c.id === id))) e.categoryIds = "One of these categories no longer exists.";
+  if (i.tagIds.some((id) => !snap.tags.some((t) => t.id === id))) e.tagIds = "One of these tags no longer exists.";
+  return e;
+}
+
 /** Field name -> message. An empty object means the input is valid. */
 export function validateTask(i: TaskInput, snap: Snapshot): Record<string, string> {
   const e: Record<string, string> = {};
   if (!i.title.trim()) e.title = "Enter a title.";
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(i.dueDate)) e.dueDate = "Choose a due date.";
+  if (!isDateKey(i.dueDate)) e.dueDate = "Choose a due date.";
   if (i.dueTime !== undefined && i.dueTime !== "" && !/^([01]\d|2[0-3]):[0-5]\d$/.test(i.dueTime)) e.dueTime = "Enter a time like 17:30, or leave it empty.";
   if (!isWhole(i.estimateMinutes, MIN_SESSION_MINUTES, LIMITS.estimateMinutes)) e.estimateMinutes = `Enter whole minutes, ${MIN_SESSION_MINUTES} or more.`;
   if (i.preferredSessionMinutes !== undefined && !isWhole(i.preferredSessionMinutes, MIN_SESSION_MINUTES, LIMITS.sessionMinutes)) e.preferredSessionMinutes = `Enter whole minutes, ${MIN_SESSION_MINUTES} or more, or leave it empty.`;
-  if (i.categoryIds.length > LIMITS.categories) e.categoryIds = `Choose at most ${LIMITS.categories} categories.`;
-  else if (i.categoryIds.some((id) => !snap.categories.some((c) => c.id === id))) e.categoryIds = "One of these categories no longer exists.";
-  if (i.tagIds.some((id) => !snap.tags.some((t) => t.id === id))) e.tagIds = "One of these tags no longer exists.";
+  Object.assign(e, labelErrors(i, snap));
   if (i.typeId && !snap.taskTypes.some((t) => t.id === i.typeId)) e.typeId = "That task type no longer exists.";
   if (i.parentId) {
     const parent = snap.tasks.find((t) => t.id === i.parentId);

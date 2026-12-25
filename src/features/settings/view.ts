@@ -1,4 +1,3 @@
-// src/features/settings/view.ts
 /**
  * What the Settings page shows, worked out from the snapshot. Pure functions (no React, no database), so they can
  * be tested on their own in tests/features/settingsView.test.ts.

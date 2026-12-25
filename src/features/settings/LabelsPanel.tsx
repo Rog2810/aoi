@@ -1,4 +1,3 @@
-// src/features/settings/LabelsPanel.tsx
 "use client";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { createCategory, createTag, createTaskType, labelUses, recolorCategory, reorderLabels, type LabelKind } from "@/core/commands/labels";

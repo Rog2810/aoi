@@ -48,7 +48,7 @@ export const undoReminder: Command<{ id: ID }> = (ctx, { id }) => {
   if (!r) return fail("That reminder no longer exists.");
   const before = r.previousDoneDay;
   if (r.lastDoneDay !== todayOf(ctx) || !before) return fail("There's nothing to undo.");
-  const { previousDoneDay: _, ...rest } = touch(r, ctx); // eslint-disable-line @typescript-eslint/no-unused-vars
+  const { previousDoneDay: _, ...rest } = touch(r, ctx);
   return done(new ChangeBuilder().put("reminders", { ...rest, lastDoneDay: before }));
 };
 

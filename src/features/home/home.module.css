@@ -154,8 +154,6 @@ button.blk:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--oran
 .kv dd { margin: 0; }
 .panelActions { margin-top: auto; display: flex; gap: 6px; }
 .panelActions > * { flex: 1; }
-.remove:hover { color: var(--red); }
-.remove:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--focus); }
 
 /* ---------- On a layout (features/layouts) ----------
    There each widget sits in a size container, so these follow the room it was given. Home has no such container,

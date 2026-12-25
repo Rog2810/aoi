@@ -6,7 +6,7 @@ import type { Snapshot } from "../snapshot";
 /**
  * Creating categories, tags and task types, used inline from forms ("Create 'Lab work'").
  * The caller passes the new id, so the form can select the new item straight away.
- * Renaming, recolouring, reordering, merging and deleting will live on the Settings page.
+ * Renaming, recolouring, reordering, merging and deleting happen on the Settings page.
  */
 export const NAME_MAX = 40;
 

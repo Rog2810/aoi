@@ -118,7 +118,6 @@ export const loadDemoData: Command<void> = (ctx) => {
   return done(b);
 };
 
-// src/core/commands/data.ts (add at the end of the file)
 /** Which label ids exist, for spotting links to deleted ones. */
 function labelIds(s: Snapshot) {
   return { cats: new Set(s.categories.map((c) => c.id)), tags: new Set(s.tags.map((t) => t.id)), types: new Set(s.taskTypes.map((t) => t.id)) };

@@ -1,8 +1,7 @@
-import { addDays, daysBetween } from "@/lib/dates";
+import { addDays, daysBetween, hm } from "@/lib/dates";
 import type { DateKey } from "@/core/model";
 
-/** Minutes from midnight as 24-hour time: 545 -> "09:05". */
-export const hm = (minute: number): string => `${String(Math.floor(minute / 60) % 24).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`;
+export { hm };
 
 /** The local clock time of a stored moment: "14:32". */
 export const timeOf = (iso: string): string => {
@@ -47,9 +46,9 @@ export function duration(minutes: number): string {
 
 export const plural = (n: number, word: string): string => `${n} ${word}${n === 1 ? "" : "s"}`;
 
-/** The top bar clock: "2026/12/01" and "15:15" (the calendar date, not the user's day). */
 /**
- * The top bar's date and time. "numeric": 2026/12/01 15:15 with a short weekday beside it;
+ * The top bar's date and time (the calendar date, not the user's day).
+ * "numeric": 2026/12/01 15:15 with a short weekday beside it;
  * "words": Tuesday, 1 December 15:15 (the weekday is already in the date, so none beside it).
  */
 export function clockParts(now: Date, style: "numeric" | "words" = "numeric"): { date: string; time: string; weekday: string } {

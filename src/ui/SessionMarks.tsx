@@ -43,7 +43,6 @@ function useWindow(start: number, key: string) {
     if (ref.current) ref.current.scrollLeft = start;
     update();
     // Only when the task (or the window's size) changes; scrolling by hand afterwards is the user's.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
   return { ref, fade, update };
 }

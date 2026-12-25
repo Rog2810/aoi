@@ -1,16 +1,13 @@
 "use client";
 import { useState, type FormEvent } from "react";
-import type { Command } from "@/core/command";
 import { saveEvent } from "@/core/commands/events";
-import { createCategory, createTag, type NewLabel } from "@/core/commands/labels";
-import { LIMITS } from "@/core/commands/tasks";
 import type { CalendarEvent, DateKey, Recurrence } from "@/core/model";
 import type { Snapshot } from "@/core/snapshot";
 import { useDispatch } from "@/store/react";
-import { colorVar } from "@/ui/categories";
 import { hm, longDate } from "@/ui/format";
+import { LabelFields } from "@/ui/LabelFields";
 import { Button, Dialog, Field, FieldError, formStyles } from "@/ui/parts";
-import { DateInput, MultiSelect, TimeInput } from "@/ui/pickers";
+import { DateInput, TimeInput } from "@/ui/pickers";
 import { parseTimeText } from "@/ui/timeText";
 import { ruleBase } from "./view";
 import s from "./events.module.css";
@@ -80,14 +77,6 @@ function EventForm({ event, snap, today, onClose, onSaved }: Props) {
   const weekStart = snap.settings.weekStart;
   const repeating = form.recurrence !== "never";
   const policy = POLICIES.find((p) => p.value === form.overlapPolicy)!;
-
-  const creator = (command: Command<NewLabel>) => async (name: string) => {
-    const id = crypto.randomUUID();
-    const r = await dispatch(command, { id, name });
-    if (r.ok) return id;
-    setGeneral(r.error);
-    return null;
-  };
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -168,18 +157,7 @@ function EventForm({ event, snap, today, onClose, onSaved }: Props) {
       </fieldset>
 
       <div className={formStyles.row}>
-        <Field label={`Categories (up to ${LIMITS.categories})`} id="ev-cats" error={errors.categoryIds}>
-          {(p) => (
-            <MultiSelect id={p.id} invalid={p["aria-invalid"]} describedBy={p["aria-describedby"]} values={form.categoryIds} onChange={(v) => set("categoryIds", v)} max={LIMITS.categories}
-              onCreate={creator(createCategory)} placeholder="School, Work…" options={snap.categories.map((c) => ({ value: c.id, label: c.name, color: colorVar(c.color) }))} />
-          )}
-        </Field>
-        <Field label="Tags" id="ev-tags" error={errors.tagIds}>
-          {(p) => (
-            <MultiSelect id={p.id} invalid={p["aria-invalid"]} describedBy={p["aria-describedby"]} values={form.tagIds} onChange={(v) => set("tagIds", v)}
-              onCreate={creator(createTag)} placeholder="Lecture, Meeting…" options={snap.tags.map((t) => ({ value: t.id, label: t.name }))} />
-          )}
-        </Field>
+        <LabelFields idBase="ev" snap={snap} value={form} onChange={set} errors={errors} tagExample="Lecture, Meeting…" onError={setGeneral} />
       </div>
       <Field label="Notes (optional)" id="ev-notes">
         {(p) => <textarea {...p} rows={2} value={form.notes} onChange={(e) => set("notes", e.target.value)} />}

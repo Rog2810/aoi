@@ -156,7 +156,7 @@ export function DateInput({ id, value, onChange, today, weekStart = 1, placehold
     if (!p.open) return;
     setFocusKey(value || today);
     focusNext.current = true;
-  }, [p.open]); // eslint-disable-line react-hooks/exhaustive-deps -- only when it opens
+  }, [p.open]); // only when it opens
   useEffect(() => {
     if (!p.open || !focusNext.current) return;
     focusNext.current = false;
@@ -366,7 +366,7 @@ export function Select({ id, value, options, onChange, onCreate, placeholder = "
   const entries = typed ? entriesFor(options, text, Boolean(onCreate)) : options.map((option): Entry => ({ kind: "option", option }));
   useEffect(() => {
     if (list.open && input.current && list.pop.current) place(input.current, list.pop.current); // the list changed height
-  }, [list.open, entries.length]); // eslint-disable-line react-hooks/exhaustive-deps -- refs are stable
+  }, [list.open, entries.length]); // refs are stable
   useEffect(() => {
     if (list.open) document.getElementById(`${listId}-${active}`)?.scrollIntoView({ block: "nearest" });
   }, [list.open, active, listId]);
@@ -468,7 +468,7 @@ export function MultiSelect({ id, values, options, onChange, onCreate, max, plac
 
   useEffect(() => {
     if (list.open && box.current && list.pop.current) place(box.current, list.pop.current);
-  }, [list.open, entries.length, values.length]); // eslint-disable-line react-hooks/exhaustive-deps -- refs are stable
+  }, [list.open, entries.length, values.length]); // refs are stable
   useEffect(() => {
     if (list.open) document.getElementById(`${listId}-${active}`)?.scrollIntoView({ block: "nearest" });
   }, [list.open, active, listId]);
