@@ -50,8 +50,13 @@ Reminders are for things without a deadline that come round again, like watering
 - Start a draft to rework several days without touching your real plan, then keep the whole draft or discard it. It's saved as you go, so closing Aoi doesn't lose it.
 - Your day can run past midnight. It ends at 4:00 AM unless you change that in Settings.
 
+### Report
+- See the time you worked each day of a week as a bar chart, with one coloured block for each session. Point at a block or tap it to see what it was.
+- Compare the week with all time: total, daily and session averages, sessions finished and missed, and your best day.
+- Go back through past weeks, look at one category on its own, or read the week as a list.
+
 ### Layouts
-- Put together your own pages from the widgets on Home: add the ones you want, drag them where you like and pull their edges to resize them.
+- Put together your own pages from the widgets on Home, plus one that charts your week: add the ones you want, drag them where you like and pull their edges to resize them.
 - Keep as many as you need, such as a Focus page with only the timer and an End of day page with everything on it, and switch between them with the tabs.
 - Start from a ready-made page, a copy of one of yours, or a blank one.
 

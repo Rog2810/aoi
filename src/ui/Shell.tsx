@@ -25,6 +25,7 @@ const NAV: NavItem[] = [
   { label: "Events", href: "/events", icon: "events" },
   { label: "Calendar", href: "/calendar", icon: "calendar" },
   { label: "Timebox", href: "/timebox", icon: "timebox" },
+  { label: "Report", href: "/report", icon: "report" },
   { label: "Layouts", href: "/layouts", icon: "layouts" },
   { label: "Settings", href: "/settings", icon: "settings" },
 ];
