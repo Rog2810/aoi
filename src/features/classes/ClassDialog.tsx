@@ -7,6 +7,7 @@ import type { Snapshot } from "@/core/snapshot";
 import { useDispatch } from "@/store/react";
 import { Button, Dialog, Divider, Field, FieldError, formStyles } from "@/ui/parts";
 import { ClassMark } from "./bits";
+import { useReorder } from "./useReorder";
 import { decimal, nextClassColor, numberOf, titleList, weightNote } from "./view";
 import s from "./classes.module.css";
 
@@ -31,6 +32,8 @@ export default function ClassDialog({ open, ...rest }: Props) {
 /** One line of the "How it's graded" table, as typed. `key` tells lines apart; `id` is set for a part that already exists. */
 interface PartRow { key: string; id?: ID; name: string; weight: string; count: string; dropLowest: string }
 
+const partName = (p: PartRow) => p.name.trim() || "New part";
+
 /** Buttons that add a common part. */
 const COMMON = ["Assignments", "Labs", "Quizzes", "Essays", "Midterm", "Participation", "Final exam"];
 const COMMON_SHOWN = 5;
@@ -54,6 +57,7 @@ function ClassForm({ snap, editing, onClose, onSaved }: Omit<Props, "open">) {
   const [general, setGeneral] = useState<string>();
   const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) => { setForm((f) => ({ ...f, [k]: v })); setErrors({}); };
   const setPart = (key: string, change: Partial<PartRow>) => set("parts", form.parts.map((p) => (p.key === key ? { ...p, ...change } : p)));
+  const order = useReorder(form.parts, (parts) => setForm((f) => ({ ...f, parts })), partName);
   const total = weightTotal(form.parts.map((p) => ({ weight: numberOf(p.weight) || 0 })));
   const gone = existing ? deletedBy(snap, existing, form.parts.map((p) => ({ id: p.id, count: numberOf(p.count) || inPart(p.id ?? "").length }))) : [];
   const common = COMMON.filter((name) => !form.parts.some((p) => p.name.trim().toLowerCase() === name.toLowerCase())).slice(0, COMMON_SHOWN);
@@ -97,13 +101,15 @@ function ClassForm({ snap, editing, onClose, onSaved }: Omit<Props, "open">) {
       </div>
 
       <Divider label="How it’s graded" />
-      <div className={s.parts} role="group" aria-label="How it’s graded">
-        <div className={s.partsHead} aria-hidden="true"><span>Part</span><span>Weight %</span><span>How many</span><span>Drop low</span><span /></div>
+      <div ref={order.list} className={s.parts} role="group" aria-label="How it’s graded">
+        <div className={s.partsHead} aria-hidden="true"><span /><span>Part</span><span>Weight %</span><span>How many</span><span>Drop low</span><span /></div>
         {form.parts.map((p) => {
-          const name = p.name.trim() || "New part";
+          const name = partName(p);
           const graded = p.id !== undefined && inPart(p.id).some((a) => a.grade);
           return (
-            <div key={p.key} className={s.partRow}>
+            <div key={p.key} className={`${s.partRow} ${order.held === p.key ? s.heldPart : ""}`} data-line="">
+              <button type="button" className={s.grip} aria-label={`Move ${name}`} aria-describedby="cl-move-keys" title="Drag to reorder" disabled={form.parts.length === 1}
+                onPointerDown={(e) => order.start(e, p.key)} onKeyDown={(e) => order.onKey(e, p.key)} />
               <input className={s.input} aria-label="Part" placeholder="Labs" autoComplete="off" value={p.name} onChange={(e) => setPart(p.key, { name: e.target.value })} />
               <span data-label="Weight %"><input className={s.input} inputMode="decimal" autoComplete="off" aria-label={`${name}: weight in percent`} value={p.weight} onChange={(e) => setPart(p.key, { weight: e.target.value })} /></span>
               <span data-label="How many"><input className={s.input} inputMode="numeric" autoComplete="off" aria-label={`${name}: how many`} value={p.count} onChange={(e) => setPart(p.key, { count: e.target.value })} /></span>
@@ -113,6 +119,8 @@ function ClassForm({ snap, editing, onClose, onSaved }: Omit<Props, "open">) {
           );
         })}
       </div>
+      <p className="sr-only" id="cl-move-keys">Up and down arrow keys move it.</p>
+      <p className="sr-only" role="status">{order.said}</p>
       <div className={s.chips}>
         <Button size="small" icon="plus" onClick={() => set("parts", [...form.parts, row("", "", "1")])}>Add a part</Button>
         {common.map((name) => <button key={name} type="button" className={s.chip} onClick={() => set("parts", [...form.parts, row(name, "", name.endsWith("s") ? "4" : "1")])}>{name}</button>)}

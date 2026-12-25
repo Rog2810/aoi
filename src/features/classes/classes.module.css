@@ -205,8 +205,16 @@
 .swatches button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--blue); }
 .swatches .mark { width: 16px; height: 16px; }
 .parts { display: grid; gap: 6px; }
-.partsHead, .partRow { display: grid; grid-template-columns: minmax(0, 1fr) 76px 76px 76px 36px; gap: 6px; align-items: center; }
+.partsHead, .partRow { display: grid; grid-template-columns: 24px minmax(0, 1fr) 76px 76px 76px 36px; gap: 6px; align-items: center; }
 .partsHead { font-size: calc(10px * var(--ls)); letter-spacing: calc(0.06em * var(--track)); white-space: nowrap; }
+.grip {
+  align-self: stretch; min-height: 36px; padding: 0; border: 0; border-radius: var(--r-sm); cursor: grab; touch-action: none; user-select: none;
+  background: none;
+}
+.grip::before { content: ""; display: block; width: 10px; height: 16px; margin: auto; background: radial-gradient(var(--ink2) 1.4px, transparent 1.6px) 0 0 / 5px 5px; }
+.grip:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--focus); }
+.grip:disabled { opacity: 0.35; cursor: default; }
+.heldPart { background: var(--hov); box-shadow: 0 0 0 3px var(--hov); border-radius: var(--r-sm); }
 .total { display: flex; align-items: center; gap: 10px; min-height: 58px; padding: 9px 12px; line-height: 1.45; border-radius: var(--r-sm); background: var(--sunk); box-shadow: inset 2px 0 0 var(--orange); font-size: 13px; }
 .total[data-ok="true"] { box-shadow: inset 2px 0 0 var(--sage); }
 .total b { font: 600 20px/1 var(--num); }
@@ -241,8 +249,9 @@
   .chip { min-height: 36px; }
   .swatches { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .partsHead { display: none; }
-  .partRow { grid-template-columns: repeat(3, minmax(0, 1fr)) 36px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
-  .partRow > :first-child { grid-column: 1 / -1; }
+  .partRow { grid-template-columns: 24px repeat(3, minmax(0, 1fr)) 36px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+  .partRow > .grip { grid-row: 1 / 3; }
+  .partRow > .grip + input { grid-column: 2 / -1; }
   .partRow > [data-label]::before { content: attr(data-label); display: block; margin-bottom: 4px; font-size: 11px; color: var(--ink2); }
-  .partRow > button { align-self: end; }
+  .partRow > button:last-child { align-self: end; }
 }

@@ -74,6 +74,13 @@ describe("editing a class", () => {
     expect(next.tasks).toEqual(s.tasks);
     expect(next.classes[0].parts).toEqual(s.classes[0].parts);
   });
+  it("saves the parts in a new order, with their assignments and grades", () => {
+    const s = busy();
+    const next = ok(s, updateClass, edited(s, (p) => [p[1], p[0]]));
+    expect(next.classes[0].parts).toEqual([...s.classes[0].parts].reverse());
+    expect(next.assignments).toEqual(s.assignments);
+    expect(next.tasks).toEqual(s.tasks);
+  });
   it("adds assignments when a part grows, and a whole new part", () => {
     const s = start();
     const next = ok(s, updateClass, edited(s, (p) => [{ ...p[0], count: 5 }, p[1], part("Labs", 10, 2)]));

@@ -147,3 +147,10 @@ export const taskStart = (snap: Snapshot, a: Assignment, today: DateKey) => ({
   countsFor: a.id,
   ...fillFrom(snap, a.id, today),
 });
+
+/** The list with one item moved to another place. */
+export function moveTo<T>(list: T[], from: number, to: number): T[] {
+  const next = [...list];
+  next.splice(to, 0, ...next.splice(from, 1));
+  return next;
+}
