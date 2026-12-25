@@ -12,7 +12,7 @@ import s from "./settings.module.css";
 export type Notice = (message: string, tone?: "info" | "error", action?: { label: string; onClick: () => void }) => void;
 
 /**
- * Merge and Delete for labels, shared by the list and the details panel (the same idea as useTaskToggle on the
+ * Merge and Delete for labels, shared by the list and the details panel (the same idea as useTaskActions on the
  * Tasks page). It returns two functions to start an action, and `dialogs`, which the caller renders once.
  *  - Delete: an unused label goes at once, with Undo in the notice. One in use asks first.
  *  - Merge: pick the label it becomes; everything using it moves over.

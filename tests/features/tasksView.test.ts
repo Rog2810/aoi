@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { emptySnapshot, type Snapshot } from "../../src/core/snapshot";
-import { sessionCount, sessionItems, taskBoard } from "../../src/features/tasks/view";
+import { lengthsText, parentChoices, projectChoices, sessionCount, sessionItems, taskBoard } from "../../src/features/tasks/view";
 import { daysLeft } from "../../src/ui/format";
 import { session, slot, task } from "../core/helpers";
 
@@ -26,8 +26,8 @@ describe("taskBoard", () => {
     expect(b.notStarted.map((t) => t.id)).toEqual(["sooner", "later"]);
     expect(b.inProgress.map((t) => t.id)).toEqual(["working"]);
   });
-  it("shows only today's completions, in completion order", () => {
-    expect(b.completedToday.map((t) => t.id)).toEqual(["doneToday1", "doneToday2"]);
+  it("shows only what was completed or cancelled today, in that order", () => {
+    expect(b.closedToday.map((t) => t.id)).toEqual(["doneToday1", "cancelled", "doneToday2"]);
   });
 });
 
@@ -57,5 +57,29 @@ describe("daysLeft", () => {
     expect(daysLeft("2026-12-02", today)).toEqual({ n: 1, label: "DAY", late: false });
     expect(daysLeft(today, today)).toEqual({ n: 0, label: "TODAY", late: false });
     expect(daysLeft("2026-11-28", today)).toEqual({ n: 3, label: "LATE", late: true });
+  });
+});
+
+describe("the New and Edit forms", () => {
+  it("says session lengths in words", () => {
+    expect(lengthsText([45, 45, 45, 20])).toBe("3 × 45 min, 20 min");
+    expect(lengthsText([90])).toBe("1 h 30 min");
+  });
+  it("offers open top-level tasks as parents, plus the one a task has now", () => {
+    const shut = task("shut", { closed: closed("2026-11-30", "2026-11-30T09:00:00.000Z") });
+    const snap: Snapshot = { ...emptySnapshot(), tasks: [task("b"), task("a"), shut, task("child", { parentId: "shut" })] };
+    expect(parentChoices(snap).map((c) => c.value)).toEqual(["", "a", "b"]);
+    expect(parentChoices(snap, snap.tasks[0]).map((c) => c.value)).toEqual(["", "a"]);
+    expect(parentChoices(snap, snap.tasks[3]).map((c) => c.value)).toEqual(["", "a", "b", "shut"]);
+  });
+  it("tells parents with the same title apart by due date", () => {
+    const snap: Snapshot = { ...emptySnapshot(), tasks: [task("a", { title: "Essay" }), task("b", { title: "essay", dueDate: "2026-12-20" })] };
+    expect(parentChoices(snap).slice(1).every((c) => /due/.test(c.label))).toBe(true);
+  });
+  it("offers projects that aren't archived, plus the one a task is in now", () => {
+    const project = (id: string, status: "active" | "archived") => ({ id, createdAt: "", updatedAt: "", rev: 1, title: id, categoryIds: [], tagIds: [], status });
+    const snap: Snapshot = { ...emptySnapshot(), projects: [project("now", "active"), project("old", "archived")] };
+    expect(projectChoices(snap).map((c) => c.value)).toEqual(["", "now"]);
+    expect(projectChoices(snap, task("t", { projectId: "old" })).map((c) => c.value)).toEqual(["", "now", "old"]);
   });
 });

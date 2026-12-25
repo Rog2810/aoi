@@ -30,8 +30,14 @@ export function sessionState(s: Session, slot: Slot | undefined, timer: Timer, t
 /** Real minutes spent: the signed-off time of finished sessions plus saved progress on open ones. */
 export const spentMinutes = (own: Session[]): number => own.reduce((n, s) => n + (s.closed ? s.closed.minutes : s.workedMinutes), 0);
 
-/** A task's estimate is the sum of its sessions' planned minutes, so adding time to a session raises it too. */
-export const estimateMinutes = (own: Session[]): number => own.filter((s) => !isDropped(s)).reduce((n, s) => n + s.plannedMinutes, 0);
+/**
+ * How long a task should take in total: the real minutes of finished sessions plus the planned minutes of open ones.
+ * So adding time raises it, and finishing a session early lowers it.
+ */
+export const estimateMinutes = (own: Session[]): number => own.reduce((n, s) => n + (s.closed ? s.closed.minutes : s.plannedMinutes), 0);
+
+/** What was planned for a task, whatever really happened: shown next to the time worked once it is closed. */
+export const plannedTotal = (own: Session[]): number => own.reduce((n, s) => n + s.plannedMinutes, 0);
 
 export type TaskState = "not-started" | "in-progress" | "completed" | "cancelled";
 
@@ -136,3 +142,7 @@ export function lookups(snap: Snapshot): Lookups {
 
 /** The sessions of one task or project. Same as sessionsOf, but quick enough to call for every row of a list. */
 export const sessionsFor = (snap: Snapshot, ownerId: ID): Session[] => lookups(snap).sessions.get(ownerId) ?? [];
+
+/** Open, with no slot and no work yet: nothing holds it in place, so its length can change freely. */
+export const isWaiting = (snap: Snapshot, s: Session): boolean =>
+  !s.closed && s.workedMinutes === 0 && snap.timer.sessionId !== s.id && !lookups(snap).slots.has(s.id);

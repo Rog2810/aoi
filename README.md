@@ -23,7 +23,10 @@ See everything at once: the month, your upcoming tasks and events, today's plan,
 Reminders are for things without a deadline that come round again, like watering the plants. Each one shows how many days it has been since you last did it.
 
 ### Tasks
-- See what's not started, in progress and completed today.
+- See what's not started, in progress and closed today.
+- Change anything about a task later. If you change its estimate, Aoi adjusts the sessions you haven't scheduled yet.
+- Add several sessions at once, and delete the ones you don't need.
+- Cancel a task you no longer plan to do and keep the time you worked on it, or delete it completely.
 - Break a big task into subtasks.
 - Organise tasks with categories and tags.
 - Create projects for ongoing work with no due date, like a portfolio. Set a weekly target if you like, and link tasks to them.

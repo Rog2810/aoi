@@ -125,6 +125,8 @@
   clip-path: var(--cut-lg); border-radius: var(--r-lg);
   animation: slidein var(--slow) var(--ease) both;
 }
+/* The page's margins shrink here (see shell.module.css), so the panel's do too. */
+@media (max-width: 900px) { .side { right: 16px; width: min(400px, calc(100vw - 32px)); } }
 @keyframes slidein { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: none; } }
 .sideHead { display: flex; align-items: flex-start; gap: 10px; }
 .plate {

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Icon, type IconName } from "./icons";
 import { EXIT_MS, LEAVING } from "./useExit";
@@ -69,7 +69,7 @@ export function RemainingBadge({ label, value, late }: { label: string; value: s
 /**
  * Side panel that fades in from the right while the page stays usable. Focus moves to its title when it opens.
  * Esc inside it, the close button, or a press anywhere outside it closes it: it fades out, then calls onClose.
- * Presses inside a dialog or picker opened from the panel (top layer) don't count as outside.
+ * Presses inside a dialog or picker opened from the panel (top layer), or on a notice's Undo, don't count as outside.
  * It is drawn into <body> (a portal), so a widget's clipping or animation can never shrink it into the widget.
  */
 export function SidePanel({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
@@ -90,7 +90,7 @@ export function SidePanel({ title, onClose, children }: { title: string; onClose
   useEffect(() => {
     const away = (e: PointerEvent) => {
       const t = e.target as Element | null;
-      if (!t || box.current?.contains(t) || t.closest("dialog, [popover]")) return;
+      if (!t || box.current?.contains(t) || t.closest("dialog, [popover], [data-toast]")) return;
       requestClose.current();
     };
     document.addEventListener("pointerdown", away, true);
@@ -100,7 +100,9 @@ export function SidePanel({ title, onClose, children }: { title: string; onClose
   useEffect(() => setHost(document.body), []);
   if (!host) return null;
   return createPortal(
-    <aside ref={box} className={cx(s.side, leaving && LEAVING)} aria-labelledby={id} data-scroll="" onKeyDown={(e) => e.key === "Escape" && requestClose.current()}>
+    <aside ref={box} className={cx(s.side, leaving && LEAVING)} aria-labelledby={id} data-scroll=""
+      // Esc in a dialog opened from the panel closes only that dialog.
+      onKeyDown={(e) => e.key === "Escape" && !(e.target as Element).closest("dialog") && requestClose.current()}>
       <div className={s.sideHead}>
         <h2 className={s.plate} id={id} ref={head} tabIndex={-1}>{title}</h2>
         <Button icon="close" aria-label="Close details" onClick={() => requestClose.current()} />
@@ -229,19 +231,31 @@ export function Tabs<T extends string>({ idBase, label, tabs, value, onChange }:
   );
 }
 
+export interface ToastAction { label: string; onClick: () => void }
+/** Shows a notice. A new one replaces the one on screen. */
+export type Say = (message: string, tone?: "info" | "error", action?: ToastAction) => void;
+
+/** A page's notices: call `say` (it never changes) to show one, and render `toast`. */
+export function useToast(): { say: Say; toast: ReactNode } {
+  const [notice, setNotice] = useState<{ message: string; tone: "info" | "error"; action?: ToastAction } | null>(null);
+  const say: Say = useCallback((message, tone = "info", action) => setNotice({ message, tone, action }), []);
+  const clear = useCallback(() => setNotice(null), []);
+  return { say, toast: notice && <Toast message={notice.message} tone={notice.tone} action={notice.action} onDone={clear} /> };
+}
+
 /**
  * A short notice at the bottom of the screen that disappears by itself. Errors use the red tone.
  * With `action` it gets a small button (like Undo) and stays up a little longer.
  * It is drawn into <body> (a portal), so one shown by a widget isn't clipped to the widget.
  */
-export function Toast({ message, tone = "info", action, onDone }: { message: string; tone?: "info" | "error"; action?: { label: string; onClick: () => void }; onDone: () => void }) {
+export function Toast({ message, tone = "info", action, onDone }: { message: string; tone?: "info" | "error"; action?: ToastAction; onDone: () => void }) {
   useEffect(() => {
     const id = window.setTimeout(onDone, tone === "error" || action ? 5000 : 2800);
     return () => window.clearTimeout(id);
   }, [message, tone, action, onDone]);
   if (typeof document === "undefined") return null;
   return createPortal(
-    <div className={cx(s.toast, tone === "error" && s.toastError)} role={tone === "error" ? "alert" : "status"}>
+    <div data-toast="" className={cx(s.toast, tone === "error" && s.toastError)} role={tone === "error" ? "alert" : "status"}>
       {tone === "error" && <Icon name="alert" size={16} />}
       {message}
       {action && (

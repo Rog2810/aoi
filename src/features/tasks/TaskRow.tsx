@@ -23,7 +23,7 @@ interface Props {
   marks?: MarkItem[];
 }
 
-/** One task on the board. A completed row fades and its title is struck through; its check becomes an Undo button. */
+/** One task on the board. A completed or cancelled row fades and its title is struck through; its check becomes an Undo button. */
 export default function TaskRow({ task, own, parent, color, today, selected, onOpen, onToggle, onHover, marks }: Props) {
   const done = Boolean(task.closed);
   const left = daysLeft(task.dueDate, today);
@@ -41,7 +41,7 @@ export default function TaskRow({ task, own, parent, color, today, selected, onO
       onMouseEnter={onHover && (() => onHover(true))}
       onMouseLeave={onHover && (() => onHover(false))}
     >
-      <button className={s.open} onClick={onOpen} aria-label={`${task.title}${done ? ", completed" : `, due ${longDate(task.dueDate)}, ${dueWords}`}. Open details.`}>
+      <button className={s.open} onClick={onOpen} aria-label={`${task.title}${closed ? `, ${closed.kind}` : `, due ${longDate(task.dueDate)}, ${dueWords}`}. Open details.`}>
         <span className={s.title}><CatMark color={color} />{task.title}</span>
         {marks && marks.length > 0 && !done ? (
           <span className={s.metaRow}><span className={s.meta}>{meta}</span><SessionMarksRow items={marks} taskId={task.id} /></span>
@@ -56,7 +56,7 @@ export default function TaskRow({ task, own, parent, color, today, selected, onO
           <small>{left.label}</small>
         </span>
       )}
-      <button className={s.check} onClick={onToggle} aria-label={done ? `Undo completing ${task.title}` : `Complete ${task.title}`} title={done ? "Undo" : undefined}>
+      <button className={s.check} onClick={onToggle} aria-label={closed ? `Undo ${closed.kind === "completed" ? "completing" : "cancelling"} ${task.title}` : `Complete ${task.title}`} title={done ? "Undo" : undefined}>
         <Icon name={done ? "undo" : "check"} />
       </button>
     </li>

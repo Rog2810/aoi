@@ -30,12 +30,12 @@ interface Props {
   onError: (message: string) => void;
 }
 
-/** Open tasks by due date (today's completions at the bottom), or the coming week's events. */
+/** Open tasks by due date (ones closed today at the bottom), or the coming week's events. */
 export default memo(function Agenda({ snap, today, nowMinute, selected, onOpen, selectedEvent, onOpenEvent, onToggle, onHover, onError }: Props) {
   const dispatch = useDispatch();
   const [tab, setTab] = useState<Tab>("tasks");
   const board = taskBoard(snap, today);
-  const tasks = [...[...board.notStarted, ...board.inProgress].sort(byDue), ...board.completedToday];
+  const tasks = [...[...board.notStarted, ...board.inProgress].sort(byDue), ...board.closedToday];
   const events = upcomingEvents(snap, today, nowMinute);
 
   return (

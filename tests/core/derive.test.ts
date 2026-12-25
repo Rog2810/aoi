@@ -32,8 +32,8 @@ describe("task totals and state", () => {
     session("b", "t", 2, { plannedMinutes: 45, workedMinutes: 20 }),
     session("c", "t", 3, { plannedMinutes: 45, closed: { ...closed, minutes: 0, by: "task" } }),
   ];
-  it("adds up the estimate from sessions, leaving out dropped ones", () => {
-    expect(estimateMinutes(own)).toBe(90);
+  it("adds up the estimate: real minutes of finished sessions, planned minutes of open ones, nothing for dropped ones", () => {
+    expect(estimateMinutes(own)).toBe(92);
   });
   it("adds up real minutes spent", () => {
     expect(spentMinutes(own)).toBe(67);
