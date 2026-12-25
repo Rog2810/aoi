@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  average, biggestLeft, countedAverage, droppedIds, expected, finalIfAll, finalWith, gradebook, marksText, neededOn, neededOnAll, parseMarks, partAverage, range, replacedGrades, ungraded, weightTotal, worth,
+  average, biggestLeft, countedAverage, droppedIds, expected, finalIfAll, finalWith, gradebook, marksText, neededOn, neededOnAll, ownWeightsFit, parseMarks, partAverage, range, replacedGrades, ungraded, weightTotal, worth,
   type Gradebook,
 } from "../../src/core/grades";
 import type { Assignment, SchoolClass } from "../../src/core/model";
@@ -96,11 +96,28 @@ describe("weights of single assignments", () => {
     const b = own(book(80, [["Labs", 60, 0, ["x", null, null]], ["Final", 40, 0, [null]]]), { Labs3: 30 });
     expect(worths(b)).toEqual([0, 20, 40]);
   });
-  it("still drops the lowest grade, whatever it weighs, and shows the weights as they were typed", () => {
-    const b = own(labs(["90", "90", "90", "90", "90", "90", "90", "40", "80", "60"], 1), { Labs8: 9.8, Labs9: 9.8, Labs10: 8.4 });
+  it("drops the grade that lowers the average the most, and shows the weights as they were typed", () => {
+    const b = own(labs(["90", "90", "90", "90", "90", "90", "55", "60", "90", "90"], 1), { Labs8: 9.8, Labs9: 9.8, Labs10: 8.4 });
     expect(worths(b)).toEqual([7, 7, 7, 7, 7, 7, 7, 9.8, 9.8, 8.4]);
-    expect([...droppedIds(b)]).toEqual(["Labs8"]);
-    expect(partAverage(b.parts[0])).toBeCloseTo((49 * 90 + 9.8 * 80 + 8.4 * 60) / 67.2);
+    expect([...droppedIds(b)]).toEqual(["Labs8"]); // 60% of a heavy lab costs more than 55% of a light one
+    expect(partAverage(b.parts[0])).toBeCloseTo((60.2 * 90 + 7 * 55) / 67.2);
+  });
+  it("finds the best ones to drop, like trying every pair", () => {
+    const marks = ["62", "71", "48", "90", "55", "83"];
+    const weights = { Labs1: 12, Labs2: 4, Labs3: 5, Labs4: 20, Labs5: 9, Labs6: 20 };
+    const all = Object.values(weights).map((w, i) => ({ w, p: Number(marks[i]) }));
+    const averages = all.flatMap((x, i) => all.slice(i + 1).map((y) => {
+      const rest = all.filter((g) => g !== x && g !== y);
+      return rest.reduce((n, g) => n + g.w * g.p, 0) / rest.reduce((n, g) => n + g.w, 0);
+    }));
+    const b = own(labs(marks, 2), weights);
+    expect(partAverage(b.parts[0])).toBeCloseTo(Math.max(...averages));
+    expect(droppedIds(b).size).toBe(2);
+  });
+  it("knows when a full set of own weights fits the part", () => {
+    expect([[30, 40], [30, 39], [30, 41]].map((o) => ownWeightsFit(70, o, 0))).toEqual([true, false, false]);
+    expect(ownWeightsFit(40, [13.3, 13.3, 13.3], 0)).toBe(true);
+    expect([[20, 20, 20], [20, 20, 10], [30, 20, 10], [10, 10, 10]].map((o) => ownWeightsFit(40, o, 1))).toEqual([true, true, true, false]);
   });
   it("lets a higher grade take over the weight of the one it replaces", () => {
     const b = own(book(80, [["Tests", 60, 0, ["50", "80"]], ["Final", 40, 0, ["90"]]]), { Tests1: 45 });
@@ -108,13 +125,13 @@ describe("weights of single assignments", () => {
     expect(average(swapped)).toBeCloseTo(45 * 0.9 + 15 * 0.8 + 40 * 0.9);
     expect([...replacedGrades(swapped).keys()]).toEqual(["Tests1"]);
   });
-  it("finds a needed grade that holds for every higher one too", () => {
+  it("never asks for less than what is needed when it can also replace what is dropped", () => {
     const b = own(book(80, [["Labs", 100, 1, ["60", "90", null]]]), { Labs1: 10, Labs3: 60 });
-    const need = neededOn(b, "Labs3", 75);
-    expect(need.kind).toBe("need");
-    if (need.kind !== "need") return;
-    for (let p = need.percent; p <= 100; p++) expect(finalWith(b, { Labs3: p })).toBeGreaterThanOrEqual(75);
-    expect(finalWith(b, { Labs3: need.percent - 1 })).toBeLessThan(75);
+    expect(neededOn(b, "Labs3", 82)).toEqual({ kind: "safe" }); // the bad one would be dropped
+    const need = neededOn(b, "Labs3", 85);
+    expect(need).toEqual({ kind: "need", percent: 83 });
+    expect(finalWith(b, { Labs3: 83 })).toBeGreaterThanOrEqual(85);
+    expect(finalWith(b, { Labs3: 82 })).toBeLessThan(85);
   });
   it("picks the heaviest one as the biggest left", () => {
     expect(biggestLeft(own(book(80, [["Labs", 70, 0, [null, null, null]], ["Final", 30, 0, [null]]]), { Labs2: 50 }))?.assignment.id).toBe("Labs2");

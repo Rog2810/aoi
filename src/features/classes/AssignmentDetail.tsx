@@ -72,7 +72,7 @@ export default function AssignmentDetail({ listed: { assignment: a, part, book }
       </div>
       <GradeForm listed={{ assignment: a, part, book }} snap={snap} say={say} />
       {droppedIds(book).has(a.id) && (
-        <p className={s.metaLine}>Not counted right now: this class drops the lowest {part.dropLowest === 1 ? "one" : part.dropLowest} of its {inSentence(part.name)}.</p>
+        <p className={s.metaLine}>Not counted right now: this class drops {part.dropLowest === 1 ? "the one" : `the ${part.dropLowest}`} of its {inSentence(part.name)} that {part.dropLowest === 1 ? "lowers" : "lower"} your grade the most.</p>
       )}
       {replaced && <p className={s.metaLine}>Not counted right now: {inSentence(replaced.by.name)} is higher, so its {decimal(replaced.percent)}% counts here instead.</p>}
 

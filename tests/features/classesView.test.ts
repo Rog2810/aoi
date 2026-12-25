@@ -30,8 +30,9 @@ describe("the note under single weights", () => {
   });
   it("says when they don't fit", () => {
     expect(ownWeightsNote(70, 2, 0, [30, 40])).toBe("They add up to 70%.");
-    expect(ownWeightsNote(40, 3, 0, [13.3, 13.3, 13.3])).toBe("They add up to 39.9%, so they’re scaled to fit 40%.");
-    expect(ownWeightsNote(40, 3, 1, [20, 20, 20])).toBe("They add up to 40% without the dropped.");
+    expect(ownWeightsNote(40, 3, 0, [13.3, 13.3, 13.3])).toBe("They add up to 39.9%, near enough to 40%.");
+    expect(ownWeightsNote(40, 2, 0, [20, 18])).toBe("They add up to 38%, not 40%. Empty one to let it take the rest.");
+    expect(ownWeightsNote(40, 3, 1, [20, 20, 20])).toBe("They fit the part’s 40%.");
     for (const bad of [0, 98, NaN]) expect(ownWeightsNote(70, 9, 0, [bad])).toBe("Use weights above 0, up to 70%.");
     expect(ownWeightsNote(NaN, 9, 0, [5])).toMatch(/whole part a weight first/);
   });

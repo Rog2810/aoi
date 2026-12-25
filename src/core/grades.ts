@@ -4,8 +4,10 @@
  * The rules:
  *  - Work without a grade never counts as zero. The average is what the graded work is worth so far.
  *  - A part's assignments share its weight evenly, except those with a weight of their own: the others share what is left.
- *    The part as a whole always keeps its weight, so own weights that don't add up to it are scaled to fit.
- *  - A part's lowest grades are dropped as they come in, but one always counts.
+ *    The part as a whole always keeps its weight, so own weights are only scaled if deleting or adding
+ *    work left them not adding up to it. The forms ask for ones that do.
+ *  - Dropping the lowest means dropping the grades that lower the part the most, by grade and weight. It happens as they
+ *    come in, but one always counts.
  *  - A part can let another replace its lowest grade that counts ("the final replaces the midterm if it's higher").
  *    It never lowers anything, it waits for a grade to replace, and it goes by the other part's own grades.
  *  - Weights are divided by their real total, so a class whose weights don't add up to 100 still gets a fair average.
@@ -65,10 +67,41 @@ function shares(p: BookPart): Map<ID, number> {
   return out;
 }
 
+/** Whether own weights for all of a part's assignments make up its weight, give or take the rounding of each. Dropped ones come on top. */
+export function ownWeightsFit(weight: number, own: number[], dropLowest: number): boolean {
+  const heaviest = [...own].sort((a, b) => b - a);
+  const count = kept(own.length, dropLowest);
+  const sum = (list: number[]) => list.reduce((n, w) => n + w, 0);
+  const room = 0.05 * own.length + DUST;
+  // Which ones are dropped isn't known yet, so anything from dropping the heaviest to dropping the lightest will do.
+  return sum(heaviest.slice(-count)) <= weight + room && sum(heaviest.slice(0, count)) >= weight - room;
+}
+
 /** A grade in percent, and how much it weighs next to the others in its part. */
 interface Weighed { percent: number; weight: number }
-/** From the lowest grade up. Of equal grades the heavier one comes first, so dropping or replacing it helps the most. */
+/** From the lowest grade up. Of equal grades the heavier one comes first, so replacing it helps the most. */
 const lowestFirst = (a: Weighed, b: Weighed) => a.percent - b.percent || b.weight - a.weight;
+
+const averageOf = (grades: Weighed[]) => grades.reduce((n, g) => n + g.percent * g.weight, 0) / grades.reduce((n, g) => n + g.weight, 0);
+
+/**
+ * Splits grades into the ones to drop and the ones that count, so that what counts has the highest average it can. With
+ * equal weights those are simply the lowest. With unequal ones, a heavy 60% can cost more than a light 55%: what a grade
+ * costs is its weight times how far it is below the average. Dropping raises that average, so it repeats until it stays.
+ */
+function drop<T extends Weighed>(grades: T[], dropLowest: number): { dropped: T[]; counts: T[] } {
+  const at = grades.length - kept(grades.length, dropLowest);
+  let order = [...grades].sort(lowestFirst);
+  if (at <= 0) return { dropped: [], counts: order };
+  for (let best = averageOf(grades); ;) {
+    const gain = (g: T) => g.weight * (g.percent - best);
+    order = [...order].sort((a, b) => gain(a) - gain(b));
+    const next = averageOf(order.slice(at));
+    if (next <= best + DUST) break;
+    best = next;
+  }
+  return { dropped: order.slice(0, at), counts: order.slice(at).sort(lowestFirst) };
+}
 
 /**
  * The average of the best grades, after dropping the lowest. Null with no grades. `standIn` takes the place of the
@@ -76,9 +109,9 @@ const lowestFirst = (a: Weighed, b: Weighed) => a.percent - b.percent || b.weigh
  */
 function bestAverage(grades: Weighed[], dropLowest: number, standIn: number | null = null): number | null {
   if (!grades.length) return null;
-  const counts = [...grades].sort(lowestFirst).slice(grades.length - kept(grades.length, dropLowest));
+  const { counts } = drop(grades, dropLowest);
   if (standIn !== null && standIn > counts[0].percent) counts[0] = { ...counts[0], percent: standIn };
-  return counts.reduce((n, g) => n + g.percent * g.weight, 0) / counts.reduce((n, g) => n + g.weight, 0);
+  return averageOf(counts);
 }
 
 /** What each assignment gets. Null leaves one out. */
@@ -166,10 +199,9 @@ export const biggestLeft = (book: Gradebook): Placed | null =>
 
 /** A part's graded work from the lowest grade up, split into what is dropped and what counts. */
 function split(p: BookPart): { dropped: Assignment[]; counts: Assignment[] } {
-  const weighed = (a: Assignment): Weighed => ({ percent: percentOf(a)!, weight: shares(p).get(a.id)! });
-  const graded = countable(p).filter((a) => a.grade).sort((a, b) => lowestFirst(weighed(a), weighed(b)));
-  const at = graded.length ? graded.length - kept(graded.length, p.dropLowest) : 0;
-  return { dropped: graded.slice(0, at), counts: graded.slice(at) };
+  const graded = countable(p).filter((a) => a.grade).map((a) => ({ a, percent: percentOf(a)!, weight: shares(p).get(a.id)! }));
+  const { dropped, counts } = drop(graded, p.dropLowest);
+  return { dropped: dropped.map((g) => g.a), counts: counts.map((g) => g.a) };
 }
 
 /** Grades that don't count right now because their part drops its lowest. */
@@ -192,7 +224,7 @@ export type Need = { kind: "need"; percent: number } | { kind: "safe" } | { kind
 
 /**
  * The lowest whole percentage from which the goal is always reached. It counts down from 100, because a higher grade can
- * cost a little: with unequal weights, it can make a heavier grade the lowest one that is dropped.
+ * cost a little: with unequal weights, it can make a lighter grade the lowest one, which another part then replaces.
  */
 function solve(final: (percent: number) => number, goal: number): Need {
   if (final(100) < goal - DUST) return { kind: "out", best: final(100) };

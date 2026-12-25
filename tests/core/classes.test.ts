@@ -153,6 +153,7 @@ describe("weights of single assignments", () => {
     const [one, two, three] = ["Quiz 1", "Quiz 2", "Quiz 3"].map((t) => idOf(s, t));
     for (const w of [0, -1, NaN, 41]) expect(err(s, updateClass, withOwn(s, { [one]: w })).fields?.parts).toMatch(/Quizzes: enter weights above 0, up to the 40%/);
     expect(err(s, updateClass, withOwn(s, { [one]: 20, [two]: 20 })).fields?.parts).toMatch(/nothing is left/);
+    expect(err(s, updateClass, withOwn(s, { [one]: 10, [two]: 10, [three]: 10 })).fields?.parts).toMatch(/don’t add up to 40%/);
     expect(weights(ok(s, updateClass, withOwn(s, { [one]: 13.3, [two]: 13.3, [three]: 13.3 })))).toEqual([13.3, 13.3, 13.3]);
   });
   it("can be set on the assignment itself, and doesn't follow it to another part by itself", () => {
@@ -164,6 +165,9 @@ describe("weights of single assignments", () => {
     expect(weights(ok(s, setGrade, { id: quiz.id, marks: { score: 8, outOf: 10 } }))[0]).toBe(25);
     expect(err(s, saveAssignment, { ...quiz, weight: 40 }).fields?.weight).toMatch(/^The weights you gave take up all 40%/);
     expect(err(s, saveAssignment, { ...quiz, weight: 0 }).fields).toHaveProperty("weight");
+    const full = { ...s, assignments: s.assignments.map((a) => (a.partId === quizzes.id ? { ...a, weight: 10 } : a)) };
+    expect(err(full, saveAssignment, { ...quiz, weight: 12 }).fields?.weight).toMatch(/don’t add up/);
+    expect(ok(full, saveAssignment, { ...quiz, title: "Renamed", weight: 10 }).assignments[0].title).toBe("Renamed");
     expect(weights(ok(s, saveAssignment, { ...quiz, partId: final.id }), "Final exam")).toEqual([undefined, undefined]);
     expect(ok(s, saveAssignment, { id: idOf(s, "Final exam"), classId: "bio", partId: final.id, title: "Final exam", weight: 10 }).assignments.at(-1)!.weight).toBeUndefined();
   });

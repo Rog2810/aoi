@@ -2,7 +2,7 @@
 import { isDateKey } from "../../lib/dates";
 import { ChangeBuilder } from "../changeset";
 import { done, fail, stamp, todayOf, touch, type Command, type Ctx } from "../command";
-import { areMarks, evenShare, type Marks } from "../grades";
+import { areMarks, evenShare, ownWeightsFit, type Marks } from "../grades";
 import { CATEGORY_COLORS, type Assignment, type CategoryColor, type ClassPart, type DateKey, type ID, type SchoolClass, type Task } from "../model";
 import type { Snapshot } from "../snapshot";
 
@@ -32,11 +32,12 @@ export interface ClassInput {
 const inPart = (snap: Snapshot, partId: ID | undefined) => (partId ? snap.assignments.filter((a) => a.partId === partId) : []);
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
-/** What is wrong with the own weights in a part (undefined = none of its own), or null. They may add up to too little: grades.ts scales them. */
-function weightsProblem(partWeight: number, own: (number | undefined)[]): string | null {
+/** What is wrong with the own weights in a part (undefined = none of its own), or null. Typed weights are kept as they are, so together they have to fit the part. */
+function weightsProblem(partWeight: number, own: (number | undefined)[], dropLowest: number): string | null {
   const set = own.filter((w) => w !== undefined);
   if (set.some((w) => !(w > 0 && w <= partWeight))) return `enter weights above 0, up to the ${partWeight}% of the whole part.`;
   if (set.length && set.length < own.length && evenShare(partWeight, own.length, 0, set) === null) return `the weights you gave take up all ${partWeight}%, so nothing is left for the rest.`;
+  if (set.length === own.length && !ownWeightsFit(partWeight, set, dropLowest)) return `the weights you gave don’t add up to ${partWeight}%. Leave one empty to let it take the rest.`;
   return null;
 }
 
@@ -57,7 +58,7 @@ function partsProblem(parts: PartInput[], snap: Snapshot): string | null {
       return p.count === 1 ? `${name}: there is only one, so none can be dropped.` : `${name}: at least one has to count, so drop ${p.count - 1} at most.`;
     }
     if (p.replacedBy !== undefined && (p.replacedBy === i || !parts[p.replacedBy])) return `${name}: choose another part to replace it.`;
-    const weights = p.weights && p.count > 1 ? weightsProblem(p.weight, slotsOf(snap, p).map((x) => p.weights?.[x.key])) : null;
+    const weights = p.weights && p.count > 1 ? weightsProblem(p.weight, slotsOf(snap, p).map((x) => p.weights?.[x.key]), p.dropLowest) : null;
     if (weights) return `${name}: ${weights}`;
   }
   return null;
@@ -225,7 +226,8 @@ export const saveAssignment: Command<AssignmentInput & { id?: ID }> = (ctx, { id
   const others = inPart(ctx.snap, i.partId).filter((a) => a.id !== id);
   // The only one in a part always has the whole weight.
   const weight = others.length ? i.weight : undefined;
-  const wrong = part && weight !== undefined && weightsProblem(part.weight, [weight, ...others.map((a) => a.weight)]);
+  const changed = !existing || moving || existing.weight !== weight;
+  const wrong = part && changed && weight !== undefined && weightsProblem(part.weight, [weight, ...others.map((a) => a.weight)], part.dropLowest);
   if (wrong) fields.weight = `${wrong[0].toUpperCase()}${wrong.slice(1)}`;
   if (Object.keys(fields).length) return fail("Check the highlighted fields.", fields);
 

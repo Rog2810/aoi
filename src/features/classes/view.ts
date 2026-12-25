@@ -4,7 +4,7 @@
  */
 import { assignmentTasks, isWaitingForGrade, linkOf, partType } from "@/core/classWork";
 import type { ClassLink } from "@/core/commands/classes";
-import { biggestLeft, evenShare, gradebooks, neededOn, percentOf, placed, ungraded, weightTotal, worth, type Gradebook, type Need, type Placed } from "@/core/grades";
+import { biggestLeft, evenShare, gradebooks, neededOn, ownWeightsFit, percentOf, placed, ungraded, weightTotal, worth, type Gradebook, type Need, type Placed } from "@/core/grades";
 import { CATEGORY_COLORS, type Assignment, type CategoryColor, type DateKey, type ID, type Task } from "@/core/model";
 import type { Snapshot } from "@/core/snapshot";
 import { duration } from "@/ui/format";
@@ -86,7 +86,10 @@ export function ownWeightsNote(weight: number, count: number, dropLowest: number
   // The dropped ones come on top of the part's weight.
   const total = weightTotal([...own].sort((a, b) => b - a).slice(0, Math.max(1, count - dropLowest)).map((w) => ({ weight: w })));
   const sum = `They add up to ${total}%${dropLowest > 0 ? " without the dropped" : ""}`;
-  return total === weight ? `${sum}.` : `${sum}, so they’re scaled to fit ${decimal(weight)}%.`;
+  if (!ownWeightsFit(weight, own, dropLowest)) return `${sum}, not ${decimal(weight)}%. Empty one to let it take the rest.`;
+  // With dropping, the total depends on which ones are dropped.
+  if (dropLowest > 0) return `They fit the part’s ${decimal(weight)}%.`;
+  return total === weight ? `${sum}.` : `${sum}, near enough to ${decimal(weight)}%.`;
 }
 
 /** "Quiz 5, Quiz 6 and 2 more" */
