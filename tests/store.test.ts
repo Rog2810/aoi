@@ -3,6 +3,8 @@ import Dexie from "dexie";
 import { beforeEach, describe, expect, it } from "vitest";
 import { ChangeBuilder } from "../src/core/changeset";
 import { done, type Command } from "../src/core/command";
+import { makeBackup, readBackup, replaceAll } from "../src/core/commands/backup";
+import { loadDemoData } from "../src/core/commands/data";
 import { resizeSession, scheduleSession } from "../src/core/commands/schedule";
 import { createTask } from "../src/core/commands/tasks";
 import { minutesWorked } from "../src/core/worked";
@@ -61,6 +63,21 @@ describe("store", () => {
     expect((await run(db, resizeSession, { sessionId: "s", startMinute: 600, endMinute: 690 }, now)).ok).toBe(true); // saves the session itself
     expect((await db.sessions.get("s"))!.workedByDay).toEqual({ "2026-12-01": 20 });
     expect(minutesWorked(await readSnapshot(db), "2026-12-02", 1)).toBe(0);
+  });
+
+  it("restores a backup over other data, even where the same ids now belong to other sessions", async () => {
+    await run(db, loadDemoData, undefined);
+    const before = await readSnapshot(db);
+    const file = readBackup(makeBackup(before, new Date()));
+    if (!file.ok) throw new Error(file.error);
+    const [a, b] = before.slots;
+    await db.slots.bulkDelete([a.id, b.id]);
+    await db.slots.bulkPut([{ ...a, sessionId: b.sessionId }, { ...b, sessionId: a.sessionId }]);
+    await db.tasks.put({ ...before.tasks[0], id: "extra" });
+
+    expect((await run(db, replaceAll, file.backup.snap)).ok).toBe(true);
+    const after = await readSnapshot(db);
+    expect(after).toEqual({ ...before, settings: { ...before.settings, lastBackupAt: file.backup.savedAt } });
   });
 
   it("opens data saved before layouts existed, with everything still there", async () => {

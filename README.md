@@ -62,6 +62,7 @@ Reminders are for things without a deadline that come round again, like watering
 - Choose from eight themes, each in light and dark.
 - Set when your day ends and which day your week starts on.
 - Rename, recolour, reorder, merge or delete your categories, tags and task types.
+- Back up everything to a file, and restore it on any computer.
 
 ![Aoi's Calendar page: a month with the chosen day's events and tasks beside it](docs/images/calendar.jpg)
 
@@ -97,11 +98,10 @@ Aoi isn't hosted online yet, so for now you run it on your own computer. You nee
 ## Your data
 
 - **It's private.** Your tasks and events are saved in your browser and aren't sent anywhere.
-- **It stays in one browser.** Aoi doesn't sync, so another browser or device starts empty.
-- **There's no backup yet.** Clearing your browser's site data for Aoi deletes everything in it.
+- **It stays in one browser.** Aoi doesn't sync, so another browser or device starts empty. To move your data, back it up in one and restore it in the other.
+- **Back it up now and then.** Clearing your browser's site data for Aoi deletes everything in it. In **Settings › Data**, **Back up now** saves it all to a file, and **Restore** brings it back. The file isn't locked, so anyone who has it can read it.
 
 ## Not available yet
 
 - Syncing between devices
-- Backing up or exporting your data
 - Sounds

@@ -5,14 +5,17 @@ import type { Snapshot } from "@/core/snapshot";
 import { useDispatch } from "@/store/react";
 import { plural } from "@/ui/format";
 import { Button, Dialog, Field, Panel, formStyles } from "@/ui/parts";
+import { SaveFirst, useBackup } from "./useBackup";
+import type { Notice } from "./useLabelActions";
+import { dataCounts, momentText } from "./view";
 import s from "./settings.module.css";
 
-type Notice = (message: string, tone?: "info" | "error") => void;
-
-/** Tidying up broken links, loading demo data into an empty Aoi, and clearing everything. */
+/** Backing up and restoring, tidying up broken links, loading demo data into an empty Aoi, and clearing everything. */
 export default function DataPanel({ snap, onNotice }: { snap: Snapshot; onNotice: Notice }) {
   const dispatch = useDispatch();
   const [clearing, setClearing] = useState(false);
+  const backup = useBackup(snap, onNotice);
+  const last = snap.settings.lastBackupAt;
   const broken = brokenLinks(snap);
   const brokenTotal = broken.tasks + broken.events + broken.projects;
   const empty = isEmptyData(snap);
@@ -39,6 +42,16 @@ export default function DataPanel({ snap, onNotice }: { snap: Snapshot; onNotice
         </div>
       )}
       <div className={s.dataRow}>
+        <b>Back up</b>
+        <Button size="small" onClick={backup.save}>Back up now</Button>
+        <p className={s.help}>Saves everything in Aoi to a file, with your settings and layouts. {last ? `Last backup: ${momentText(last)}.` : "You haven’t made one yet."}</p>
+      </div>
+      <div className={s.dataRow}>
+        <b>Restore</b>
+        <Button size="small" onClick={backup.choose}>Choose a file…</Button>
+        <p className={s.help}>Puts a backup back in place of what’s here. You see what’s in it first.</p>
+      </div>
+      <div className={s.dataRow}>
         <b>Demo data</b>
         <Button size="small" disabled={!empty} onClick={() => void loadDemo()}>Load demo data</Button>
         <p className={s.help}>{empty ? "Sample tasks, events and reminders to look around with. Clear them again any time." : "Only into an empty Aoi. Clear your data first."}</p>
@@ -49,13 +62,14 @@ export default function DataPanel({ snap, onNotice }: { snap: Snapshot; onNotice
         <p className={s.help}>Deletes every task, event, session and label. Settings and layouts stay.</p>
       </div>
 
-      <ClearDialog open={clearing} snap={snap} onClose={() => setClearing(false)} onNotice={onNotice} />
+      <ClearDialog open={clearing} snap={snap} onClose={() => setClearing(false)} onNotice={onNotice} onSave={backup.save} />
+      {backup.parts}
     </Panel>
   );
 }
 
 /** Lists what would be deleted and asks you to type CLEAR, since this can't be undone. */
-function ClearDialog({ open, snap, onClose, onNotice }: { open: boolean; snap: Snapshot; onClose: () => void; onNotice: Notice }) {
+function ClearDialog({ open, snap, onClose, onNotice, onSave }: { open: boolean; snap: Snapshot; onClose: () => void; onNotice: Notice; onSave: () => void }) {
   const dispatch = useDispatch();
   const [typed, setTyped] = useState("");
   const close = () => {
@@ -67,19 +81,11 @@ function ClearDialog({ open, snap, onClose, onNotice }: { open: boolean; snap: S
     close();
     onNotice(r.ok ? "All data cleared." : r.error, r.ok ? "info" : "error");
   };
-  const counts = [
-    ["Tasks", snap.tasks.length],
-    ["Events", snap.events.length],
-    ["Sessions", snap.sessions.length],
-    ["Reminders", snap.reminders.length],
-    ["Projects", snap.projects.length],
-    ["Labels", snap.categories.length + snap.tags.length + snap.taskTypes.length],
-  ] as const;
 
   return (
     <Dialog open={open} title="Clear all data?" onClose={close}>
       <ul className={s.counts} aria-label="This deletes">
-        {counts.map(([name, n]) => <li key={name}><span>{name}</span><b>{n}</b></li>)}
+        {dataCounts(snap).map(([name, n]) => <li key={name}><span>{name}</span><b>{n}</b></li>)}
       </ul>
       <p>It can’t be undone. Your settings (theme, day end, week start) and layouts stay.</p>
       <Field label="Type CLEAR to confirm" id="clear-confirm">
@@ -87,6 +93,7 @@ function ClearDialog({ open, snap, onClose, onNotice }: { open: boolean; snap: S
       </Field>
       <div className={formStyles.actions}>
         <Button onClick={close}>Cancel</Button>
+        <SaveFirst onSave={onSave} />
         <Button variant="danger" disabled={typed.trim().toUpperCase() !== "CLEAR"} onClick={() => void clear()}>Clear everything</Button>
       </div>
     </Dialog>
