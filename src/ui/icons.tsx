@@ -22,6 +22,7 @@ const PATHS = {
   calendar: "M4 5h16v15H4zM4 9h16M9 9v11M15 9v11M4 14.5h16",
   timebox: "M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16zM12 8v4l3 2",
   report: "M4 20h16M7 16v-4M12 16V5M17 16V9",
+  classes: "M2 9.5L12 5l10 4.5L12 14zM6 11.5V17c3.5 2.6 8.5 2.6 12 0v-5.5M22 9.5V15",
   layouts: "M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z",
   edit: "M4 20l1-5L16 4l4 4L9 19zM13.5 6.5l4 4",
   settings: "M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6zM12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1",

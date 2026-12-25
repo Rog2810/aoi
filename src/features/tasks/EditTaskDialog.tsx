@@ -6,6 +6,8 @@ import { estimateMinutes, sessionsFor } from "@/core/derive";
 import { replan } from "@/core/estimate";
 import type { DateKey, Task } from "@/core/model";
 import type { Snapshot } from "@/core/snapshot";
+import ClassFields from "@/features/classes/ClassFields";
+import { choiceOf, linkFrom } from "@/features/classes/view";
 import { useDispatch } from "@/store/react";
 import { duration } from "@/ui/format";
 import { LabelFields, useLabelCreator } from "@/ui/LabelFields";
@@ -37,6 +39,7 @@ function EditForm({ task, onClose, snap, today }: Omit<Props, "open">) {
   const [form, setForm] = useState({
     title: task.title, startDate: task.startDate ?? "", dueDate: task.dueDate, dueTime: task.dueTime ?? "", typeId: task.typeId ?? "", estimate: String(current), preferred: String(task.preferredSessionMinutes ?? ""),
     parentId: task.parentId ?? "", projectId: task.projectId ?? "", categoryIds: task.categoryIds, tagIds: task.tagIds, notes: task.notes ?? "",
+    ...choiceOf(task),
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [general, setGeneral] = useState<string>();
@@ -63,6 +66,7 @@ function EditForm({ task, onClose, snap, today }: Omit<Props, "open">) {
       preferredSessionMinutes: preferred,
       parentId: form.parentId || undefined,
       projectId: form.projectId || undefined,
+      link: linkFrom(form),
       categoryIds: form.categoryIds,
       tagIds: form.tagIds,
       notes: form.notes,
@@ -77,6 +81,7 @@ function EditForm({ task, onClose, snap, today }: Omit<Props, "open">) {
       <Field label="Title" id="et-title" error={errors.title}>
         {(p) => <input {...p} value={form.title} onChange={(e) => set("title", e.target.value)} autoFocus />}
       </Field>
+      <ClassFields idBase="et" snap={snap} value={form} parent={snap.tasks.find((t) => t.id === form.parentId)} errors={errors} onChange={(choice) => setForm((f) => ({ ...f, classId: choice.classId, countsFor: choice.countsFor }))} />
       <div className={formStyles.row}>
         <Field label="Due date" id="et-due" error={errors.dueDate}>
           {(p) => <DateInput id={p.id} invalid={p["aria-invalid"]} describedBy={p["aria-describedby"]} value={form.dueDate} onChange={(v) => set("dueDate", v)} today={today} weekStart={snap.settings.weekStart} />}

@@ -25,6 +25,7 @@ const NAV: NavItem[] = [
   { label: "Events", href: "/events", icon: "events" },
   { label: "Calendar", href: "/calendar", icon: "calendar" },
   { label: "Timebox", href: "/timebox", icon: "timebox" },
+  { label: "Classes", href: "/classes", icon: "classes" },
   { label: "Report", href: "/report", icon: "report" },
   { label: "Layouts", href: "/layouts", icon: "layouts" },
   { label: "Settings", href: "/settings", icon: "settings" },
@@ -61,6 +62,7 @@ function Frame({ children }: { children: ReactNode }) {
     setGuide(false);
   }, [path]);
 
+  const nav = snap?.settings.showClasses === false ? NAV.filter((n) => n.href !== "/classes") : NAV;
   const dark = mode === "dark";
   const Backdrop = theme.Backdrop;
   const need = snap && clock ? attention(snap, clock.today) : null;
@@ -111,7 +113,7 @@ function Frame({ children }: { children: ReactNode }) {
           <nav className={`${s.menu} ${menuShown.leaving ? LEAVING : ""}`} id="main-menu" aria-label="Main" onKeyDown={(e) => e.key === "Escape" && setMenu(false)}>
             <span className={s.track} aria-hidden="true" />
             <ul className={s.items}>
-              {NAV.map((n, i) => {
+              {nav.map((n, i) => {
                 const current = path === n.href;
                 const style = { "--d": `${40 + i * 35}ms` } as CSSProperties;
                 const inner = (

@@ -3,8 +3,8 @@ import { useState } from "react";
 import { average, range, type Gradebook } from "@/core/grades";
 import type { CategoryColor, DateKey } from "@/core/model";
 import { colorVar } from "@/ui/categories";
-import { daysLeft } from "@/ui/format";
-import { decimal, numberOf } from "./view";
+import { daysLeft, duration } from "@/ui/format";
+import { decimal, inSentence, numberOf } from "./view";
 import s from "./classes.module.css";
 
 /** Small pieces shared by the Classes page's parts. */
@@ -82,5 +82,20 @@ export function PercentBox({ label, value, max, onValue }: { label: string; valu
       />
       <span aria-hidden="true">%</span>
     </span>
+  );
+}
+
+/** An assignment's time beside the usual time for graded work of its type. `tasks` is how many tasks the time comes from. */
+export function Compare({ minutes, usual, typeName, tasks }: { minutes: number; usual: { minutes: number; count: number }; typeName: string; tasks: number }) {
+  const most = Math.max(minutes, usual.minutes);
+  const off = minutes - usual.minutes;
+  return (
+    <>
+      <div className={s.compare}>
+        <span>{tasks > 1 ? `Its ${tasks} tasks` : "This one"}</span><i className={s.mine} style={{ width: `${(minutes / most) * 100}%` }} aria-hidden="true" /><strong>{duration(minutes)}</strong>
+        <span>Usual</span><i style={{ width: `${(usual.minutes / most) * 100}%` }} aria-hidden="true" /><span>{duration(usual.minutes)}</span>
+      </div>
+      <p className={s.metaLine}>{off === 0 ? "The same as" : `${duration(Math.abs(off))} ${off > 0 ? "longer" : "shorter"} than`} your usual {inSentence(typeName)} ({usual.count} graded).</p>
+    </>
   );
 }

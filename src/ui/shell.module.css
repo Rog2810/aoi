@@ -78,7 +78,11 @@ a.item:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--focus); 
 @media (max-width: 1240px) { .top { gap: 12px; } .word { display: none; } .top > .attention > .tag small { display: none; } }
 @media (max-width: 1000px) { .stat, .date, .clock small, .sep { display: none; } }
 /* Narrow windows: smaller margins whatever the theme. */
-@media (max-width: 900px) { .top, .main { padding-left: 16px; padding-right: 16px; } }
+@media (max-width: 900px) {
+  .top, .main { padding-left: 16px; padding-right: 16px; }
+  .track { left: 12px; right: 12px; }
+  .items { inset: 0 12px; } /* nine names need the room */
+}
 @media (max-width: 760px) {
   /* The session strip gets a row of its own; design.css makes the bar taller to match. */
   .top { flex-wrap: wrap; align-content: center; gap: 4px 10px; }

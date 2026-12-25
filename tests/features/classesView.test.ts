@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { createClass, saveAssignment, setExcused, setGrade } from "../../src/core/commands/classes";
+import { createTask, updateTask } from "../../src/core/commands/tasks";
 import { average, gradebooks } from "../../src/core/grades";
 import { emptySnapshot, type Snapshot } from "../../src/core/snapshot";
 import { compareByTime, dayAxis, gradeAxis, gradePoints, timeAxis, type Point } from "../../src/features/classes/chart";
-import { comingUp, decimal, findAssignment, goalNote, inSentence, nextClassColor, numberOf, roughDuration, taskNote, titleList, waitingForGrades, weightNote } from "../../src/features/classes/view";
+import { choiceOf, classChoices, classUrl, comingUp, countChoices, decimal, fillFrom, findAssignment, goalNote, inSentence, linkFrom, nextClassColor, numberOf, roughDuration, taskNote, taskStart, titleList, waitingForGrades, weightNote } from "../../src/features/classes/view";
 import { ok, session, task } from "../core/helpers";
 
 const today = "2026-12-01";
@@ -50,6 +51,60 @@ describe("the lists on the Classes page", () => {
     const lab = s.assignments.find((a) => a.title === "Lab 1")!;
     const link = { classId: "bio", assignmentId: lab.id };
     expect([[], [task("a", link)], [task("a", link), task("b", link)]].map((tasks) => taskNote({ ...s, tasks }, lab))).toEqual(["no task yet", "has a task", "has 2 tasks"]);
+  });
+});
+
+describe("the class boxes in the task forms", () => {
+  const partId = (s: Snapshot, name: string) => s.classes.flatMap((c) => c.parts).find((p) => p.name === name)!.id;
+
+  it("offers ungraded work, a new one in each part, then what is graded or excused", () => {
+    let s = ok(start(), setGrade, { id: idOf(start(), "Lab 1"), marks: { score: 9, outOf: 10 } });
+    expect(countChoices(s, "bio").map((c) => [c.label, c.hint])).toEqual([
+      ["Not graded", undefined], ["Lab 2", "25%"], ["Final exam", "50%"], ["New one in Labs", undefined], ["New one in Final exam", undefined], ["Lab 1", "Graded 90%"],
+    ]);
+    s = ok(s, setExcused, { id: idOf(s, "Lab 2"), excused: true });
+    expect(countChoices(s, "bio").find((c) => c.label === "Lab 2")?.hint).toBe("Excused");
+    expect(countChoices(s, "gone")).toHaveLength(1);
+  });
+  it("says which class a subtask gets from its parent", () => {
+    const s = start();
+    expect(classChoices(s).map((c) => c.label)).toEqual(["None", "Biology", "History"]);
+    expect(classChoices(s, task("p", { classId: "his" }))[0].label).toBe("Same as parent (History)");
+    expect(classChoices(s, task("p"))[0].label).toBe("None");
+  });
+  it("turns the boxes into a link and back", () => {
+    expect(linkFrom({ classId: "", countsFor: "x" })).toEqual({});
+    expect(linkFrom({ classId: "bio", countsFor: "" })).toEqual({ classId: "bio", assignmentId: undefined });
+    expect(linkFrom({ classId: "bio", countsFor: "a1" })).toEqual({ classId: "bio", assignmentId: "a1" });
+    expect(linkFrom({ classId: "bio", countsFor: countChoices(start(), "bio").find((c) => c.label === "New one in Labs")!.value })).toEqual({ classId: "bio", newIn: partId(start(), "Labs") });
+    expect(choiceOf(task("t"))).toEqual({ classId: "", countsFor: "" });
+  });
+  it("saves the same link again when a task is edited while Classes is hidden", () => {
+    let s = start();
+    const lab = idOf(s, "Lab 1");
+    s = { ...s, settings: { ...s.settings, showClasses: false }, tasks: [task("t", { classId: "bio", assignmentId: lab }), task("sub", { parentId: "t" })] };
+    for (const t of s.tasks) {
+      // What the Edit form sends: every field from the task, its hidden boxes included.
+      const next = ok(s, updateTask, { taskId: t.id, title: "New", dueDate: t.dueDate, categoryIds: [], tagIds: [], parentId: t.parentId, link: linkFrom(choiceOf(t)) });
+      expect(next.tasks.find((x) => x.id === t.id)).toMatchObject({ title: "New", classId: t.classId, assignmentId: t.assignmentId });
+    }
+  });
+  it("starts a task from an assignment", () => {
+    let s = due(due(start(), "Lab 1", "2026-11-20"), "Lab 2", "2026-12-08");
+    s = { ...s, tasks: [task("a", { classId: "bio", assignmentId: idOf(s, "Lab 1"), typeId: "report" })] };
+    const from = (title: string) => taskStart(s, s.assignments.find((a) => a.title === title)!, today);
+    expect(from("Lab 2")).toEqual({ title: "Lab 2", classId: "bio", countsFor: idOf(s, "Lab 2"), dueDate: "2026-12-08", typeId: "report" });
+    expect(from("Lab 1").dueDate).toBeUndefined(); // already past
+    expect(from("Final exam").title).toBe("Study for final exam");
+    expect(fillFrom(s, `new:${partId(s, "Labs")}`, today)).toEqual({ dueDate: undefined, typeId: "report" });
+    expect(fillFrom(s, "", today)).toEqual({ dueDate: undefined, typeId: undefined });
+    const { title, classId, countsFor } = from("Final exam");
+    const made = ok(s, createTask, { title, dueDate: today, estimateMinutes: 60, categoryIds: [], tagIds: [], link: linkFrom({ classId, countsFor }) });
+    expect(made.tasks.at(-1)).toMatchObject({ classId: "bio", assignmentId: idOf(s, "Final exam") });
+  });
+  it("links to a class, or to one of its assignments", () => {
+    expect(classUrl("bio")).toBe("/classes?class=bio");
+    expect(classUrl("bio", "a&1")).toBe("/classes?class=bio&assignment=a%261");
   });
 });
 

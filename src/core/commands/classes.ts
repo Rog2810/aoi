@@ -3,7 +3,7 @@ import { isDateKey } from "../../lib/dates";
 import { ChangeBuilder } from "../changeset";
 import { done, fail, stamp, todayOf, touch, type Command, type Ctx } from "../command";
 import { areMarks, type Marks } from "../grades";
-import { CATEGORY_COLORS, type Assignment, type CategoryColor, type ClassPart, type DateKey, type ID, type SchoolClass } from "../model";
+import { CATEGORY_COLORS, type Assignment, type CategoryColor, type ClassPart, type DateKey, type ID, type SchoolClass, type Task } from "../model";
 import type { Snapshot } from "../snapshot";
 
 export const CLASS_LIMITS = { name: 40, code: 16, parts: 20, perPart: 40, title: 80 } as const;
@@ -199,6 +199,40 @@ export const saveAssignment: Command<AssignmentInput & { id?: ID }> = (ctx, { id
     order: existing && !moving ? existing.order : lastOrder(ctx.snap, i.partId) + 1,
   }));
 };
+
+/* ------------------------------------------------------------------ the class boxes on a task */
+
+/** The class a task is for, and what its time counts for: an assignment, or a new one made with the task in the part `newIn`. */
+export interface ClassLink {
+  classId?: ID;
+  assignmentId?: ID;
+  newIn?: ID;
+}
+
+/** Field name -> message, like validateTask, which calls this. `title` is the task's: a new assignment gets the same one. */
+export function linkErrors(link: ClassLink, title: string, snap: Snapshot): Record<string, string> {
+  if (!link.classId) return {};
+  const c = snap.classes.find((x) => x.id === link.classId);
+  if (!c) return { classId: "That class no longer exists." };
+  if (link.newIn) {
+    if (!c.parts.some((p) => p.id === link.newIn)) return { assignmentId: "That part of the class no longer exists." };
+    if (inPart(snap, link.newIn).length >= CLASS_LIMITS.perPart) return { assignmentId: `That part already has ${CLASS_LIMITS.perPart}.` };
+    if (title.trim().length > CLASS_LIMITS.title) return { assignmentId: `It gets the task’s title, so keep that to ${CLASS_LIMITS.title} characters.` };
+  } else if (link.assignmentId && !snap.assignments.some((a) => a.id === link.assignmentId && a.classId === c.id)) {
+    return { assignmentId: NO_ASSIGNMENT };
+  }
+  return {};
+}
+
+/** The link as it is saved on the task. Makes the new assignment if it asks for one. Check it with linkErrors first. */
+export function saveLink(ctx: Ctx, b: ChangeBuilder, link: ClassLink, task: { title: string; dueDate: DateKey }): Pick<Task, "classId" | "assignmentId"> {
+  const { classId, newIn } = link;
+  if (!classId) return { classId: undefined, assignmentId: undefined };
+  if (!newIn) return { classId, assignmentId: link.assignmentId || undefined };
+  const id = ctx.newId();
+  b.put("assignments", { id, ...stamp(ctx), classId, partId: newIn, title: task.title.trim(), dueDate: task.dueDate, order: lastOrder(ctx.snap, newIn) + 1 });
+  return { classId, assignmentId: id };
+}
 
 /** Saves the marks for an assignment, or removes them (null). Correcting a grade keeps the day it was first entered. */
 export const setGrade: Command<{ id: ID; marks: Marks | null }> = (ctx, { id, marks }) => {
