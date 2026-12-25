@@ -1,4 +1,5 @@
 "use client";
+import { memo } from "react";
 import { useRouter } from "next/navigation";
 import type { DateKey, ID } from "@/core/model";
 import type { Snapshot } from "@/core/snapshot";
@@ -12,7 +13,7 @@ const STATE_CLASS = { done: s.done, started: s.started, scheduled: "", missed: s
 const STATE_WORDS = { done: ", finished", started: ", started", scheduled: "", missed: ", missed", waiting: "", dropped: "" } as const;
 
 /** Today's events and placed sessions, read-only. Clicking an event or a task's session opens its details; planning happens on the Timebox page. */
-export default function TodayTimebox({ snap, today, now, onOpen, onOpenEvent }: { snap: Snapshot; today: DateKey; now: Date; onOpen: (taskId: ID) => void; onOpenEvent: (eventId: ID) => void }) {
+export default memo(function TodayTimebox({ snap, today, now, onOpen, onOpenEvent }: { snap: Snapshot; today: DateKey; now: Date; onOpen: (taskId: ID) => void; onOpenEvent: (eventId: ID) => void }) {
   const router = useRouter();
   const { from, to } = todayRange(snap, today, now);
   const span = to - from;
@@ -62,4 +63,4 @@ export default function TodayTimebox({ snap, today, now, onOpen, onOpenEvent }: 
       </div>
     </Panel>
   );
-}
+});

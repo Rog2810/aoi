@@ -2,7 +2,7 @@ import { addDays } from "../../lib/dates";
 import { occursOn } from "../../lib/events";
 import { ChangeBuilder } from "../changeset";
 import { done, fail, stamp, todayOf, touch, type Command, type Ctx } from "../command";
-import { displayNumbers, nextSeq, slotsBySession } from "../derive";
+import { lookups, nextSeq } from "../derive";
 import { MIN_SESSION_MINUTES } from "../limits";
 import type { DateKey, ID, Session, Slot } from "../model";
 import { minutesSoFar } from "../timer";
@@ -56,7 +56,7 @@ function blockingEvents(ctx: Ctx, date: DateKey): { title: string; start: number
 /** The name to show for whatever owns a session: "Chemistry lab report, session 3". */
 function sessionName(ctx: Ctx, s: Session): string {
   const owner = s.ownerType === "task" ? ctx.snap.tasks.find((t) => t.id === s.ownerId) : ctx.snap.projects.find((p) => p.id === s.ownerId);
-  const n = displayNumbers(ctx.snap.sessions, slotsBySession(ctx.snap.slots)).get(s.id) ?? s.seq;
+  const n = lookups(ctx.snap).numbers.get(s.id) ?? s.seq;
   return `${owner?.title ?? "another item"}, session ${n}`;
 }
 

@@ -1,5 +1,5 @@
 /** What the Tasks page shows, worked out from the snapshot. Pure functions, so they are easy to test. */
-import { displayNumbers, isDropped, sessionState, sessionsOf, slotsBySession, taskState, type SessionState } from "@/core/derive";
+import { isDropped, lookups, sessionsFor, sessionState, taskState, type SessionState } from "@/core/derive";
 import type { DateKey, ID, Session, Slot, Task } from "@/core/model";
 import type { Snapshot } from "@/core/snapshot";
 import { duration, hm, shortDate, slotText } from "@/ui/format";
@@ -18,7 +18,7 @@ export interface Board {
 export function taskBoard(snap: Snapshot, today: DateKey): Board {
   const board: Board = { notStarted: [], inProgress: [], completedToday: [] };
   for (const t of snap.tasks) {
-    const state = taskState(t, sessionsOf(t.id, snap.sessions));
+    const state = taskState(t, sessionsFor(snap, t.id));
     if (state === "not-started") board.notStarted.push(t);
     else if (state === "in-progress") board.inProgress.push(t);
     else if (state === "completed" && t.closed?.day === today) board.completedToday.push(t);
@@ -51,10 +51,9 @@ export interface SessionItem { id: ID; number: number; state: SessionState; when
 
 /** A task's sessions for the detail panel, in display-number order. Dropped sessions are left out. */
 export function sessionItems(snap: Snapshot, taskId: ID, today: DateKey): SessionItem[] {
-  const slots = slotsBySession(snap.slots);
-  const own = sessionsOf(taskId, snap.sessions).filter((s) => !isDropped(s));
-  const numbers = displayNumbers(snap.sessions, slots);
-  return own
+  const { slots, numbers } = lookups(snap);
+  return sessionsFor(snap, taskId)
+    .filter((s) => !isDropped(s))
     .map((s) => {
       const state = sessionState(s, slots.get(s.id), snap.timer, today);
       return { id: s.id, number: numbers.get(s.id) ?? s.seq, state, when: sessionWhen(s, slots.get(s.id), state, today) };

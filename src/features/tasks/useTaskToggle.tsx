@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { completeTask, reopenTask } from "@/core/commands/tasks";
 import { subtasksAllDone } from "@/core/derive";
 import type { DateKey, Task } from "@/core/model";
@@ -9,13 +9,14 @@ import { Button, Dialog, formStyles } from "@/ui/parts";
 
 /**
  * Completing and reopening tasks, shared by the Tasks and Home pages. After completing the last open subtask it
- * asks whether the parent is done too. `dialog` must be rendered; errors go to `onError`.
+ * asks whether the parent is done too. `dialog` must be rendered; errors go to `onError` (pass one that stays the
+ * same between redraws, so `toggle` does too).
  */
 export function useTaskToggle(snap: Snapshot | undefined, today: DateKey | undefined, onError: (message: string | undefined) => void) {
   const dispatch = useDispatch();
   const [askParent, setAskParent] = useState<Task | null>(null);
 
-  const toggle = async (t: Task) => {
+  const toggle = useCallback(async (t: Task) => {
     const r = await dispatch(t.closed ? reopenTask : completeTask, { taskId: t.id });
     if (!r.ok) return onError(r.error);
     onError(undefined);
@@ -23,7 +24,7 @@ export function useTaskToggle(snap: Snapshot | undefined, today: DateKey | undef
     const parent = snap.tasks.find((x) => x.id === t.parentId);
     const after = snap.tasks.map((x) => (x.id === t.id ? { ...x, closed: { at: "", day: today, kind: "completed" as const } } : x));
     if (parent && subtasksAllDone(parent, after)) setAskParent(parent);
-  };
+  }, [dispatch, onError, snap, today]);
   const completeParent = async () => {
     if (askParent) {
       const r = await dispatch(completeTask, { taskId: askParent.id });

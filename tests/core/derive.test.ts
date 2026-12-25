@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { displayNumbers, estimateMinutes, sessionState, slotsBySession, spentMinutes, subtasksAllDone, taskState } from "../../src/core/derive";
-import { DEFAULT_TIMER } from "../../src/core/snapshot";
-import { session, slot, task } from "./helpers";
+import { displayNumbers, estimateMinutes, lookups, sessionsFor, sessionsOf, sessionState, slotsBySession, spentMinutes, subtasksAllDone, taskState } from "../../src/core/derive";
+import { scheduleSession } from "../../src/core/commands/schedule";
+import { DEFAULT_TIMER, emptySnapshot, type Snapshot } from "../../src/core/snapshot";
+import { at, ok, session, slot, task } from "./helpers";
 
 const today = "2026-12-01";
 
@@ -48,6 +49,28 @@ describe("task totals and state", () => {
     expect(subtasksAllDone(parent, [parent, task("a", { parentId: "p", closed: done }), task("b", { parentId: "p" })])).toBe(false);
     expect(subtasksAllDone(parent, [parent, task("a", { parentId: "p", closed: done }), task("b", { parentId: "p", closed: { ...closed, kind: "cancelled" } })])).toBe(true);
     expect(subtasksAllDone(parent, [parent])).toBe(false);
+  });
+});
+
+describe("lookups", () => {
+  const snap: Snapshot = {
+    ...emptySnapshot(),
+    tasks: [task("t"), task("u")],
+    sessions: [session("a", "t", 1), session("x", "u", 1), session("b", "t", 2), session("gone", "t", 3, { closed: { at: "", day: "2026-12-01", minutes: 0, by: "task" } })],
+    slots: [slot("b", "2026-12-01", 600, 630)],
+  };
+  it("give the same answers as working them out from the lists", () => {
+    const l = lookups(snap);
+    expect(l.slots).toEqual(slotsBySession(snap.slots));
+    expect(l.numbers).toEqual(displayNumbers(snap.sessions, slotsBySession(snap.slots)));
+    for (const owner of ["t", "u", "nobody"]) expect(sessionsFor(snap, owner)).toEqual(sessionsOf(owner, snap.sessions));
+  });
+  it("are built once per snapshot, and again after a change", () => {
+    expect(lookups(snap)).toBe(lookups(snap));
+    expect([...lookups(snap).numbers]).toEqual(expect.arrayContaining([["b", 1], ["a", 2]]));
+    const next = ok(snap, scheduleSession, { sessionId: "a", date: "2026-12-01", startMinute: 540 }, at("08:00"));
+    expect(lookups(next)).not.toBe(lookups(snap));
+    expect([...lookups(next).numbers]).toEqual(expect.arrayContaining([["a", 1], ["b", 2]]));
   });
 });
 

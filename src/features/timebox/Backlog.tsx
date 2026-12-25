@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import type { PointerEvent as ReactPointerEvent } from "react";
+import { memo, type PointerEvent as ReactPointerEvent } from "react";
 import type { DateKey, ID } from "@/core/model";
 import type { Snapshot } from "@/core/snapshot";
 import { dayName, duration, plural } from "@/ui/format";
@@ -29,8 +29,11 @@ interface Props {
   unscheduleHint: boolean;
 }
 
-/** One panel, three tabs: sessions without a slot, sessions placed from today on (by day), and projects. */
-export default function Backlog({ snap, today, tab, onTab, draggingId, onDragStart, onSchedule, onShow, onNewSession, onEditProject, onRestoreProject, unscheduleHint }: Props) {
+/**
+ * One panel, three tabs: sessions without a slot, sessions placed from today on (by day), and projects.
+ * Memoized, because the page redraws on every mouse movement of a drag: its callbacks have to stay the same.
+ */
+export default memo(function Backlog({ snap, today, tab, onTab, draggingId, onDragStart, onSchedule, onShow, onNewSession, onEditProject, onRestoreProject, unscheduleHint }: Props) {
   const waiting = waitingGroups(snap, today);
   const scheduled = scheduledDays(snap, today);
   const projects = projectCards(snap, today);
@@ -167,4 +170,4 @@ export default function Backlog({ snap, today, tab, onTab, draggingId, onDragSta
       )}
     </Panel>
   );
-}
+});

@@ -1,5 +1,5 @@
 "use client";
-import { useState, type FormEvent } from "react";
+import { memo, useState, type FormEvent } from "react";
 import { createReminder, deleteReminder, doneReminder, undoReminder, updateReminder } from "@/core/commands/home";
 import type { DateKey, ID, Reminder } from "@/core/model";
 import type { Snapshot } from "@/core/snapshot";
@@ -16,7 +16,7 @@ type Dispatch = ReturnType<typeof useDispatch>;
  * Things that repeat with no deadline (laundry, calling family): days since each was last done, in two rows of
  * small cards. Clicking a card opens its details, where it can be edited or removed.
  */
-export default function Reminders({ snap, today, onError }: { snap: Snapshot; today: DateKey; onError: (message: string) => void }) {
+export default memo(function Reminders({ snap, today, onError }: { snap: Snapshot; today: DateKey; onError: (message: string) => void }) {
   const dispatch = useDispatch();
   const [adding, setAdding] = useState(false);
   const [openId, setOpenId] = useState<ID | null>(null);
@@ -70,7 +70,7 @@ export default function Reminders({ snap, today, onError }: { snap: Snapshot; to
       <ReminderDialog open={adding} onClose={() => setAdding(false)} />
     </Panel>
   );
-}
+});
 
 /** A reminder's details in the side panel: how long since, how often, when it's next due, and its actions. */
 function ReminderDetail({ reminder: r, today, onClose, act }: { reminder: Reminder; today: DateKey; onClose: () => void; act: (p: ReturnType<Dispatch>) => Promise<void> }) {

@@ -92,7 +92,7 @@ function Board({ snap, now, today }: { snap: Snapshot; now: Date; today: DateKey
           ? await dispatch(scheduleProjectSession, { projectId: what.projectId, date, startMinute: d.start, minutes })
           : await dispatch(scheduleSession, { sessionId: what.sessionId, date, startMinute: d.start, minutes: d.part ? minutes : undefined });
     if (!r.ok) return r.error;
-    const when = `${dayName(date, today)} ${range(d.start, d.end)}`;
+    const when = `${dayName(date, live.current.today)} ${range(d.start, d.end)}`;
     say(
       what.kind === "resize"
         ? `Now ${duration(minutes)} long. The task's estimate follows.`
@@ -163,7 +163,7 @@ function Board({ snap, now, today }: { snap: Snapshot; now: Date; today: DateKey
 
   useEffect(() => () => window.removeEventListener("pointermove", onMove), [onMove]);
 
-  const startDrag = (e: ReactPointerEvent<HTMLElement>, what: Dragged, label: string, grab = 0) => {
+  const startDrag = useCallback((e: ReactPointerEvent<HTMLElement>, what: Dragged, label: string, grab = 0) => {
     if (e.button !== 0) return;
     // Presses on a button inside the row (its Schedule button) are clicks, not drags.
     const btn = (e.target as Element).closest("button");
@@ -173,7 +173,7 @@ function Board({ snap, now, today }: { snap: Snapshot; now: Date; today: DateKey
     setDragId(what.kind === "project" ? null : what.sessionId);
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp, { once: true });
-  };
+  }, [onMove, onUp]);
 
   /* ---------------- block options ---------------- */
 
@@ -183,16 +183,20 @@ function Board({ snap, now, today }: { snap: Snapshot; now: Date; today: DateKey
     if (!r.ok) return say(r.error, "error");
     say(b.owner.type === "project" ? `Removed ${b.owner.title} · S${b.number}. Project sessions only exist while scheduled.` : `${b.owner.title} · S${b.number} is back in Unscheduled.`);
   };
-  const restore = async (id: ID) => {
+
+  /* ---------------- from the backlog (kept the same between redraws, see Backlog) ---------------- */
+
+  const restore = useCallback(async (id: ID) => {
     const r = await dispatch(restoreProject, { id });
-    if (!r.ok) return say(r.error, "error");
-    say("Project restored.");
-  };
-  const show = (date: DateKey, sessionId: ID, start: number) => {
+    setNotice(r.ok ? { message: "Project restored.", tone: "info" } : { message: r.error, tone: "error" });
+  }, [dispatch]);
+  const show = useCallback((date: DateKey, sessionId: ID, start: number) => {
     setDay(date);
     setSelected(sessionId);
     requestAnimationFrame(() => scrollTo(start));
-  };
+  }, [scrollTo]);
+  const planDay = day < today ? today : day;
+  const schedule = useCallback((what: Dragged, title: string) => setTarget({ what: what as ScheduleTarget["what"], title, date: planDay }), [planDay]);
 
   return (
     <>
@@ -210,11 +214,11 @@ function Board({ snap, now, today }: { snap: Snapshot; now: Date; today: DateKey
             onTab={setTab}
             draggingId={dragId}
             onDragStart={startDrag}
-            onSchedule={(what, title) => setTarget({ what: what as ScheduleTarget["what"], title, date: day < today ? today : day })}
+            onSchedule={schedule}
             onShow={show}
             onNewSession={setNewFor}
             onEditProject={setProjectFor}
-            onRestoreProject={(id) => void restore(id)}
+            onRestoreProject={restore}
             unscheduleHint={overBacklog}
           />
         </div>

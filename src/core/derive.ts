@@ -3,8 +3,9 @@
  * change a fact (add a slot, close a session) and every status, total and number follows by itself.
  */
 import type { DateKey, ID, Session, Slot, Task, Timer } from "./model";
+import type { Snapshot } from "./snapshot";
 
-/** Slots by session id. Build once per render and pass it around. */
+/** Slots by session id. With a snapshot at hand, use lookups(snap).slots, which is built only once. */
 export const slotsBySession = (slots: Slot[]): Map<ID, Slot> => new Map(slots.map((s) => [s.sessionId, s]));
 
 export const sessionsOf = (ownerId: ID, sessions: Session[]): Session[] => sessions.filter((s) => s.ownerId === ownerId);
@@ -70,6 +71,16 @@ export const nextSeq = (ownerId: ID, sessions: Session[]): number => Math.max(0,
 
 const pad = (n: number) => String(n).padStart(4, "0");
 
+function byOwner(sessions: Session[]): Map<ID, Session[]> {
+  const out = new Map<ID, Session[]>();
+  for (const s of sessions) {
+    const list = out.get(s.ownerId);
+    if (list) list.push(s);
+    else out.set(s.ownerId, [s]);
+  }
+  return out;
+}
+
 /** When a session is planned (its slot) or happened (when it was closed), as a sortable "YYYY-MM-DD HHMM". */
 function whenKey(s: Session, slot: Slot | undefined): string | null {
   if (slot) return `${slot.date} ${pad(slot.startMinute)}`;
@@ -84,9 +95,7 @@ function whenKey(s: Session, slot: Slot | undefined): string | null {
  */
 export function displayNumbers(sessions: Session[], slots: Map<ID, Slot>): Map<ID, number> {
   const out = new Map<ID, number>();
-  const byOwner = new Map<ID, Session[]>();
-  for (const s of sessions) if (!isDropped(s)) byOwner.set(s.ownerId, [...(byOwner.get(s.ownerId) ?? []), s]);
-  for (const list of byOwner.values()) {
+  for (const list of byOwner(sessions.filter((s) => !isDropped(s))).values()) {
     const timed: { s: Session; key: string }[] = [];
     const waiting: Session[] = [];
     for (const s of list) {
@@ -100,3 +109,32 @@ export function displayNumbers(sessions: Session[], slots: Map<ID, Slot>): Map<I
   }
   return out;
 }
+
+export interface Lookups {
+  /** Slots by session id. */
+  slots: Map<ID, Slot>;
+  /** Sessions by the task or project they belong to. */
+  sessions: Map<ID, Session[]>;
+  /** Display numbers by session id (see displayNumbers). */
+  numbers: Map<ID, number>;
+}
+
+const built = new WeakMap<Snapshot, Lookups>();
+
+/**
+ * Ways to find things in a snapshot without going through all of it each time. Built the first time a snapshot is
+ * asked about, then reused by everything drawn from it. That is safe because a snapshot is never changed in place:
+ * any change to the data makes a new one.
+ */
+export function lookups(snap: Snapshot): Lookups {
+  let l = built.get(snap);
+  if (!l) {
+    const slots = slotsBySession(snap.slots);
+    l = { slots, sessions: byOwner(snap.sessions), numbers: displayNumbers(snap.sessions, slots) };
+    built.set(snap, l);
+  }
+  return l;
+}
+
+/** The sessions of one task or project. Same as sessionsOf, but quick enough to call for every row of a list. */
+export const sessionsFor = (snap: Snapshot, ownerId: ID): Session[] => lookups(snap).sessions.get(ownerId) ?? [];
