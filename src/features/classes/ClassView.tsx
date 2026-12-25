@@ -3,7 +3,7 @@ import { useState } from "react";
 import { deleteClass } from "@/core/commands/classes";
 import { assignmentMinutes, classMinutes, classTasks, isWaitingForGrade } from "@/core/classWork";
 import { sessionsFor, spentMinutes, estimateMinutes } from "@/core/derive";
-import { average, countedAverage, droppedIds, percentOf, placed, replacedGrades, replacerOf, weightTotal, worth, type BookPart, type Gradebook, type Tries } from "@/core/grades";
+import { average, countedAverage, droppedIds, isArchived, percentOf, placed, replacedGrades, replacerOf, weightTotal, worth, type BookPart, type Gradebook, type Tries } from "@/core/grades";
 import type { Assignment, DateKey, ID } from "@/core/model";
 import type { Snapshot } from "@/core/snapshot";
 import { useDispatch } from "@/store/react";
@@ -15,7 +15,7 @@ import Calculator from "./Calculator";
 import ClassDialog from "./ClassDialog";
 import { AddGrade } from "./ClassList";
 import GradeChart from "./GradeChart";
-import { comingUp, decimal, inSentence, roughDuration, taskNote, TITLE_ID } from "./view";
+import { comingUp, decimal, inSentence, roughDuration, semesterName, taskNote, TITLE_ID } from "./view";
 import s from "./classes.module.css";
 
 type TabId = "grades" | "calc" | "chart" | "next";
@@ -41,6 +41,7 @@ export default function ClassView({ book, snap, today, selected, onOpenAssignmen
   const [tries, setTries] = useState<Tries>({});
   const [others, setOthers] = useState(false);
   const all = placed(book);
+  const archived = isArchived(book);
   const total = weightTotal(book.parts);
   const dropped = droppedIds(book);
   const replaced = replacedGrades(book);
@@ -59,14 +60,15 @@ export default function ClassView({ book, snap, today, selected, onOpenAssignmen
       <div className={s.toolbar} data-surface="page">
         <Button icon="left" aria-label="Back to all classes" onClick={onBack} />
         <h1 id={TITLE_ID} tabIndex={-1} className={s.pageTitle}>{book.name}</h1>
-        <span className={s.hint}><ClassMark color={book.color} /> {book.code}</span>
+        <span className={s.hint}><ClassMark color={book.color} /> {[book.code, book.semester && semesterName(book.semester)].filter(Boolean).join(" · ")}</span>
+        {archived && <Tag soft>Archived</Tag>}
         <span className={s.grow} />
         <Button onClick={() => setDialog("edit")}>Edit class</Button>
         <Button variant="danger" onClick={() => setDialog("delete")}>Delete</Button>
       </div>
 
-      <section className={s.report} aria-label="Grade so far" data-guide="class-standing">
-        <span className={`${s.stat} ${s.lead}`}><Percent value={average(book)} /><span className={s.label}><i className={s.keyAverage} aria-hidden="true" />Average so far</span></span>
+      <section className={s.report} aria-label={archived ? "Final grade" : "Grade so far"} data-guide="class-standing">
+        <span className={`${s.stat} ${s.lead}`}><Percent value={average(book)} /><span className={s.label}><i className={s.keyAverage} aria-hidden="true" />{archived ? "Final grade" : "Average so far"}</span></span>
         <span className={s.stat}><Percent value={book.goal} /><span className={s.label}><i className={s.keyGoal} aria-hidden="true" />Goal</span></span>
         <span className={s.stat}><b>{roughDuration(classMinutes(snap, book.id))}</b><span className={s.label}>Time worked</span></span>
         <GradeBar book={book} />

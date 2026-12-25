@@ -13,12 +13,13 @@ import AssignmentDetail from "./AssignmentDetail";
 import ClassDialog from "./ClassDialog";
 import ClassList from "./ClassList";
 import ClassView from "./ClassView";
-import { classUrl, findAssignment, TITLE_ID } from "./view";
+import { classUrl, findAssignment, TITLE_ID, type ListView } from "./view";
 import s from "./classes.module.css";
 
 /** The ⓘ guide of the list of classes. Each `target` matches a `data-guide` or a panel's `guide` prop. */
 const LIST_GUIDE: GuideStep[] = [
-  { target: "classes-cards", title: "Your classes", body: "Your average so far in each class, from graded work only: anything without a grade is left out, not counted as zero. Beside it is what you need on the biggest thing left to reach your goal. Click a card to open the class." },
+  { target: "classes-cards", title: "Your classes", body: "The classes you’re taking, with your average so far in each, from graded work only: anything without a grade is left out, not counted as zero. Beside it is what you need on the biggest thing left to reach your goal. Click a card to open the class." },
+  { target: "classes-views", title: "Active, Semester and Year", body: "Active shows the classes you’re still taking. A class is archived by itself once everything in it has a grade or is excused, and then leaves Active. Semester and Year show every class, archived ones too. A class comes back to Active if you remove a grade or add more work. Choose its semester with Edit class." },
   { target: "classes-aside", title: "What needs you", body: "Got these back? lists finished work that is past its due date and has no grade yet. Coming up lists what is due next in every class. Click one to add its grade or see its tasks." },
   { target: "classes-new", title: "New class", body: "Copy how it’s graded from the syllabus: each part, its weight, and how many of its lowest grades are dropped (the ones that lower your grade the most). If one lab or quiz is worth more than the others, open its part with the arrow and type its weight. Drag a part by its dots to reorder it. If a final can replace a midterm, add that under the parts: it only happens when it helps you. You can change all of it later." },
 ];
@@ -45,6 +46,8 @@ export default function ClassesPage() {
   const classId = address.get("class");
   // "&assignment=<id>" (from a task's panel on another page) starts with that assignment open.
   const [open, setOpen] = useState<Open>(() => { const id = address.get("assignment"); return id ? { kind: "assignment", id } : null; });
+  // Kept here, so it is the same after a look at one class.
+  const [view, setView] = useState<ListView>("active");
   const [adding, setAdding] = useState(false);
   const { say, toast } = useToast();
   const actions = useTaskActions(snap, clock?.today, say);
@@ -95,7 +98,7 @@ export default function ClassesPage() {
       {book ? (
         <ClassView key={book.id} book={book} snap={snap} today={today} selected={open?.id ?? null} onOpenAssignment={openAssignment} onOpenTask={openTask} onBack={() => goTo(null)} say={say} />
       ) : books.length ? (
-        <ClassList books={books} snap={snap} today={today} selected={open?.id ?? null} onOpenClass={goTo} onOpenAssignment={openAssignment} onNew={() => setAdding(true)} />
+        <ClassList books={books} snap={snap} today={today} view={view} onView={setView} selected={open?.id ?? null} onOpenClass={goTo} onOpenAssignment={openAssignment} onNew={() => setAdding(true)} />
       ) : (
         <>
           <div className={s.toolbar} data-surface="page"><h1 id={TITLE_ID} tabIndex={-1} className={s.pageTitle}>Classes</h1></div>

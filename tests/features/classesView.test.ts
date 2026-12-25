@@ -4,7 +4,7 @@ import { createTask, updateTask } from "../../src/core/commands/tasks";
 import { average, gradebooks } from "../../src/core/grades";
 import { emptySnapshot, type Snapshot } from "../../src/core/snapshot";
 import { compareByTime, dayAxis, gradeAxis, gradePoints, timeAxis, type Point } from "../../src/features/classes/chart";
-import { choiceOf, classChoices, classUrl, comingUp, countChoices, decimal, fillFrom, findAssignment, goalNote, inSentence, linkFrom, nextClassColor, numberOf, ownWeightsNote, roughDuration, taskNote, taskStart, titleList, waitingForGrades, weightNote } from "../../src/features/classes/view";
+import { archiveNote, choiceOf, classChoices, classGroups, classUrl, comingUp, countChoices, decimal, fillFrom, findAssignment, goalNote, inSentence, linkFrom, nextClassColor, nextSemester, numberOf, ownWeightsNote, roughDuration, semesterChoices, semesterFrom, semesterValue, taskNote, taskStart, titleList, waitingForGrades, weightNote } from "../../src/features/classes/view";
 import { ok, session, task } from "../core/helpers";
 
 const today = "2026-12-01";
@@ -69,6 +69,44 @@ describe("the lists on the Classes page", () => {
     const lab = s.assignments.find((a) => a.title === "Lab 1")!;
     const link = { classId: "bio", assignmentId: lab.id };
     expect([[], [task("a", link)], [task("a", link), task("b", link)]].map((tasks) => taskNote({ ...s, tasks }, lab))).toEqual(["no task yet", "has a task", "has 2 tasks"]);
+  });
+});
+
+describe("semesters and the archive", () => {
+  /** History has its only grade, so it is archived. */
+  const graded = () => ok(start(), setGrade, { id: idOf(start(), "Essay"), marks: { score: 7, outOf: 10 } });
+  const add = (s: Snapshot, id: string, season: "winter" | "fall", year: number) => ok(s, createClass, { id, name: id, color: "sage", semester: { season, year }, parts: [{ name: "Exam", weight: 100, count: 1, dropLowest: 0 }] });
+  const labels = (s: Snapshot, by: "semester" | "year") => classGroups(gradebooks(s), by).map((g) => [g.label, g.books.map((b) => b.id)]);
+
+  it("groups classes by semester or year, the latest first", () => {
+    const s = add(add(add(graded(), "a", "winter", 2026), "b", "fall", 2026), "c", "fall", 2025);
+    expect(labels(s, "semester")).toEqual([["Fall 2026", ["b"]], ["Winter 2026", ["a"]], ["Fall 2025", ["c"]], ["No semester yet", ["bio", "his"]]]);
+    expect(labels(s, "year")).toEqual([["2026", ["b", "a"]], ["2025", ["c"]], ["No semester yet", ["bio", "his"]]]);
+  });
+  it("puts archived classes after the others of their semester", () => {
+    let s = add(add(emptySnapshot(), "a", "fall", 2026), "b", "fall", 2026);
+    s = ok(s, setGrade, { id: s.assignments.find((a) => a.classId === "a")!.id, marks: { score: 7, outOf: 10 } });
+    expect(labels(s, "semester")).toEqual([["Fall 2026", ["b", "a"]]]);
+    expect(nextSemester(s)).toEqual({ season: "fall", year: 2026 });
+    expect(nextSemester(graded())).toBeUndefined();
+  });
+  it("offers semesters around today, and keeps an older one that was chosen", () => {
+    const old = { season: "spring", year: 2010 } as const;
+    expect(semesterChoices(today).slice(0, 2)).toEqual([{ value: "", label: "None" }, { value: "2027-fall", label: "Fall 2027" }]);
+    expect(semesterChoices(today, old).at(-1)).toEqual({ value: "2010-spring", label: "Spring 2010" });
+    expect(semesterFrom(semesterValue(old))).toEqual(old);
+    expect(semesterFrom(semesterValue(undefined))).toBeUndefined();
+  });
+  it("says when a grade archives a class, and when it comes back", () => {
+    const [before, after] = [start(), graded()];
+    const his = (s: Snapshot) => gradebooks(s).find((b) => b.id === "his")!;
+    expect(archiveNote(his(before), after)).toBe("That was the last grade, so History is archived with 70%.");
+    expect(archiveNote(his(after), before)).toBe("History is active again.");
+    expect(archiveNote(his(after), after)).toBeNull();
+  });
+  it("offers a task only classes that aren't archived, besides the one it has", () => {
+    expect(classChoices(graded()).map((c) => c.label)).toEqual(["None", "Biology"]);
+    expect(classChoices(graded(), undefined, "his").map((c) => c.label)).toEqual(["None", "Biology", "History"]);
   });
 });
 

@@ -3,7 +3,7 @@ import { isDateKey } from "../../lib/dates";
 import { ChangeBuilder } from "../changeset";
 import { done, fail, stamp, todayOf, touch, type Command, type Ctx } from "../command";
 import { areMarks, evenShare, ownWeightsFit, type Marks } from "../grades";
-import { CATEGORY_COLORS, type Assignment, type CategoryColor, type ClassPart, type DateKey, type ID, type SchoolClass, type Task } from "../model";
+import { CATEGORY_COLORS, SEASONS, type Assignment, type CategoryColor, type ClassPart, type DateKey, type ID, type SchoolClass, type Semester, type Task } from "../model";
 import type { Snapshot } from "../snapshot";
 
 export const CLASS_LIMITS = { name: 40, code: 16, parts: 20, perPart: 40, title: 80 } as const;
@@ -26,6 +26,7 @@ export interface ClassInput {
   code?: string;
   color: CategoryColor;
   goal?: number;
+  semester?: Semester;
   parts: PartInput[];
 }
 
@@ -74,6 +75,7 @@ export function validateClass(i: ClassInput, snap: Snapshot, id?: ID): Record<st
   if ((i.code?.trim().length ?? 0) > CLASS_LIMITS.code) e.code = `Keep it to ${CLASS_LIMITS.code} characters.`;
   if (!CATEGORY_COLORS.includes(i.color)) e.color = "Choose one of the palette colours.";
   if (i.goal !== undefined && !(i.goal >= 1 && i.goal <= 100)) e.goal = "Enter 1 to 100, or leave it empty.";
+  if (i.semester && !(SEASONS.includes(i.semester.season) && Number.isInteger(i.semester.year))) e.semester = "Choose a semester from the list.";
   const parts = partsProblem(i.parts, snap);
   if (parts) e.parts = parts;
   return e;
@@ -152,7 +154,7 @@ function saveParts(ctx: Ctx, b: ChangeBuilder, classId: ID, inputs: PartInput[])
   return parts;
 }
 
-const details = (i: ClassInput) => ({ name: i.name.trim(), code: i.code?.trim() || undefined, color: i.color, goal: i.goal });
+const details = (i: ClassInput) => ({ name: i.name.trim(), code: i.code?.trim() || undefined, color: i.color, goal: i.goal, semester: i.semester });
 
 /** Adds a class, with its assignments ready to get dates and grades. The caller passes the id, so it can open the class. */
 export const createClass: Command<ClassInput & { id: ID }> = (ctx, { id, ...i }) => {

@@ -34,7 +34,7 @@ const full: Snapshot = {
   tags: [{ id: "g", ...stamp, name: "Reading", order: 1, notes: "n" }],
   taskTypes: [{ id: "y", ...stamp, name: "Essay", notes: "n" }],
   layouts: [{ id: "l", ...stamp, name: "Focus", order: 1, widgets: [{ widget: "timer", x: 0, y: 0, w: 12, h: 16 }] }],
-  classes: [{ id: "k", ...stamp, name: "Biology", code: "BIO 101", color: "slate", goal: 85, order: 1, parts: [{ id: "kp", name: "Labs", weight: 25, dropLowest: 1, replacedBy: "kq" }, { id: "kq", name: "Final", weight: 75, dropLowest: 0 }] }],
+  classes: [{ id: "k", ...stamp, name: "Biology", code: "BIO 101", color: "slate", goal: 85, semester: { season: "fall", year: 2026 }, order: 1, parts: [{ id: "kp", name: "Labs", weight: 25, dropLowest: 1, replacedBy: "kq" }, { id: "kq", name: "Final", weight: 75, dropLowest: 0 }] }],
   assignments: [
     { id: "q", ...stamp, classId: "k", partId: "kp", title: "Lab 1", dueDate: "2026-12-10", grade: { score: 18, outOf: 20, day: "2026-12-12" }, order: 1 },
     { id: "q2", ...stamp, classId: "k", partId: "kp", title: "Lab 2", excused: true, weight: 9.8, order: 2 },
@@ -149,6 +149,7 @@ describe("checking a backup file", () => {
       ["Category 1, color", (d) => (d.categories[0].color = "neon")],
       ["Layout 1, widgets", (d) => (d.layouts[0].widgets[0].w = 99)],
       ["Class 1, parts", (d) => delete d.classes[0].parts[0].weight],
+      ["Class 1, semester", (d) => (d.classes[0].semester.season = "autumn")],
       ["Assignment 1, grade", (d) => (d.assignments[0].grade.outOf = 0)],
       ["Setting 3, dayEndMinute", (d) => (d.meta[2].dayEndMinute = 5000)],
       ["Setting 4, sessions", (d) => (d.meta[3].sessions[0].slot.date = "someday")],

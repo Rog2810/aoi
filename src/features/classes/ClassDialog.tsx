@@ -4,13 +4,13 @@ import { CLASS_LIMITS, createClass, deletedBy, slotsOf, updateClass, type ClassI
 import { weightTotal } from "@/core/grades";
 import { CATEGORY_COLORS, type ID } from "@/core/model";
 import type { Snapshot } from "@/core/snapshot";
-import { useDispatch } from "@/store/react";
+import { useClock, useDispatch } from "@/store/react";
 import { Button, Dialog, Divider, Field, FieldError, formStyles } from "@/ui/parts";
 import { Select } from "@/ui/pickers";
 import { ClassMark } from "./bits";
 import OwnWeights from "./OwnWeights";
 import { useReorder } from "./useReorder";
-import { decimal, nextClassColor, numberOf, titleList, weightNote } from "./view";
+import { decimal, nextClassColor, nextSemester, numberOf, semesterChoices, semesterFrom, semesterValue, titleList, weightNote } from "./view";
 import s from "./classes.module.css";
 
 interface Props {
@@ -57,6 +57,7 @@ const COMMON_SHOWN = 5;
 
 function ClassForm({ snap, editing, onClose, onSaved }: Omit<Props, "open">) {
   const dispatch = useDispatch();
+  const clock = useClock();
   const existing = snap.classes.find((c) => c.id === editing);
   const inPart = (id: ID) => snap.assignments.filter((a) => a.partId === id);
   const nextKey = useRef(0);
@@ -66,6 +67,7 @@ function ClassForm({ snap, editing, onClose, onSaved }: Omit<Props, "open">) {
     code: existing?.code ?? "",
     color: existing?.color ?? nextClassColor(snap),
     goal: existing ? (existing.goal === undefined ? "" : decimal(existing.goal)) : "80",
+    semester: semesterValue(existing ? existing.semester : nextSemester(snap)),
     parts: existing
       ? existing.parts.map((p): PartRow => {
         const own = Object.fromEntries(inPart(p.id).flatMap((a) => (a.weight === undefined ? [] : [[a.id, String(a.weight)]])));
@@ -111,6 +113,7 @@ function ClassForm({ snap, editing, onClose, onSaved }: Omit<Props, "open">) {
       code: form.code,
       color: form.color,
       goal: form.goal.trim() === "" ? undefined : numberOf(form.goal),
+      semester: semesterFrom(form.semester),
       parts: form.parts.map((p) => ({ id: p.id, name: p.name, weight: numberOf(p.weight), count: numberOf(p.count), dropLowest: p.dropLowest.trim() === "" ? 0 : numberOf(p.dropLowest), replacedBy: replacerAt(p.key), weights: ownOf(p) })),
     };
     const id = editing ?? crypto.randomUUID();
@@ -130,16 +133,22 @@ function ClassForm({ snap, editing, onClose, onSaved }: Omit<Props, "open">) {
           {(p) => <input {...p} value={form.code} onChange={(e) => set("code", e.target.value)} placeholder="BIOL 205" autoComplete="off" />}
         </Field>
       </div>
-      <div className={s.pair}>
-        <div className={s.fieldset} role="group" aria-labelledby="cl-color">
-          <span className={s.fieldLabel} id="cl-color">Colour</span>
-          <div className={s.swatches}>
-            {CATEGORY_COLORS.map((c) => <button key={c} type="button" aria-label={c} aria-pressed={form.color === c} onClick={() => set("color", c)}><ClassMark color={c} /></button>)}
-          </div>
-        </div>
+      <div className={formStyles.row}>
+        <Field label="Semester (optional)" id="cl-semester" error={errors.semester}>
+          {(p) => (
+            <Select id={p.id} invalid={p["aria-invalid"]} describedBy={p["aria-describedby"]} value={form.semester} onChange={(v) => set("semester", v)}
+              options={clock ? semesterChoices(clock.today, existing?.semester) : []} />
+          )}
+        </Field>
         <Field label="Goal in % (optional)" id="cl-goal" error={errors.goal}>
           {(p) => <input {...p} inputMode="decimal" value={form.goal} onChange={(e) => set("goal", e.target.value)} placeholder="No goal" autoComplete="off" />}
         </Field>
+      </div>
+      <div className={s.fieldset} role="group" aria-labelledby="cl-color">
+        <span className={s.fieldLabel} id="cl-color">Colour</span>
+        <div className={s.swatches}>
+          {CATEGORY_COLORS.map((c) => <button key={c} type="button" aria-label={c} aria-pressed={form.color === c} onClick={() => set("color", c)}><ClassMark color={c} /></button>)}
+        </div>
       </div>
 
       <Divider label="How it’s graded" />

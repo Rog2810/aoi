@@ -12,7 +12,7 @@ import { daysLeft, duration, longDate } from "@/ui/format";
 import { Button, Divider, Field, RemainingBadge, SidePanel, type Say } from "@/ui/parts";
 import AssignmentDialog from "./AssignmentDialog";
 import { ClassMark, Compare } from "./bits";
-import { decimal, inSentence, taskStart, type Listed } from "./view";
+import { archiveNote, decimal, inSentence, taskStart, type Listed } from "./view";
 import s from "./classes.module.css";
 
 interface Props {
@@ -61,7 +61,9 @@ export default function AssignmentDetail({ listed: { assignment: a, part, book }
   };
   const excuse = async (excused: boolean) => {
     const r = await dispatch(setExcused, { id: a.id, excused });
-    if (!r.ok) say(r.error, "error");
+    if (!r.ok) return say(r.error, "error");
+    const note = archiveNote(book, applyToSnapshot(snap, r.changes));
+    if (note) say(note);
   };
 
   return (
@@ -138,9 +140,11 @@ function GradeForm({ listed: { assignment: a, book }, snap, say }: { listed: Lis
     const r = await dispatch(setGrade, { id: a.id, marks });
     if (!r.ok) return setError(r.error);
     setText(marks ? marksText(marks) : "");
-    if (!marks) return say(`${a.title}: grade removed.`);
-    const after = gradebooks(applyToSnapshot(snap, r.changes)).find((b) => b.id === book.id);
-    say(`${a.title}: ${decimal((marks.score / marks.outOf) * 100)}%. ${averageChange(book.name, average(book), after ? average(after) : null)}`);
+    const next = applyToSnapshot(snap, r.changes);
+    const note = archiveNote(book, next);
+    if (!marks) return say(`${a.title}: grade removed.${note ? ` ${note}` : ""}`);
+    const after = gradebooks(next).find((b) => b.id === book.id);
+    say(`${a.title}: ${decimal((marks.score / marks.outOf) * 100)}%. ${note ?? averageChange(book.name, average(book), after ? average(after) : null)}`);
   };
   return (
     <form onSubmit={submit} noValidate>

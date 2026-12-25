@@ -193,6 +193,9 @@ export const placed = (book: Gradebook): Placed[] => book.parts.flatMap((part) =
 /** What is still to be graded, in the class's own order. */
 export const ungraded = (book: Gradebook): Placed[] => placed(book).filter(({ assignment: a }) => !a.grade && !a.excused);
 
+/** Everything that counts has a grade. The class is then archived by itself, and comes back when that stops being true. */
+export const isArchived = (book: Gradebook): boolean => ungraded(book).length === 0 && placed(book).some(({ assignment: a }) => a.grade && !a.excused);
+
 /** The ungraded assignment worth the most (the last of them on a tie): usually the final. */
 export const biggestLeft = (book: Gradebook): Placed | null =>
   ungraded(book).reduce<Placed | null>((best, x) => (!best || worth(book, x.part, x.assignment) >= worth(book, best.part, best.assignment) - DUST ? x : best), null);

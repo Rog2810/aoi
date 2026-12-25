@@ -149,6 +149,14 @@ export interface ClassPart {
   replacedBy?: ID;
 }
 
+/** The parts of a school year, in calendar order. */
+export const SEASONS = ["winter", "spring", "summer", "fall"] as const;
+/** When a class is taken: Fall 2026. */
+export interface Semester {
+  season: (typeof SEASONS)[number];
+  year: number;
+}
+
 /** A class the user takes, and how it is graded. Averages and predictions are worked out in grades.ts. */
 export interface SchoolClass extends Base {
   name: string;
@@ -156,6 +164,8 @@ export interface SchoolClass extends Base {
   color: CategoryColor;
   /** The final grade the user is aiming for, in percent. */
   goal?: number;
+  /** Classes from before semesters existed don't have one until the user picks it. */
+  semester?: Semester;
   parts: ClassPart[];
   order: number;
 }

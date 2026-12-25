@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { isWaitingForGrade } from "../../src/core/classWork";
 import { brokenLinks, clearAllData, loadDemoData } from "../../src/core/commands/data";
 import { updateSettings } from "../../src/core/commands/settings";
-import { average, gradebooks, neededOn, placed, weightTotal } from "../../src/core/grades";
+import { average, gradebooks, isArchived, neededOn, placed, weightTotal } from "../../src/core/grades";
 import { emptySnapshot } from "../../src/core/snapshot";
 import { at, err, ok } from "./helpers";
 
@@ -18,9 +18,10 @@ describe("demo data", () => {
   });
   it("has a class part of the way through, with work linked to it", () => {
     const s = ok(emptySnapshot(), loadDemoData, undefined, at("10:00"));
-    const [book] = gradebooks(s);
+    const [book, last] = gradebooks(s);
     expect(weightTotal(book.parts)).toBe(100);
-    expect(placed(book)).toHaveLength(s.assignments.length); // each one is in a part that exists
+    expect(placed(book)).toHaveLength(s.assignments.filter((a) => a.classId === book.id).length); // each one is in a part that exists
+    expect([book, last].map((b) => [b.semester, isArchived(b)])).toEqual([[{ season: "fall", year: 2026 }, false], [{ season: "summer", year: 2026 }, true]]);
     expect(brokenLinks(s).tasks).toBe(0);
     // 84.6% so far, and a goal that still depends on the final: it takes 70% there to finish with 80%.
     expect(average(book)).toBeCloseTo(84.57, 2);

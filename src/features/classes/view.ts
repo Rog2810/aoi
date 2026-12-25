@@ -4,8 +4,8 @@
  */
 import { assignmentTasks, isWaitingForGrade, linkOf, partType } from "@/core/classWork";
 import type { ClassLink } from "@/core/commands/classes";
-import { biggestLeft, evenShare, gradebooks, neededOn, ownWeightsFit, percentOf, placed, ungraded, weightTotal, worth, type Gradebook, type Need, type Placed } from "@/core/grades";
-import { CATEGORY_COLORS, type Assignment, type CategoryColor, type DateKey, type ID, type Task } from "@/core/model";
+import { average, biggestLeft, evenShare, gradebook, gradebooks, isArchived, neededOn, ownWeightsFit, percentOf, placed, ungraded, weightTotal, worth, type Gradebook, type Need, type Placed } from "@/core/grades";
+import { CATEGORY_COLORS, SEASONS, type Assignment, type CategoryColor, type DateKey, type ID, type Semester, type Task } from "@/core/model";
 import type { Snapshot } from "@/core/snapshot";
 import { duration } from "@/ui/format";
 
@@ -49,6 +49,53 @@ export const waitingForGrades = (snap: Snapshot, books: Gradebook[], today: Date
     .flatMap((book) => placed(book).map((x) => ({ ...x, book })))
     .filter((x) => isWaitingForGrade(snap, x.assignment, today))
     .sort((a, b) => a.assignment.dueDate!.localeCompare(b.assignment.dueDate!));
+
+/* ---------------------------------------------------------------- semesters and the archive */
+
+/** What the list shows: only the classes still going, or every class under its semester or year. */
+export type ListView = "active" | "semester" | "year";
+
+export const semesterName = ({ season, year }: Semester): string => `${season[0].toUpperCase()}${season.slice(1)} ${year}`;
+/** Later semesters are higher. A class without one comes after all the others. */
+const semesterRank = (x: Semester | undefined) => (x ? x.year * SEASONS.length + SEASONS.indexOf(x.season) : -1);
+
+export interface ClassGroup { label: string; books: Gradebook[] }
+/** Every class, latest semester or year first. Inside a year the later semesters come first, then the ones still going. */
+export function classGroups(books: Gradebook[], by: "semester" | "year"): ClassGroup[] {
+  const groups = new Map<string, Gradebook[]>();
+  const sorted = [...books].sort((a, b) => semesterRank(b.semester) - semesterRank(a.semester) || Number(isArchived(a)) - Number(isArchived(b)) || a.order - b.order);
+  for (const b of sorted) {
+    const label = !b.semester ? "No semester yet" : by === "year" ? String(b.semester.year) : semesterName(b.semester);
+    groups.set(label, [...(groups.get(label) ?? []), b]);
+  }
+  return [...groups].map(([label, list]) => ({ label, books: list }));
+}
+
+/** How many years back the class form offers. */
+const YEARS_BACK = 6;
+/** A semester as the class form's box holds it, "2026-fall", and back. "" is none. */
+export const semesterValue = (x: Semester | undefined): string => (x ? `${x.year}-${x.season}` : "");
+export function semesterFrom(value: string): Semester | undefined {
+  const [year, season] = value.split("-");
+  return value ? { season: season as Semester["season"], year: Number(year) } : undefined;
+}
+/** The semesters to choose from: next year's first, then back in time. One from outside those years stays in the list. */
+export function semesterChoices(today: DateKey, chosen?: Semester): { value: string; label: string }[] {
+  const next = Number(today.slice(0, 4)) + 1;
+  const all = Array.from({ length: YEARS_BACK + 2 }, (_, i) => next - i).flatMap((year) => [...SEASONS].reverse().map((season): Semester => ({ season, year })));
+  if (chosen && !all.some((x) => semesterValue(x) === semesterValue(chosen))) all.push(chosen);
+  return [{ value: "", label: "None" }, ...all.map((x) => ({ value: semesterValue(x), label: semesterName(x) }))];
+}
+/** What a new class starts with: the semester of the class added last, of those still going. */
+export const nextSemester = (snap: Snapshot): Semester | undefined => gradebooks(snap).filter((b) => !isArchived(b)).at(-1)?.semester;
+
+/** What to say when a change archived a class or brought it back, or null when it did neither. */
+export function archiveNote(before: Gradebook, after: Snapshot): string | null {
+  const c = after.classes.find((x) => x.id === before.id);
+  const now = c && isArchived(gradebook(c, after.assignments));
+  if (!c || now === isArchived(before)) return null;
+  return now ? `That was the last grade, so ${c.name} is archived with ${decimal(average(gradebook(c, after.assignments)) ?? 0)}%.` : `${c.name} is active again.`;
+}
 
 /** What a class's goal asks of the biggest thing left, for its card. */
 export type GoalNote = { kind: "no-grades" | "no-goal" | "all-graded" } | (Need & { on: string });
@@ -130,12 +177,12 @@ export const linkFrom = ({ classId, countsFor }: ClassChoice): ClassLink =>
 
 interface Choice { value: string; label: string; hint?: string; color?: CategoryColor }
 
-/** Every class, after "None". A subtask of a task with a class has that class unless it gets its own, so it says so instead. */
-export function classChoices(snap: Snapshot, parent?: Task): Choice[] {
+/** Every class that isn't archived, after "None". The one a task already has (`current`) is always there. A subtask of a task with a class has that class unless it gets its own, so it says so instead. */
+export function classChoices(snap: Snapshot, parent?: Task, current?: ID): Choice[] {
   const theirs = parent && snap.classes.find((c) => c.id === linkOf(parent, undefined).classId);
   return [
     { value: "", label: theirs ? `Same as parent (${theirs.name})` : "None" },
-    ...snap.classes.map((c) => ({ value: c.id, label: c.name, hint: c.code, color: c.color })),
+    ...gradebooks(snap).filter((c) => c.id === current || !isArchived(c)).map((c) => ({ value: c.id, label: c.name, hint: c.code, color: c.color })),
   ];
 }
 

@@ -5,7 +5,7 @@ import {
 } from "../../src/core/commands/classes";
 import { brokenLinks, clearAllData, isEmptyData, removeBrokenLinks } from "../../src/core/commands/data";
 import { createTask, deleteTask, updateTask, type TaskEdit, type TaskInput } from "../../src/core/commands/tasks";
-import { gradebooks } from "../../src/core/grades";
+import { gradebooks, isArchived } from "../../src/core/grades";
 import type { SchoolClass } from "../../src/core/model";
 import { emptySnapshot, type Snapshot } from "../../src/core/snapshot";
 import { at, err, ok, session, task } from "./helpers";
@@ -121,6 +121,33 @@ describe("editing a class", () => {
     const s = start();
     expect(err(s, updateClass, { ...edited(s), id: "nope" }).error).toMatch(/no longer exists/);
     expect(err(s, updateClass, edited(s, (p) => [{ ...p[0], id: "nope" }, p[1]])).error).toMatch(/parts no longer exists/);
+  });
+});
+
+describe("semesters and archiving", () => {
+  const archived = (s: Snapshot) => isArchived(gradebooks(s)[0]);
+  const gradeAll = (s: Snapshot) => s.assignments.reduce((next, a) => ok(next, setGrade, { id: a.id, marks: { score: 8, outOf: 10 } }), s);
+
+  it("saves the semester with the class, and can take it off again", () => {
+    const fall = { season: "fall", year: 2026 } as const;
+    const s = ok(emptySnapshot(), createClass, { id: "x", ...input({ semester: fall }) });
+    expect(s.classes[0].semester).toEqual(fall);
+    expect(ok(s, updateClass, edited(s)).classes[0].semester).toBeUndefined();
+    expect(err(s, updateClass, edited(s, undefined, { semester: { season: "fall", year: NaN } })).fields).toHaveProperty("semester");
+  });
+  it("archives a class once everything that counts has a grade", () => {
+    let s = start();
+    expect(archived(s)).toBe(false);
+    s = ok(gradeAll(s), setGrade, { id: idOf(s, "Quiz 2"), marks: null });
+    expect(archived(s)).toBe(false);
+    expect(archived(ok(s, setExcused, { id: idOf(s, "Quiz 2"), excused: true }))).toBe(true);
+    // Excusing everything is not the same as grading it.
+    expect(archived(start().assignments.reduce((next, a) => ok(next, setExcused, { id: a.id, excused: true }), start()))).toBe(false);
+  });
+  it("brings it back when work is added", () => {
+    const s = gradeAll(start());
+    expect(archived(s)).toBe(true);
+    expect(archived(ok(s, saveAssignment, { classId: "bio", partId: s.classes[0].parts[0].id, title: "Quiz 4" }))).toBe(false);
   });
 });
 

@@ -10,7 +10,7 @@ import { done, execute, type Command } from "../command";
 import { MAX_DAY_END_MINUTE } from "../day";
 import { areMarks, type Marks } from "../grades";
 import { layoutProblem } from "../layout";
-import { CATEGORY_COLORS, type Assignment, type Base, type ClassPart, type DraftSession, type Iso, type Meta, type PlacedWidget, type Session, type SlotTime } from "../model";
+import { CATEGORY_COLORS, SEASONS, type Assignment, type Base, type ClassPart, type DraftSession, type Iso, type Meta, type PlacedWidget, type Semester, type Session, type SlotTime } from "../model";
 import { DEFAULT_SETTINGS, fromRecords, toRecords, type Records, type Snapshot } from "../snapshot";
 import { pauseTimer } from "./timer";
 
@@ -94,6 +94,7 @@ const CHECKS: { [K in Exclude<TableName, "meta">]: Checks<Tables[K]> } = {
   },
   classes: {
     ...base, name: text, code: maybe(text), color: oneOf(...CATEGORY_COLORS), goal: maybe(number), order: number,
+    semester: maybe(shape<Semester>({ season: oneOf(...SEASONS), year: number })),
     parts: listOf(shape<ClassPart>({ id, name: text, weight: number, dropLowest: number, replacedBy: maybe(id) })),
   },
   assignments: {

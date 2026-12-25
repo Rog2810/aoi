@@ -1,7 +1,7 @@
 import { addDays } from "../../lib/dates";
 import { ChangeBuilder, TABLES } from "../changeset";
 import { done, fail, todayOf, touch, type Command } from "../command";
-import type { Assignment, CalendarEvent, DateKey, Session, Task } from "../model";
+import type { Assignment, CalendarEvent, DateKey, Semester, Session, Task } from "../model";
 import { toRecords, type Snapshot } from "../snapshot";
 
 /** True when there is nothing of the user's own yet (settings and layouts don't count). */
@@ -55,11 +55,15 @@ export const loadDemoData: Command<void> = (ctx) => {
     b.put("tags", { id, ...base(-30), name, order: i + 1 }));
   [["lab-report", "Lab report"], ["reading-type", "Reading"], ["admin", "Admin"]].forEach(([id, name]) => b.put("taskTypes", { id, ...base(-30), name }));
 
+  const [year, month] = d0.split("-").map(Number);
+  const now: Semester = { season: month <= 4 ? "winter" : month <= 8 ? "summer" : "fall", year };
+  const before: Semester = now.season === "winter" ? { season: "fall", year: year - 1 } : { season: now.season === "fall" ? "summer" : "winter", year };
+
   // One class, part of the way through: some grades in, a quiz to fill in (due a week ago, no grade yet), and the final to come.
   const chemistry = "demo-c1";
   const part = (id: string) => `${chemistry}-${id}`;
   b.put("classes", {
-    id: chemistry, ...base(-30), name: "Chemistry", code: "CHEM 101", color: "plum", goal: 80, order: 1,
+    id: chemistry, ...base(-30), name: "Chemistry", code: "CHEM 101", color: "plum", goal: 80, semester: now, order: 1,
     parts: [
       { id: part("labs"), name: "Lab reports", weight: 30, dropLowest: 1 },
       { id: part("quizzes"), name: "Quizzes", weight: 20, dropLowest: 0 },
@@ -82,6 +86,17 @@ export const loadDemoData: Command<void> = (ctx) => {
   assignment("quiz4", "quizzes", 4, "Quiz 4", 7);
   assignment("midterm", "midterm", 1, "Midterm", -10, [76, 100, -4]);
   assignment("final", "final", 1, "Final exam", 28);
+  // And one from the semester before, with every grade in, so it is archived.
+  const statistics = "demo-c2";
+  b.put("classes", {
+    id: statistics, ...base(-150), name: "Statistics", code: "STAT 110", color: "teal", goal: 80, semester: before, order: 2,
+    parts: [{ id: `${statistics}-midterm`, name: "Midterm", weight: 40, dropLowest: 0 }, { id: `${statistics}-final`, name: "Final exam", weight: 60, dropLowest: 0 }],
+  });
+  ([["midterm", "Midterm", -130, 78], ["final", "Final exam", -100, 86]] as const).forEach(([inPart, title, due, score]) =>
+    b.put("assignments", {
+      id: `${statistics}-a-${inPart}`, ...base(-150), classId: statistics, partId: `${statistics}-${inPart}`, title, order: 1,
+      dueDate: addDays(d0, due), grade: { score, outOf: 100, day: addDays(d0, due + 5) },
+    }));
   /** What makes a task count for one of them. */
   const countsFor = (id: string) => ({ classId: chemistry, assignmentId: `demo-${id}` });
 

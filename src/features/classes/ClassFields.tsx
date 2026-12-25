@@ -1,4 +1,5 @@
 "use client";
+import { useState } from "react";
 import type { Task } from "@/core/model";
 import type { Snapshot } from "@/core/snapshot";
 import { colorVar } from "@/ui/categories";
@@ -20,13 +21,15 @@ export default function ClassFields({ idBase, snap, value, parent, errors, onCha
   errors: Record<string, string>;
   onChange: (value: ClassChoice) => void;
 }) {
+  // An archived class isn't offered, unless the form started with it.
+  const [first] = useState(value.classId);
   if (!snap.settings.showClasses || !snap.classes.length) return null;
   return (
     <div className={value.classId ? formStyles.row : undefined}>
       <Field label="Class (optional)" id={`${idBase}-class`} error={errors.classId}>
         {(p) => (
           <Select id={p.id} invalid={p["aria-invalid"]} describedBy={p["aria-describedby"]} value={value.classId} onChange={(classId) => classId !== value.classId && onChange({ classId, countsFor: "" })}
-            options={classChoices(snap, parent).map(({ color, ...o }) => ({ ...o, color: color && colorVar(color), mark: "class" as const }))} />
+            options={classChoices(snap, parent, first).map(({ color, ...o }) => ({ ...o, color: color && colorVar(color), mark: "class" as const }))} />
         )}
       </Field>
       {value.classId && (
