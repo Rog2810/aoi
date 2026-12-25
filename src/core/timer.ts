@@ -38,6 +38,18 @@ export function timerFace(snap: Snapshot, now: Date): TimerFace {
   return { session, seconds, plannedSeconds, running, due: seconds >= plannedSeconds, pausedMinutes };
 }
 
+/** Whole minutes worked on an open session so far. When it's on the timer this includes the clock, even while it runs. */
+export const minutesSoFar = (snap: Snapshot, s: Session, now: Date): number =>
+  snap.timer.sessionId === s.id ? Math.floor(timerFace(snap, now).seconds / 60) : s.workedMinutes;
+
+/** When the clock last ran: now while it runs (or the moment its time was up, if that came first), else when it was paused. */
+export function lastRan(snap: Snapshot, now: Date): Date {
+  const t = snap.timer;
+  if (!t.runningSince) return t.lastActiveAt ? new Date(t.lastActiveAt) : now;
+  const timeUp = Date.parse(t.runningSince) + (timerFace(snap, now).plannedSeconds - t.bankedSeconds) * 1000;
+  return new Date(Math.min(now.getTime(), timeUp));
+}
+
 export interface QueueItem { session: Session; slot?: Slot }
 
 /** Is the session's owner still open (task not closed, project active)? */

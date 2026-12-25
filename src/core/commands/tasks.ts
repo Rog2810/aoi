@@ -3,7 +3,9 @@ import { done, fail, stamp, todayOf, touch, type Command } from "../command";
 import { nextSeq, sessionsOf } from "../derive";
 import { MIN_SESSION_MINUTES } from "../limits";
 import type { DateKey, ID, Session, Task } from "../model";
-import type { Snapshot } from "../snapshot";
+import { DEFAULT_TIMER, type Snapshot } from "../snapshot";
+import { minutesSoFar } from "../timer";
+import { setWorked } from "../worked";
 
 /** Limits live here, not in the database, so they can change later. Tags have no limit; a task has at most one type. */
 export const LIMITS = { categories: 2, estimateMinutes: 100 * 60, sessionMinutes: 24 * 60, minSessionMinutes: MIN_SESSION_MINUTES } as const;
@@ -125,8 +127,9 @@ export const addTaskSession: Command<{ taskId: ID; minutes: number }> = (ctx, { 
 
 /**
  * Completes a task. Its open sessions are closed with it: sessions never worked on are dropped (they vanish from
- * plans and totals), partly worked ones keep their real minutes. Their timebox slots are freed, and if the timer
- * was on one of them it is cleared. Reopening the task (below) brings those sessions back.
+ * plans and totals), partly worked ones keep their real minutes, including a clock that is still running. Their
+ * timebox slots are freed, and if the timer was on one of them it is cleared. Reopening the task (below) brings
+ * those sessions back.
  */
 export const completeTask: Command<{ taskId: ID }> = (ctx, { taskId }) => {
   const task = ctx.snap.tasks.find((t) => t.id === taskId);
@@ -137,9 +140,12 @@ export const completeTask: Command<{ taskId: ID }> = (ctx, { taskId }) => {
   const b = new ChangeBuilder().put("tasks", { ...touch(task, ctx), closed: { at, day, kind: "completed" } });
   const open = sessionsOf(taskId, ctx.snap.sessions).filter((s) => !s.closed);
   const openIds = new Set(open.map((s) => s.id));
-  for (const s of open) b.put("sessions", { ...touch(s, ctx), closed: { at, day, minutes: s.workedMinutes, by: "task" } });
+  for (const s of open) {
+    const minutes = minutesSoFar(ctx.snap, s, ctx.now);
+    b.put("sessions", { ...touch(setWorked(ctx.snap, s, minutes, ctx.now), ctx), closed: { at, day, minutes, by: "task" } });
+  }
   for (const slot of ctx.snap.slots) if (openIds.has(slot.sessionId)) b.del("slots", slot.id);
-  if (ctx.snap.timer.sessionId && openIds.has(ctx.snap.timer.sessionId)) b.put("meta", { id: "timer", sessionId: null, runningSince: null, bankedSeconds: 0, lastActiveAt: null });
+  if (ctx.snap.timer.sessionId && openIds.has(ctx.snap.timer.sessionId)) b.put("meta", { ...DEFAULT_TIMER });
   return done(b);
 };
 

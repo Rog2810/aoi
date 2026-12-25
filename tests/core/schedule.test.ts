@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Command } from "../../src/core/command";
 import { deleteEvent, saveEvent, type EventInput } from "../../src/core/commands/events";
 import { freeMinutesFrom, resizeSession, scheduleProjectSession, scheduleSession, unscheduleSession } from "../../src/core/commands/schedule";
+import { startTimer } from "../../src/core/commands/timer";
 import { estimateMinutes, sessionsOf } from "../../src/core/derive";
 import type { CalendarEvent, Project } from "../../src/core/model";
 import { emptySnapshot, type Snapshot } from "../../src/core/snapshot";
@@ -118,6 +119,11 @@ describe("resizeSession and unscheduling", () => {
   it("can't go below the time already worked", () => {
     const worked: Snapshot = { ...placed, sessions: placed.sessions.map((x) => (x.id === "a" ? { ...x, workedMinutes: 30 } : x)) };
     expect(no(worked, resizeSession, { sessionId: "a", startMinute: 660, endMinute: 680 }).error).toMatch(/30 minutes already worked/);
+  });
+  it("counts a running clock as time worked, for resizing and for splitting", () => {
+    const running = go(placed, startTimer, { sessionId: "a" }, at("11:00"));
+    expect(no(running, resizeSession, { sessionId: "a", startMinute: 660, endMinute: 680 }, at("11:30")).error).toMatch(/30 minutes already worked/);
+    expect(no(running, scheduleSession, { sessionId: "a", date: today, startMinute: 900, minutes: 15 }, at("11:30")).error).toMatch(/started can't be split/);
   });
   it("unscheduling puts the original length back", () => {
     let s = go(placed, resizeSession, { sessionId: "a", startMinute: 660, endMinute: 750 });

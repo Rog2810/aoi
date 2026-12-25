@@ -76,6 +76,11 @@ export interface Session extends Base {
   defaultMinutes?: number;
   workedMinutes: number;
   /**
+   * The worked minutes split by the day they were worked, so carrying a session over to another day doesn't move
+   * its earlier minutes along. Always adds up to the worked minutes. See worked.ts.
+   */
+  workedByDay?: Record<DateKey, number>;
+  /**
    * Set when the session is finished. `minutes` is the signed-off time used for reports; `timerMinutes` is kept
    * only when the timer measured something different. `by` says who closed it:
    * user = finished in the timer, task = closed because its task was completed, idle = paused too long.

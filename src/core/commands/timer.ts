@@ -1,10 +1,12 @@
 import { ChangeBuilder } from "../changeset";
 import { done, fail, stamp, todayOf, touch, type Command, type Ctx } from "../command";
+import { dayOf } from "../day";
 import { nextSeq } from "../derive";
 import { MIN_SESSION_MINUTES } from "../limits";
 import type { ID, MissedSession, QueueState, Session, Timer } from "../model";
 import { DEFAULT_TIMER } from "../snapshot";
-import { EXTEND_MINUTES, PAUSE_LIMIT_MINUTES, RECENT_ACTIVITY_MINUTES, timerFace } from "../timer";
+import { EXTEND_MINUTES, lastRan, minutesSoFar, PAUSE_LIMIT_MINUTES, RECENT_ACTIVITY_MINUTES, timerFace } from "../timer";
+import { setWorked } from "../worked";
 import { dayWindow, placementProblem, SNAP_MINUTES } from "./schedule";
 
 /**
@@ -27,12 +29,10 @@ function queueToday(ctx: Ctx): QueueState {
   return ctx.snap.queue.day === today ? ctx.snap.queue : { id: "queue", day: today, skipped: [], pinnedId: null };
 }
 
-/** Stops the clock where it is and saves the whole minutes to the session. */
+/** Stops the running clock (at the planned time, if that has passed) and saves the whole minutes to the session. */
 function bank(ctx: Ctx, b: ChangeBuilder, s: Session): Timer {
-  const face = timerFace(ctx.snap, ctx.now);
-  const now = ctx.now.toISOString();
-  b.put("sessions", { ...touch(s, ctx), workedMinutes: Math.floor(face.seconds / 60) });
-  return { ...ctx.snap.timer, runningSince: null, bankedSeconds: face.seconds, lastActiveAt: now };
+  b.put("sessions", touch(setWorked(ctx.snap, s, minutesSoFar(ctx.snap, s, ctx.now), ctx.now), ctx));
+  return { ...ctx.snap.timer, runningSince: null, bankedSeconds: timerFace(ctx.snap, ctx.now).seconds, lastActiveAt: lastRan(ctx.snap, ctx.now).toISOString() };
 }
 
 /** Moves a slot's end to suit a new length: shrinks always, grows only if nothing is in the way. Never below 15 min. */
@@ -60,7 +60,7 @@ export const startTimer: Command<{ sessionId: ID }> = (ctx, { sessionId }) => {
     b.put("meta", { ...t, runningSince: now, lastActiveAt: now });
   } else {
     const previous = timerSession(ctx);
-    if (previous) bank(ctx, b, previous);
+    if (previous && t.runningSince) bank(ctx, b, previous); // a paused one is already saved
     b.put("meta", { id: "timer", sessionId, runningSince: now, bankedSeconds: s.workedMinutes * 60, lastActiveAt: now });
   }
   const q = queueToday(ctx);
@@ -79,14 +79,9 @@ export const pauseTimer: Command<void> = (ctx) => {
 /** When the planned time is reached: stops the clock exactly at the planned length. Safe to send repeatedly. */
 export const stopAtTimeUp: Command<void> = (ctx) => {
   const s = timerSession(ctx);
-  const t = ctx.snap.timer;
-  if (!s || !t.runningSince || !timerFace(ctx.snap, ctx.now).due) return done(new ChangeBuilder());
-  const dueAt = new Date(Date.parse(t.runningSince) + (s.plannedMinutes * 60 - t.bankedSeconds) * 1000).toISOString();
-  return done(
-    new ChangeBuilder()
-      .put("sessions", { ...touch(s, ctx), workedMinutes: s.plannedMinutes })
-      .put("meta", { ...t, runningSince: null, bankedSeconds: s.plannedMinutes * 60, lastActiveAt: dueAt }),
-  );
+  const b = new ChangeBuilder();
+  if (!s || !ctx.snap.timer.runningSince || !timerFace(ctx.snap, ctx.now).due) return done(b);
+  return done(b.put("meta", bank(ctx, b, s)));
 };
 
 /** "Keep working": adds time to the session (and so to its task's estimate), stretches its slot if there's room, and runs on. */
@@ -112,9 +107,9 @@ export const finishSession: Command<{ sessionId: ID; minutes: number; nextId?: I
   if (!s || s.closed) return fail("That session is already finished.");
   if (!Number.isInteger(minutes) || minutes < 1 || minutes > SIGN_OFF_MAX) return fail("Enter whole minutes from 1 to 1440.", { minutes: "Enter whole minutes from 1 to 1440." });
   const onTimer = ctx.snap.timer.sessionId === sessionId;
-  const timerMinutes = onTimer ? Math.floor(timerFace(ctx.snap, ctx.now).seconds / 60) : s.workedMinutes;
+  const timerMinutes = minutesSoFar(ctx.snap, s, ctx.now);
   const b = new ChangeBuilder();
-  b.put("sessions", { ...touch(s, ctx), workedMinutes: minutes, closed: { at: ctx.now.toISOString(), day: todayOf(ctx), minutes, timerMinutes: timerMinutes !== minutes ? timerMinutes : undefined, by: "user" } });
+  b.put("sessions", { ...touch(setWorked(ctx.snap, s, minutes, ctx.now), ctx), closed: { at: ctx.now.toISOString(), day: todayOf(ctx), minutes, timerMinutes: timerMinutes !== minutes ? timerMinutes : undefined, by: "user" } });
   fitSlot(ctx, b, s, minutes);
   if (onTimer) b.put("meta", { ...DEFAULT_TIMER, lastActiveAt: ctx.now.toISOString() });
   const q = queueToday(ctx);
@@ -125,16 +120,17 @@ export const finishSession: Command<{ sessionId: ID; minutes: number; nextId?: I
 /**
  * Ends a sitting on a session that was worked on but not finished: the worked part becomes its own finished session
  * (same slot, planned = worked), and a task gets a new waiting session for what's left when that is at least 15 min,
- * so its total is kept. Used by Skip (signed-off minutes) and by the pause limit (the timer's minutes).
+ * so its total is kept. Used by Skip (signed-off minutes) and by the pause limit (the timer's minutes; it ended when
+ * the clock last ran, not when this was noticed, which can be the next day).
  */
 function splitWorked(ctx: Ctx, b: ChangeBuilder, s: Session, minutes: number, by: "user" | "idle", timerMinutes?: number) {
   const left = s.plannedMinutes - minutes;
+  const ended = by === "idle" ? lastRan(ctx.snap, ctx.now) : ctx.now;
   b.put("sessions", {
-    ...touch(s, ctx),
+    ...touch(setWorked(ctx.snap, s, minutes, ctx.now), ctx),
     plannedMinutes: Math.max(minutes, 1),
     defaultMinutes: Math.max(minutes, 1),
-    workedMinutes: minutes,
-    closed: { at: ctx.now.toISOString(), day: todayOf(ctx), minutes, timerMinutes: timerMinutes !== undefined && timerMinutes !== minutes ? timerMinutes : undefined, by },
+    closed: { at: ended.toISOString(), day: dayOf(ended, ctx.snap.settings.dayEndMinute), minutes, timerMinutes: timerMinutes !== undefined && timerMinutes !== minutes ? timerMinutes : undefined, by },
   });
   fitSlot(ctx, b, s, minutes);
   if (s.ownerType === "task" && left >= MIN_SESSION_MINUTES) {
@@ -154,8 +150,7 @@ export const skipSession: Command<{ sessionId: ID; minutes?: number }> = (ctx, {
   const onTimer = ctx.snap.timer.sessionId === sessionId;
   if (minutes && minutes > 0) {
     if (!Number.isInteger(minutes) || minutes > SIGN_OFF_MAX) return fail("Enter whole minutes from 1 to 1440.", { minutes: "Enter whole minutes from 1 to 1440." });
-    const timerMinutes = onTimer ? Math.floor(timerFace(ctx.snap, ctx.now).seconds / 60) : s.workedMinutes;
-    splitWorked(ctx, b, s, minutes, "user", timerMinutes);
+    splitWorked(ctx, b, s, minutes, "user", minutesSoFar(ctx.snap, s, ctx.now));
     b.put("meta", { ...q, skipped: q.skipped.filter((x) => x !== sessionId), pinnedId: q.pinnedId === sessionId ? null : q.pinnedId });
   } else {
     b.put("meta", { ...q, skipped: [...q.skipped.filter((x) => x !== sessionId), sessionId], pinnedId: q.pinnedId === sessionId ? null : q.pinnedId });
@@ -196,7 +191,7 @@ export const tidyUp: Command<void> = (ctx) => {
   const s = timerSession(ctx);
   const face = timerFace(ctx.snap, ctx.now);
   if (s && !t.runningSince && face.pausedMinutes !== null && face.pausedMinutes >= PAUSE_LIMIT_MINUTES) {
-    const worked = Math.floor(face.seconds / 60);
+    const worked = minutesSoFar(ctx.snap, s, ctx.now);
     if (worked > 0) splitWorked(ctx, b, s, worked, "idle");
     b.put("meta", { ...DEFAULT_TIMER });
   } else if (t.sessionId && !s) {

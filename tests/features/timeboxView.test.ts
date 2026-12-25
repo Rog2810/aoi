@@ -79,6 +79,9 @@ describe("backlog", () => {
       session("p2", "p", 2, { ownerType: "project", closed: closed("2026-11-29", 70) }), // Sunday last week
     ] };
     expect(projectCards(s, today)[0]).toMatchObject({ weekMinutes: 50, next: 3, target: 240 });
+    // Finished this week, but 40 of its 60 minutes were worked last Sunday.
+    const carried = session("p3", "p", 3, { ownerType: "project", closed: closed("2026-11-30", 60), workedByDay: { "2026-11-29": 40, "2026-11-30": 20 } });
+    expect(projectCards({ ...s, sessions: [...s.sessions, carried] }, today)[0].weekMinutes).toBe(70);
     expect(weekStartOf(today, 1)).toBe("2026-11-30");
     expect(weekStartOf(today, 0)).toBe("2026-11-29");
   });

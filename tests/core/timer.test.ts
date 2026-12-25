@@ -3,6 +3,7 @@ import { finishSession, keepWorking, pauseTimer, skipSession, startTimer, stopAt
 import { estimateMinutes, sessionsOf } from "../../src/core/derive";
 import { emptySnapshot, type Snapshot } from "../../src/core/snapshot";
 import { currentItem, timerFace, todaysQueue } from "../../src/core/timer";
+import { minutesWorked } from "../../src/core/worked";
 import { at, err, ok, session, slot, task } from "./helpers";
 
 const today = "2026-12-01";
@@ -105,6 +106,44 @@ describe("tidyUp", () => {
     s = ok(s, pauseTimer, undefined, at("04:40", "2026-12-02"));
     expect(ok(s, tidyUp, undefined, at("05:00", "2026-12-02")).slots).toHaveLength(2);
     expect(ok(s, tidyUp, undefined, at("05:41", "2026-12-02")).missed.map((m) => m.sessionId)).toEqual(["a"]); // c was started
+  });
+});
+
+describe("which day the work counts for", () => {
+  const next = "2026-12-02";
+  /** Minutes worked on Dec 1 and on Dec 2. */
+  const perDay = (s: Snapshot) => [minutesWorked(s, today, 1), minutesWorked(s, next, 1)];
+
+  it("a session left paused overnight counts, and ended, when it was paused", () => {
+    let s = ok(base, startTimer, { sessionId: "a" }, at("21:20"));
+    s = ok(s, pauseTimer, undefined, at("22:00"));
+    s = ok(s, tidyUp, undefined, at("09:00", next));
+    expect(perDay(s)).toEqual([40, 0]);
+    expect(s.sessions.find((x) => x.id === "a")!.closed).toMatchObject({ by: "idle", minutes: 40, day: today, at: at("22:00").toISOString() });
+  });
+  it("a session that ran out while Aoi was closed counts when its time was up", () => {
+    let s = ok(base, startTimer, { sessionId: "a" }, at("21:00"));
+    s = ok(s, stopAtTimeUp, undefined, at("09:00", next));
+    expect(perDay(s)).toEqual([45, 0]);
+    expect(perDay(ok(s, tidyUp, undefined, at("09:00", next)))).toEqual([45, 0]);
+    expect(perDay(ok(s, finishSession, { sessionId: "a", minutes: 40 }, at("09:05", next)))).toEqual([40, 0]);
+  });
+  it("carrying a session over keeps each day's own minutes", () => {
+    let s = ok(base, startTimer, { sessionId: "a" }, at("10:00"));
+    s = ok(s, startTimer, { sessionId: "c" }, at("10:20")); // saves 20 min on a
+    s = ok(s, pauseTimer, undefined, at("10:21"));
+    s = ok(s, startTimer, { sessionId: "a" }, at("10:00", next));
+    s = ok(s, pauseTimer, undefined, at("10:05", next));
+    expect(s.sessions.find((x) => x.id === "a")!.workedMinutes).toBe(25);
+    expect(perDay(s)).toEqual([21, 5]);
+    expect(perDay(ok(s, finishSession, { sessionId: "a", minutes: 30 }, at("10:06", next)))).toEqual([21, 10]);
+    expect(perDay(ok(s, finishSession, { sessionId: "a", minutes: 12 }, at("10:06", next)))).toEqual([13, 0]); // the latest day gives way first
+    expect(perDay(ok(s, skipSession, { sessionId: "a", minutes: 25 }, at("10:06", next)))).toEqual([21, 5]);
+  });
+  it("work past midnight, before the day ends, still counts for the day it started on", () => {
+    let s = ok(base, startTimer, { sessionId: "a" }, at("23:50"));
+    s = ok(s, pauseTimer, undefined, at("00:20", next));
+    expect(perDay(s)).toEqual([30, 0]);
   });
 });
 

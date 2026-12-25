@@ -5,6 +5,7 @@ import { done, fail, stamp, todayOf, touch, type Command, type Ctx } from "../co
 import { displayNumbers, nextSeq, slotsBySession } from "../derive";
 import { MIN_SESSION_MINUTES } from "../limits";
 import type { DateKey, ID, Session, Slot } from "../model";
+import { minutesSoFar } from "../timer";
 
 /** Times on the timebox snap to this many minutes. */
 export const SNAP_MINUTES = 5;
@@ -122,7 +123,7 @@ export const scheduleSession: Command<{ sessionId: ID; date: DateKey; startMinut
   const rest = s.plannedMinutes - length;
   if (rest < 0) return fail("That's longer than the session.");
   if (rest > 0) {
-    if (s.workedMinutes > 0) return fail("A session that has been started can't be split.");
+    if (minutesSoFar(ctx.snap, s, ctx.now) > 0) return fail("A session that has been started can't be split.");
     if (length < MIN_PART_MINUTES || (s.ownerType === "task" && rest < MIN_PART_MINUTES)) return fail(`Both parts need at least ${MIN_PART_MINUTES} minutes.`);
   }
   const endMinute = startMinute + length;
@@ -152,7 +153,8 @@ export const resizeSession: Command<{ sessionId: ID; startMinute: number; endMin
   const slot = slotOf(ctx, sessionId);
   if (!slot) return fail("That session isn't on the timebox.");
   const minutes = endMinute - startMinute;
-  if (minutes < Math.max(MIN_SESSION_MINUTES, s.workedMinutes)) return fail(s.workedMinutes > MIN_SESSION_MINUTES ? `It can't be shorter than the ${s.workedMinutes} minutes already worked.` : `A session lasts at least ${MIN_SESSION_MINUTES} minutes.`);
+  const worked = minutesSoFar(ctx.snap, s, ctx.now);
+  if (minutes < Math.max(MIN_SESSION_MINUTES, worked)) return fail(worked > MIN_SESSION_MINUTES ? `It can't be shorter than the ${worked} minutes already worked.` : `A session lasts at least ${MIN_SESSION_MINUTES} minutes.`);
   const problem = placementProblem(ctx, { sessionId, date: slot.date, startMinute, endMinute }, { allowPast: startMinute === slot.startMinute });
   if (problem) return fail(problem);
   return done(new ChangeBuilder().put("slots", { ...touch(slot, ctx), startMinute, endMinute }).put("sessions", { ...touch(s, ctx), plannedMinutes: minutes }));
