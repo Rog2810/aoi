@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import PwaRegister from "@/ui/PwaRegister";
 import { APP_NAME } from "@/config/app";
 import { ClockProvider, StoreProvider } from "@/store/react";
+import { SyncProvider } from "@/store/syncReact";
 import Shell from "@/ui/Shell";
 import { lookScript } from "@/ui/themes/registry";
 import "@/ui/design.css";
@@ -42,7 +43,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body>
         <StoreProvider>
           <ClockProvider>
-            <Shell>{children}</Shell>
+            <SyncProvider>
+              <Shell>{children}</Shell>
+            </SyncProvider>
           </ClockProvider>
         </StoreProvider>
         <PwaRegister />

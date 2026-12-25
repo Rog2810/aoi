@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import type { CalendarEvent, Category } from "../../src/core/model";
 import { emptySnapshot, type Snapshot } from "../../src/core/snapshot";
-import { dataCounts, labelDetail, momentText, sortedLabels, usesText } from "../../src/features/settings/view";
+import { dataCounts, labelDetail, momentText, sortedLabels, usesText, syncText } from "../../src/features/settings/view";
 import { session, task } from "../core/helpers";
 
 const today = "2026-12-03";
@@ -58,5 +58,15 @@ describe("settings view", () => {
     };
     expect(labelDetail(s, "type", "lab", today, 0).stats.map((x) => x.value)).toEqual(["0", "2", "1 h 31", "1.5"]);
     expect(labelDetail(emptySnapshot(), "type", "lab", today, 0).stats.map((x) => x.value)).toEqual(["0", "0", null, null]);
+  });
+});
+
+describe("syncText", () => {
+  const on = { available: true, account: "a@b.c", offline: false, problem: null, lastSyncedAt: null };
+  it("says what matters most first", () => {
+    expect(syncText({ ...on, available: false })).toMatch(/Not set up/);
+    expect(syncText({ ...on, offline: true, problem: "Sign in again." })).toBe("Sign in again.");
+    expect(syncText({ ...on, offline: true })).toBe("No connection. Changes are kept here and sent later.");
+    expect(syncText(on)).toBe("Signed in as a@b.c. Syncing for the first time…");
   });
 });

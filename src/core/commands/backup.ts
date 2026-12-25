@@ -11,7 +11,7 @@ import { MAX_DAY_END_MINUTE } from "../day";
 import { areMarks, type Marks } from "../grades";
 import { layoutProblem } from "../layout";
 import { CATEGORY_COLORS, type Assignment, type Base, type ClassPart, type DraftSession, type Iso, type Meta, type PlacedWidget, type Session, type SlotTime } from "../model";
-import { fromRecords, toRecords, type Records, type Snapshot } from "../snapshot";
+import { DEFAULT_SETTINGS, fromRecords, toRecords, type Records, type Snapshot } from "../snapshot";
 import { pauseTimer } from "./timer";
 
 /** Goes up only when an older Aoi could no longer read the file. A new table or optional field doesn't need it. */
@@ -142,6 +142,10 @@ function tableProblem(table: TableName, list: unknown): string | null {
   }
   return null;
 }
+
+/** What is wrong with one record from another device ("Task 1, dueDate"), or null. Settings arrive with only the shared ones. */
+export const recordProblem = (table: TableName, record: { id: string }): string | null =>
+  !TABLES.includes(table) ? "a kind of record this version doesn't know" : tableProblem(table, [table === "meta" && record.id === "settings" ? { ...DEFAULT_SETTINGS, ...record } : record]);
 
 /** Reads a backup file's text. Nothing is changed: hand the result's `snap` to replaceAll for that. */
 export function readBackup(file: string): { ok: true; backup: Backup } | { ok: false; error: string } {

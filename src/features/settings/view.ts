@@ -46,6 +46,16 @@ export const dataCounts = (snap: Snapshot): (readonly [name: string, n: number])
 /** A stored moment in local time: "December 10, 2026, 14:32". */
 export const momentText = (iso: Iso): string => `${longDate(toDateKey(new Date(iso)))}, ${timeOf(iso)}`;
 
+/** The line under Sync in the Data panel. */
+export function syncText(x: { available: boolean; account: string | null; offline: boolean; problem: string | null; lastSyncedAt: Iso | null }): string {
+  if (!x.available) return "Not set up on this copy of Aoi. The README explains how.";
+  if (x.problem) return x.problem;
+  if (!x.account) return "Keep your devices up to date with each other. Your data is then also stored online, in your own Supabase account.";
+  const last = x.lastSyncedAt ? `Last synced: ${momentText(x.lastSyncedAt)}.` : "";
+  if (x.offline) return `No connection. Changes are kept here and sent later. ${last}`.trim();
+  return `Signed in as ${x.account}. ${last || "Syncing for the first time…"}`;
+}
+
 /** One line of the "Coming up" list in the details panel. */
 export interface UpcomingItem { key: string; date: DateKey; kind: "Task" | "Event"; title: string; overdue: boolean }
 

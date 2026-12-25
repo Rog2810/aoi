@@ -21,7 +21,7 @@ const GUIDE: GuideStep[] = [
   { target: "settings-general", title: "General", body: "When your day ends, which day starts the week, and whether Classes is shown. Changes save as you make them." },
   { target: "settings-appearance", title: "Appearance", body: "Pick a theme: it changes only how Aoi looks, never what it shows. Light or dark is a separate choice; every theme has both." },
   { target: "settings-labels", title: "Labels", body: "Your categories, tags and task types. Click a card for its numbers and notes; recolour, reorder, merge or delete them here." },
-  { target: "settings-data", title: "Data", body: "Save everything to a backup file, or restore one. You can also load demo data into an empty Aoi, or clear everything." },
+  { target: "settings-data", title: "Data", body: "Sign in on each device to keep them in sync. What you change on one shows up on the others, and changes made offline follow later. Themes and light or dark stay separate. Save everything to a backup file, or restore one. You can also load demo data into an empty Aoi, or clear everything." },
 ];
 
 /**

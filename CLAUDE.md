@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Aoi is a planner that runs entirely in the browser: Next.js 15 (App Router), React 19 and TypeScript, with all data in IndexedDB through Dexie. There is no server, account or sync. README.md describes every feature and is written for people who use Aoi, not for developers.
+Aoi is a planner that runs entirely in the browser: Next.js 15 (App Router), React 19 and TypeScript, with all data in IndexedDB through Dexie. It works without a server or account; syncing between devices is optional and goes through the user's own Supabase project. README.md describes every feature and is written for people who use Aoi, not for developers.
 
 ## Working agreement
 
@@ -42,6 +42,8 @@ components → dispatch(command, args) → command returns a changeset → saved
 - **`src/features/<page>/`** has a page's components, its CSS module and `view.ts`: pure functions that work out what to show. Routes in `src/app/(v2)/` only render the page component.
 - **`src/ui/`** has the shared pieces: `Shell` (top bar and menu), `parts.tsx` (Button, Panel, Dialog, SidePanel, Tabs, Toast), `pickers.tsx`, the page guide and the themes.
 
+- **Syncing:** `core/sync.ts` has the merge rules, `store/sync.ts` runs one sync, `store/supabase.ts` is the only file that knows Supabase, and `store/syncReact.tsx` decides when to sync. `supabase/sync.sql` is the online side.
+
 ### Rules that keep it correct
 
 - **Store facts, derive the rest.** A task's status, estimate and totals, a session's state and number, and class averages are never saved. Only completing or cancelling a task is stored.
@@ -51,6 +53,9 @@ components → dispatch(command, args) → command returns a changeset → saved
 - **Slot minutes can go past 1440.** They count from midnight at the start of `date`, so 1500 is 1:00 AM the next morning and still part of that day.
 - **The timer is stored**, so it survives reloads and is shared between tabs. `SessionBar` sends `tidyUp` every 30 seconds: it ends sessions paused for an hour and releases missed ones. It must stay safe to run repeatedly.
 - **A draft plan** (`commands/draft.ts`) stores only the sessions it changes, and only the Timebox shows it.
+
+- **Commands don't know about syncing.** Each device compares its data with a copy of what it last synced (the `synced` table), so any change is picked up by itself. A job that two devices can both run by themselves must make fixed ids (see `splitWorked`), or it makes duplicates.
+- **`tidy` in `core/sync.ts` puts right what merging can break,** such as two slots for one session. A new link between records may need a rule there.
 
 ### Adding things
 
@@ -92,7 +97,6 @@ The look is a calm, minimal technical display, inspired by the Arknights interfa
 
 ## Not built yet
 
-- **Sync.** Records already carry `rev` and `updatedAt` for it.
 - **Sounds.** The `sound` setting exists but nothing uses it, and its switch is hidden. The plan is off by default, one audio file per sound chosen by the user, and silence if a file is missing. Don't synthesize sounds.
 - **Guides for Tasks and Timebox,** which show a placeholder.
 - **A real logo.** The top bar shows a placeholder.

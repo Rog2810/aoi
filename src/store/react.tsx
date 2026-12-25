@@ -32,6 +32,9 @@ export function StoreProvider({ children, store }: { children: ReactNode; store?
 /** All data, kept live. Undefined while loading. Shared by every component, so never change it in place. */
 export const useSnapshot = (): Snapshot | undefined => useContext(SnapshotCtx);
 
+/** The database itself, for the rest of the store. Components use useSnapshot and useDispatch. */
+export const useStore = (): AoiStore | null => useContext(StoreCtx);
+
 /** Sends a command. Resolves with its result, so forms can show the messages from a failed one. */
 export function useDispatch(): <A>(command: Command<A>, args: A) => Promise<Result> {
   const db = useContext(StoreCtx);

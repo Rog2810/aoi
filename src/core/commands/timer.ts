@@ -134,7 +134,9 @@ function splitWorked(ctx: Ctx, b: ChangeBuilder, s: Session, minutes: number, by
   });
   fitSlot(ctx, b, s, minutes);
   if (s.ownerType === "task" && left >= MIN_SESSION_MINUTES) {
-    b.put("sessions", { id: ctx.newId(), ...stamp(ctx), ownerType: "task", ownerId: s.ownerId, seq: nextSeq(s.ownerId, ctx.snap.sessions), plannedMinutes: left, defaultMinutes: left, workedMinutes: 0 });
+    // Two synced devices can both notice the pause limit. With the same id, they make the same session, not two.
+    const id = by === "idle" ? `${s.id}+rest` : ctx.newId();
+    b.put("sessions", { id, ...stamp(ctx), ownerType: "task", ownerId: s.ownerId, seq: nextSeq(s.ownerId, ctx.snap.sessions), plannedMinutes: left, defaultMinutes: left, workedMinutes: 0 });
   }
 }
 

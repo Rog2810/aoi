@@ -108,6 +108,8 @@
 .dataRow:first-of-type { border-top: 0; }
 .dataRow b { font: 600 13px/1.2 var(--label); letter-spacing: calc(0.08em * var(--track)); text-transform: var(--caps); }
 .dataRow .help { grid-column: 1; }
+.syncButtons { display: flex; gap: 6px; }
+.dataRow .syncHelp { grid-column: 1 / -1; overflow-wrap: anywhere; }
 .warn { box-shadow: inset 2px 0 0 var(--orange); padding-left: 10px; }
 .counts { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 14px; font-size: 13px; }
 .counts li { display: flex; justify-content: space-between; padding: 5px 8px; background: var(--sunk); }

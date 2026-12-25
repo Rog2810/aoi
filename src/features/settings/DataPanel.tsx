@@ -3,14 +3,16 @@ import { useState } from "react";
 import { brokenLinks, clearAllData, isEmptyData, loadDemoData, removeBrokenLinks } from "@/core/commands/data";
 import type { Snapshot } from "@/core/snapshot";
 import { useDispatch } from "@/store/react";
+import { useSync } from "@/store/syncReact";
 import { plural } from "@/ui/format";
 import { Button, Dialog, Field, Panel, formStyles } from "@/ui/parts";
+import SyncRow from "./SyncRow";
 import { SaveFirst, useBackup } from "./useBackup";
 import type { Notice } from "./useLabelActions";
 import { dataCounts, momentText } from "./view";
 import s from "./settings.module.css";
 
-/** Backing up and restoring, tidying up broken links, loading demo data into an empty Aoi, and clearing everything. */
+/** Syncing, backing up and restoring, tidying up broken links, loading demo data into an empty Aoi, and clearing everything. */
 export default function DataPanel({ snap, onNotice }: { snap: Snapshot; onNotice: Notice }) {
   const dispatch = useDispatch();
   const [clearing, setClearing] = useState(false);
@@ -41,6 +43,7 @@ export default function DataPanel({ snap, onNotice }: { snap: Snapshot; onNotice
           <p className={s.help}>{brokenWords} {brokenTotal === 1 ? "points" : "point"} at categories, tags, task types or classes that no longer exist. They already show as having none; this tidies them up for good.</p>
         </div>
       )}
+      <SyncRow onNotice={onNotice} />
       <div className={s.dataRow}>
         <b>Back up</b>
         <Button size="small" onClick={backup.save}>Back up now</Button>
@@ -71,6 +74,7 @@ export default function DataPanel({ snap, onNotice }: { snap: Snapshot; onNotice
 /** Lists what would be deleted and asks you to type CLEAR, since this can't be undone. */
 function ClearDialog({ open, snap, onClose, onNotice, onSave }: { open: boolean; snap: Snapshot; onClose: () => void; onNotice: Notice; onSave: () => void }) {
   const dispatch = useDispatch();
+  const synced = useSync().account !== null;
   const [typed, setTyped] = useState("");
   const close = () => {
     setTyped("");
@@ -87,7 +91,7 @@ function ClearDialog({ open, snap, onClose, onNotice, onSave }: { open: boolean;
       <ul className={s.counts} aria-label="This deletes">
         {dataCounts(snap).map(([name, n]) => <li key={name}><span>{name}</span><b>{n}</b></li>)}
       </ul>
-      <p>It can’t be undone. Your settings (theme, day end, week start) and layouts stay.</p>
+      <p>It can’t be undone. Your settings (theme, day end, week start) and layouts stay.{synced && " Your other synced devices are cleared too."}</p>
       <Field label="Type CLEAR to confirm" id="clear-confirm">
         {(p) => <input {...p} value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="CLEAR" autoComplete="off" />}
       </Field>

@@ -30,6 +30,7 @@
 .tag:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--focus); }
 .late svg:first-child, .late b { color: var(--red); }
 .due svg:first-child, .due b { color: var(--blue); }
+.stopped svg { color: var(--orange); }
 .tag b { font: 600 calc(var(--stat-size) - 3px)/1 var(--num); font-variant-numeric: tabular-nums; }
 .tag small { font: 600 calc(9px * var(--ls))/1 var(--label); letter-spacing: calc(0.14em * var(--track)); text-transform: var(--caps); }
 .breakdown {

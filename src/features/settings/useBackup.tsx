@@ -4,6 +4,7 @@ import { backupFileName, makeBackup, noteBackup, readBackup, replaceAll, type Ba
 import { isEmptyData } from "@/core/commands/data";
 import type { Snapshot } from "@/core/snapshot";
 import { useDispatch } from "@/store/react";
+import { useSync } from "@/store/syncReact";
 import { Button, Dialog, formStyles } from "@/ui/parts";
 import type { Notice } from "./useLabelActions";
 import { dataCounts, momentText } from "./view";
@@ -83,6 +84,7 @@ export function useBackup(snap: Snapshot, say: Notice): { save: () => void; choo
 
 /** What is in the file next to what is in Aoi now, since restoring replaces one with the other. */
 function RestoreQuestion({ backup, snap, onSave, onCancel, onRestore }: { backup: Backup; snap: Snapshot; onSave: () => void; onCancel: () => void; onRestore: () => void }) {
+  const synced = useSync().account !== null;
   const now = [...dataCounts(snap), ["Layouts", snap.layouts.length] as const];
   const then = [...dataCounts(backup.snap), ["Layouts", backup.snap.layouts.length] as const];
   const empty = isEmptyData(snap) && !snap.layouts.length;
@@ -95,7 +97,7 @@ function RestoreQuestion({ backup, snap, onSave, onCancel, onRestore }: { backup
           {now.map(([name, n], i) => <tr key={name}><th scope="row">{name}</th><td>{n}</td><td>{then[i][1]}</td></tr>)}
         </tbody>
       </table>
-      <p>{empty ? "Your settings are replaced too." : "Restoring replaces everything in Aoi now, including your settings and layouts. The two are not combined."}</p>
+      <p>{empty ? "Your settings are replaced too." : "Restoring replaces everything in Aoi now, including your settings and layouts. The two are not combined."}{synced && " Your other synced devices follow."}</p>
       <div className={formStyles.actions}>
         <Button onClick={onCancel}>Cancel</Button>
         {!empty && <SaveFirst onSave={onSave} />}

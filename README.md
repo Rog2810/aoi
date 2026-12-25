@@ -2,7 +2,7 @@
 
 Aoi is a planner for people with more to do than they can keep in their head. It takes your tasks, splits them into work sessions, and helps you fit those sessions around the classes, meetings and other fixed plans in your day.
 
-It runs in your web browser. There's no account to create, and your data stays on your own computer.
+It runs in your web browser. You don't need an account, and your data stays on your own computer unless you turn on syncing.
 
 ![Aoi's Home page: the month, the agenda, today's timebox, the current session and reminders](docs/images/home.jpg)
 
@@ -79,6 +79,7 @@ Reminders are for things without a deadline that come round again, like watering
 - Show or hide Classes.
 - Rename, recolour, reorder, merge or delete your categories, tags and task types.
 - Back up everything to a file, and restore it on any computer.
+- Sign in to keep your devices in sync (see [Syncing between devices](#syncing-between-devices)).
 
 ![Aoi's Calendar page: a month with the chosen day's events and tasks beside it](docs/images/calendar.jpg)
 
@@ -111,13 +112,44 @@ Aoi isn't hosted online yet, so for now you run it on your own computer. You nee
 
 **Not sure what something does?** Press the **ⓘ** button at the top right for a short tour of the page.
 
+## Syncing between devices
+
+Syncing is optional. It keeps a copy of your data in a free [Supabase](https://supabase.com) account of your own. Each device still works without a connection and catches up later.
+
+**Set up Supabase (once)**
+
+1. Create a Supabase account and a new project. Any name and region will do.
+2. Open **SQL Editor**, paste everything in [`supabase/sync.sql`](supabase/sync.sql) and choose **Run**.
+3. Under **Authentication › Users**, add a user with your email and a strong password, and tick the box that confirms the user automatically. This is what you sign in to Aoi with.
+4. In the **Authentication** sign-in settings, turn off new sign-ups, so nobody else can make an account.
+5. Copy the project's URL and its **publishable** key. Never use the secret key here.
+6. In Aoi's folder, make a file called `.env.local` with these two lines, then build and start Aoi again:
+
+   ```
+   NEXT_PUBLIC_SUPABASE_URL=your project URL
+   NEXT_PUBLIC_SUPABASE_KEY=your publishable key
+   ```
+
+**Put Aoi online (once)**, so your phone can open it
+
+1. Create a free [Vercel](https://vercel.com) account and import this project from GitHub.
+2. Add the same two lines as environment variables, then deploy.
+
+**On each device:** open Aoi, go to **Settings › Data › Sync** and sign in. Whatever is already on the device is combined with what's synced.
+
+**Good to know**
+
+- If you change the same thing on two devices, the latest edit is kept. Something you delete on one device but change on another stays.
+- Clearing all data or restoring a backup changes your other synced devices too.
+- The theme, light or dark, the open layout and a draft plan stay separate on each device.
+- Supabase pauses a free project after about a week without use. Your devices keep their data, and you can start the project again from the Supabase website.
+
 ## Your data
 
-- **It's private.** Your tasks and events are saved in your browser and aren't sent anywhere.
-- **It stays in one browser.** Aoi doesn't sync, so another browser or device starts empty. To move your data, back it up in one and restore it in the other.
+- **It's private.** Your tasks and events are saved in your browser and aren't sent anywhere, unless you turn on syncing.
+- **It stays in one browser** until you sign in to sync. Without that, another browser or device starts empty.
 - **Back it up now and then.** Clearing your browser's site data for Aoi deletes everything in it. In **Settings › Data**, **Back up now** saves it all to a file, and **Restore** brings it back. The file isn't locked, so anyone who has it can read it.
 
 ## Not available yet
 
-- Syncing between devices
 - Sounds

@@ -7,6 +7,7 @@ import { activeLayout } from "@/core/layout";
 import { attention, todayStats } from "@/features/home/view";
 import SessionBar from "@/features/timer/SessionBar";
 import { useClock, useDispatch, useSnapshot } from "@/store/react";
+import { useSync } from "@/store/syncReact";
 import AttentionTag from "./AttentionTag";
 import { LEAVING, useExit } from "./useExit";
 import { clockParts } from "./format";
@@ -53,6 +54,7 @@ function Frame({ children }: { children: ReactNode }) {
   const [menu, setMenu] = useState(false);
   const [guide, setGuide] = useState(false);
   const steps = useGuideSteps();
+  const sync = useSync();
   const menuShown = useExit(menu);
 
   useEffect(() => installScrolling(), []);
@@ -95,6 +97,12 @@ function Frame({ children }: { children: ReactNode }) {
             <span className={s.stat}><b>{stats.sessions}</b><small>{stats.sessions === 1 ? "Session" : "Sessions"} today</small></span>
             <span className={s.stat}><b>{stats.minutes}</b><small>Min worked</small></span>
           </>
+        )}
+        {sync.problem && (
+          <Link href="/settings" className={`${s.tag} ${s.stopped}`} aria-label={`Syncing has stopped. ${sync.problem} Open Settings.`}>
+            <Icon name="alert" size={16} />
+            <small>Sync</small>
+          </Link>
         )}
         {need && <AttentionTag tone="late" icon="alert" label="overdue" words="overdue" {...need.overdue} />}
         {need && <AttentionTag tone="today" icon="bell" label="today" words="due today" {...need.today} />}

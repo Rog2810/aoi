@@ -2,6 +2,7 @@ import Dexie, { type Table } from "dexie";
 import { TABLES, type Changeset, type TableName, type Tables } from "../core/changeset";
 import type { Command, Result } from "../core/command";
 import { fromRecords, type Records, type Snapshot } from "../core/snapshot";
+import type { Rec } from "../core/sync";
 
 /**
  * The only file that knows about IndexedDB. A fresh database ("aoi2"), separate from the prototype's "aoi".
@@ -23,6 +24,10 @@ export class AoiStore extends Dexie {
   assignments!: Table<Tables["assignments"], string>;
   meta!: Table<Tables["meta"], string>;
 
+  /** Not the user's data but this device's notes for syncing (see store/sync.ts), so they are not in TABLES. */
+  synced!: Table<{ key: string; record: Rec }, string>;
+  syncState!: Table<SyncState, string>;
+
   constructor(name = "aoi2") {
     super(name);
     this.version(1).stores({
@@ -41,15 +46,28 @@ export class AoiStore extends Dexie {
     this.version(3).stores({ layouts: "id" });
     // v4: the Classes page.
     this.version(4).stores({ classes: "id", assignments: "id, classId" });
+    // v5: what this device last synced.
+    this.version(5).stores({ synced: "key", syncState: "id" });
   }
 }
 
-const tablesOf = (db: AoiStore) => TABLES.map((t) => db.table(t));
+export interface SyncState {
+  id: "sync";
+  /** The version of the synced copy this device has seen. */
+  version: number;
+  /** Whose copy that was. Signing in as someone else starts over. */
+  account: string;
+  lastSyncedAt: string | null;
+}
+
+export const tablesOf = (db: AoiStore) => TABLES.map((t) => db.table(t));
 
 /** Reads everything. Fine at personal scale (thousands of records); revisit if that ever changes. */
-export async function readSnapshot(db: AoiStore): Promise<Snapshot> {
+export const readSnapshot = async (db: AoiStore): Promise<Snapshot> => fromRecords(await readRecords(db));
+
+export async function readRecords(db: AoiStore): Promise<Records> {
   const lists = await Promise.all(TABLES.map((t) => db.table(t).toArray()));
-  return fromRecords(Object.fromEntries(TABLES.map((t, i) => [t, lists[i]])) as Records);
+  return Object.fromEntries(TABLES.map((t, i) => [t, lists[i]])) as Records;
 }
 
 /** Writes a changeset: deletes first, then saves. Call inside a transaction (run does). */
