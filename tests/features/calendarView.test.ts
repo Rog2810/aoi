@@ -44,6 +44,14 @@ describe("day detail", () => {
     expect(d.running.map((t) => t.id)).toEqual(["running"]);
   });
 
+  it("lists a task as running from its start date, not the day it was made", () => {
+    const s = snap({ tasks: [task("t", { createdAt: made("2026-12-01"), startDate: "2026-12-10", dueDate: "2026-12-12" })] });
+    const running = (date: string) => dayDetail(s, date, today).running.map((t) => t.id);
+    expect([running(today), running("2026-12-09"), running("2026-12-10"), running("2026-12-11")]).toEqual([[], [], ["t"], ["t"]]);
+    expect(dayDetail(s, "2026-12-12", today).due.map((t) => t.id)).toEqual(["t"]);
+    expect(calendarPage(s, "2026-12", today).flat().filter((d) => d.level > 0).map((d) => d.date)).toEqual(["2026-12-10", "2026-12-11", "2026-12-12"]);
+  });
+
   it("shows overdue tasks on today only", () => {
     const s = snap({ tasks: [task("late", {createdAt: made("2026-11-25"), dueDate: "2026-12-05" })] });
     expect(dayDetail(s, today, today).overdue.map((t) => t.id)).toEqual(["late"]);

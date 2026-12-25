@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { emptySnapshot, type Snapshot } from "../../src/core/snapshot";
-import { lengthsText, parentChoices, projectChoices, sessionCount, sessionItems, taskBoard } from "../../src/features/tasks/view";
+import { lengthsText, parentChoices, projectChoices, sessionCount, sessionItems, startsText, taskBoard } from "../../src/features/tasks/view";
 import { daysLeft } from "../../src/ui/format";
 import { session, slot, task } from "../core/helpers";
 
@@ -28,6 +28,19 @@ describe("taskBoard", () => {
   });
   it("shows only what was completed or cancelled today, in that order", () => {
     expect(b.closedToday.map((t) => t.id)).toEqual(["doneToday1", "cancelled", "doneToday2"]);
+  });
+});
+
+describe("a start date in the task lists", () => {
+  it("is mentioned until that day comes, on open tasks only", () => {
+    expect(startsText(task("t", { startDate: "2026-12-05" }), today)).toBe("Starts Dec 5");
+    expect(startsText(task("t", { startDate: today }), today)).toBeNull();
+    expect(startsText(task("t"), today)).toBeNull();
+    expect(startsText(task("t", { startDate: "2026-12-05", closed: closed(today, "") }), today)).toBeNull();
+  });
+  it("doesn't hide the task", () => {
+    const snap: Snapshot = { ...emptySnapshot(), tasks: [task("t", { startDate: "2026-12-05" })] };
+    expect(taskBoard(snap, today).notStarted.map((t) => t.id)).toEqual(["t"]);
   });
 });
 

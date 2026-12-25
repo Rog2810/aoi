@@ -35,7 +35,7 @@ function EditForm({ task, onClose, snap, today }: Omit<Props, "open">) {
   const dispatch = useDispatch();
   const current = estimateMinutes(sessionsFor(snap, task.id));
   const [form, setForm] = useState({
-    title: task.title, dueDate: task.dueDate, dueTime: task.dueTime ?? "", typeId: task.typeId ?? "", estimate: String(current), preferred: String(task.preferredSessionMinutes ?? ""),
+    title: task.title, startDate: task.startDate ?? "", dueDate: task.dueDate, dueTime: task.dueTime ?? "", typeId: task.typeId ?? "", estimate: String(current), preferred: String(task.preferredSessionMinutes ?? ""),
     parentId: task.parentId ?? "", projectId: task.projectId ?? "", categoryIds: task.categoryIds, tagIds: task.tagIds, notes: task.notes ?? "",
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -55,6 +55,7 @@ function EditForm({ task, onClose, snap, today }: Omit<Props, "open">) {
     const r = await dispatch(updateTask, {
       taskId: task.id,
       title: form.title,
+      startDate: form.startDate || undefined,
       dueDate: form.dueDate,
       dueTime: (parseTimeText(form.dueTime) ?? form.dueTime) || undefined,
       typeId: form.typeId || undefined,
@@ -87,6 +88,20 @@ function EditForm({ task, onClose, snap, today }: Omit<Props, "open">) {
           )}
         </Field>
       </div>
+      <div className={formStyles.row}>
+        <Field label="Start date (optional)" id="et-start" error={errors.startDate}>
+          {(p) => (
+            <DateInput id={p.id} invalid={p["aria-invalid"]} describedBy={p["aria-describedby"]} value={form.startDate} onChange={(v) => set("startDate", v)} today={today} weekStart={snap.settings.weekStart}
+              placeholder="Day it was added" clearable />
+          )}
+        </Field>
+        <Field label="Task type (optional)" id="et-type" error={errors.typeId}>
+          {(p) => (
+            <Select id={p.id} invalid={p["aria-invalid"]} describedBy={p["aria-describedby"]} value={form.typeId} onChange={(v) => set("typeId", v)} onCreate={creator(createTaskType)}
+              placeholder="Essay, Lab report…" options={[{ value: "", label: "None" }, ...snap.taskTypes.map((t) => ({ value: t.id, label: t.name }))]} />
+          )}
+        </Field>
+      </div>
       {open && (
         <>
           <div className={formStyles.row}>
@@ -100,24 +115,20 @@ function EditForm({ task, onClose, snap, today }: Omit<Props, "open">) {
           <PlanPreview snap={snap} task={task} current={current} estimate={estimate} preferred={preferred} />
         </>
       )}
-      <div className={hasSubtasks ? undefined : formStyles.row}>
-        <Field label="Task type (optional)" id="et-type" error={errors.typeId}>
-          {(p) => (
-            <Select id={p.id} invalid={p["aria-invalid"]} describedBy={p["aria-describedby"]} value={form.typeId} onChange={(v) => set("typeId", v)} onCreate={creator(createTaskType)}
-              placeholder="Essay, Lab report…" options={[{ value: "", label: "None" }, ...snap.taskTypes.map((t) => ({ value: t.id, label: t.name }))]} />
+      {(!hasSubtasks || projects.length > 1) && (
+        <div className={!hasSubtasks && projects.length > 1 ? formStyles.row : undefined}>
+          {/* A task that has subtasks can't become one itself. */}
+          {!hasSubtasks && (
+            <Field label="Parent task (optional)" id="et-parent" error={errors.parentId}>
+              {(p) => <Select id={p.id} invalid={p["aria-invalid"]} describedBy={p["aria-describedby"]} value={form.parentId} onChange={(v) => set("parentId", v)} options={parentChoices(snap, task)} />}
+            </Field>
           )}
-        </Field>
-        {/* A task that has subtasks can't become one itself. */}
-        {!hasSubtasks && (
-          <Field label="Parent task (optional)" id="et-parent" error={errors.parentId}>
-            {(p) => <Select id={p.id} invalid={p["aria-invalid"]} describedBy={p["aria-describedby"]} value={form.parentId} onChange={(v) => set("parentId", v)} options={parentChoices(snap, task)} />}
-          </Field>
-        )}
-      </div>
-      {projects.length > 1 && (
-        <Field label="Project (optional)" id="et-project" error={errors.projectId}>
-          {(p) => <Select id={p.id} invalid={p["aria-invalid"]} describedBy={p["aria-describedby"]} value={form.projectId} onChange={(v) => set("projectId", v)} options={projects} />}
-        </Field>
+          {projects.length > 1 && (
+            <Field label="Project (optional)" id="et-project" error={errors.projectId}>
+              {(p) => <Select id={p.id} invalid={p["aria-invalid"]} describedBy={p["aria-describedby"]} value={form.projectId} onChange={(v) => set("projectId", v)} options={projects} />}
+            </Field>
+          )}
+        </div>
       )}
       <LabelFields idBase="et" snap={snap} value={form} onChange={set} errors={errors} tagExample="Reading, Group work…" onError={setGeneral} />
       <Field label="Notes (optional)" id="et-notes">

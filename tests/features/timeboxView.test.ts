@@ -65,6 +65,11 @@ describe("backlog", () => {
     expect(g.map((x) => [x.task.id, x.rows.map((r) => r.sessionId)])).toEqual([["t", ["b"]]]);
     expect(g[0].dueText).toBe("Dec 5 · 4 days left");
   });
+  it("still offers a task's sessions before its start date, and says when it starts", () => {
+    const s = { ...snap, tasks: snap.tasks.map((t) => ({ ...t, startDate: "2026-12-03" })) };
+    expect(waitingGroups(s, today).map((x) => [x.task.id, x.startsText])).toEqual([["t", "Starts Dec 3"]]);
+    expect(waitingGroups(s, "2026-12-03")[0].startsText).toBeNull();
+  });
   it("groups scheduled sessions by day", () => {
     expect(scheduledDays(snap, today).map((d) => [d.date, d.rows.map((r) => r.sessionId), d.minutes])).toEqual([
       [today, ["a"], 45],

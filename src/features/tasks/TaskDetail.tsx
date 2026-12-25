@@ -117,6 +117,7 @@ export default function TaskDetail({ task, snap, today, onClose, onOpen, actions
 
       <Divider label="Details" />
       <dl className={s.kv}>
+        {task.startDate && <><dt>Start date</dt><dd>{longDate(task.startDate)}</dd></>}
         {task.closed && <><dt>{task.closed.kind === "completed" ? "Completed" : "Cancelled"}</dt><dd>{longDate(task.closed.day)}, {timeOf(task.closed.at)}</dd></>}
         {task.closed ? <><dt>Planned</dt><dd>{duration(plannedTotal(own))}</dd></> : <><dt>Estimate</dt><dd>{duration(estimateMinutes(own))}</dd></>}
         <dt>Worked</dt><dd>{duration(spentMinutes(own))}</dd>

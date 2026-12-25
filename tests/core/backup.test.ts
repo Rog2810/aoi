@@ -15,7 +15,7 @@ const closed = { at: "2026-11-30T09:00:00.000Z", day: "2026-11-30" };
 const full: Snapshot = {
   ...emptySnapshot(),
   tasks: [
-    task("a", { notes: "Zoë’s “notes” 📚\nline 2", dueTime: "23:59", preferredSessionMinutes: 45, categoryIds: ["c"], tagIds: ["g"], typeId: "y", projectId: "p" }),
+    task("a", { notes: "Zoë’s “notes” 📚\nline 2", startDate: "2026-11-28", dueTime: "23:59", preferredSessionMinutes: 45, categoryIds: ["c"], tagIds: ["g"], typeId: "y", projectId: "p" }),
     task("b", { parentId: "a", closed: { ...closed, kind: "cancelled" } }),
   ],
   sessions: [
@@ -110,6 +110,7 @@ describe("checking a backup file", () => {
     const broken: [string, (d: any) => void][] = [
       ["Task 1, dueDate", (d) => delete d.tasks[0].dueDate],
       ["Task 1, dueDate", (d) => (d.tasks[0].dueDate = "2026-02-31")],
+      ["Task 1, startDate", (d) => (d.tasks[0].startDate = "soon")],
       ["Task 1, dueTime", (d) => (d.tasks[0].dueTime = "25:00")],
       ["Task 2, closed", (d) => (d.tasks[1].closed.kind = "lost")],
       ["Session 1, workedByDay", (d) => (d.sessions[0].workedByDay = { someday: 5 })],

@@ -19,6 +19,7 @@ interface Form {
   parentId: string;
   projectId: string;
   typeId: string;
+  startDate: string;
   dueDate: string;
   dueTime: string;
   estimate: string;
@@ -27,7 +28,7 @@ interface Form {
   tagIds: string[];
   notes: string;
 }
-const empty = (today: DateKey): Form => ({ title: "", parentId: "", projectId: "", typeId: "", dueDate: today, dueTime: "", estimate: "60", preferred: "", categoryIds: [], tagIds: [], notes: "" });
+const empty = (today: DateKey): Form => ({ title: "", parentId: "", projectId: "", typeId: "", startDate: "", dueDate: today, dueTime: "", estimate: "60", preferred: "", categoryIds: [], tagIds: [], notes: "" });
 
 interface Props { open: boolean; onClose: () => void; snap: Snapshot; today: DateKey }
 
@@ -56,15 +57,16 @@ function TaskForm({ onClose, snap, today }: Props) {
   const typical = type ? typicalMinutes(type.id, snap.tasks, snap.sessions) : null;
 
   const creator = useLabelCreator(setGeneral);
-  /** A subtask starts with its parent's due date, categories, tags and project. They stay independent afterwards. */
+  /** A subtask starts with its parent's dates, categories, tags and project. They stay independent afterwards. */
   const pickParent = (id: string) => {
     const p = snap.tasks.find((x) => x.id === id);
-    setForm((f) => (p ? { ...f, parentId: id, dueDate: p.dueDate, categoryIds: p.categoryIds, tagIds: p.tagIds, projectId: p.projectId ?? f.projectId } : { ...f, parentId: id }));
+    setForm((f) => (p ? { ...f, parentId: id, startDate: p.startDate ?? f.startDate, dueDate: p.dueDate, categoryIds: p.categoryIds, tagIds: p.tagIds, projectId: p.projectId ?? f.projectId } : { ...f, parentId: id }));
   };
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     const r = await dispatch(createTask, {
       title: form.title,
+      startDate: form.startDate || undefined,
       dueDate: form.dueDate,
       dueTime: (parseTimeText(form.dueTime) ?? form.dueTime) || undefined, // an impossible time is passed on, and the command explains it
       estimateMinutes: form.estimate.trim() === "" ? NaN : Number(form.estimate),
@@ -98,14 +100,25 @@ function TaskForm({ onClose, snap, today }: Props) {
         </Field>
       </div>
       <div className={formStyles.row}>
+        <Field label="Start date (optional)" id="nt-start" error={errors.startDate}>
+          {(p) => (
+            <DateInput id={p.id} invalid={p["aria-invalid"]} describedBy={p["aria-describedby"]} value={form.startDate} onChange={(v) => set("startDate", v)} today={today} weekStart={snap.settings.weekStart}
+              placeholder="Day it's added" clearable />
+          )}
+        </Field>
         <Field label="Task type (optional)" id="nt-type" error={errors.typeId}>
           {(p) => (
             <Select id={p.id} invalid={p["aria-invalid"]} describedBy={p["aria-describedby"]} value={form.typeId} onChange={(v) => set("typeId", v)} onCreate={creator(createTaskType)}
               placeholder="Essay, Lab report…" options={[{ value: "", label: "None" }, ...snap.taskTypes.map((t) => ({ value: t.id, label: t.name }))]} />
           )}
         </Field>
+      </div>
+      <div className={formStyles.row}>
         <Field label="Estimate (minutes)" id="nt-est" error={errors.estimateMinutes}>
           {(p) => <input {...p} inputMode="numeric" value={form.estimate} onChange={(e) => set("estimate", e.target.value)} />}
+        </Field>
+        <Field label="Session length (optional)" id="nt-pref" error={errors.preferredSessionMinutes}>
+          {(p) => <input {...p} inputMode="numeric" placeholder="One session" value={form.preferred} onChange={(e) => set("preferred", e.target.value)} />}
         </Field>
       </div>
       {type && (
@@ -125,23 +138,20 @@ function TaskForm({ onClose, snap, today }: Props) {
           )}
         </div>
       )}
-      <div className={formStyles.row}>
-        <Field label="Session length (optional)" id="nt-pref" error={errors.preferredSessionMinutes}>
-          {(p) => <input {...p} inputMode="numeric" placeholder="One session" value={form.preferred} onChange={(e) => set("preferred", e.target.value)} />}
-        </Field>
+      <div className={projects.length > 1 ? formStyles.row : undefined}>
         <Field label="Parent task (optional)" id="nt-parent" error={errors.parentId}>
           {(p) => (
             <Select id={p.id} invalid={p["aria-invalid"]} describedBy={p["aria-describedby"]} value={form.parentId} onChange={pickParent} options={parentChoices(snap)} />
           )}
         </Field>
+        {projects.length > 1 && (
+          <Field label="Project (optional)" id="nt-project" error={errors.projectId}>
+            {(p) => (
+              <Select id={p.id} invalid={p["aria-invalid"]} describedBy={p["aria-describedby"]} value={form.projectId} onChange={(v) => set("projectId", v)} options={projects} />
+            )}
+          </Field>
+        )}
       </div>
-      {projects.length > 1 && (
-        <Field label="Project (optional)" id="nt-project" error={errors.projectId}>
-          {(p) => (
-            <Select id={p.id} invalid={p["aria-invalid"]} describedBy={p["aria-describedby"]} value={form.projectId} onChange={(v) => set("projectId", v)} options={projects} />
-          )}
-        </Field>
-      )}
       <LabelFields idBase="nt" snap={snap} value={form} onChange={set} errors={errors} tagExample="Reading, Group work…" onError={setGeneral} />
       <Field label="Notes (optional)" id="nt-notes">
         {(p) => <textarea {...p} rows={3} value={form.notes} onChange={(e) => set("notes", e.target.value)} />}

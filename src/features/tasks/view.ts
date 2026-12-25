@@ -8,6 +8,9 @@ import { duration, hm, shortDate, slotText } from "@/ui/format";
 export const byDue = (a: Task, b: Task): number =>
   a.dueDate.localeCompare(b.dueDate) || (a.dueTime ?? "24:00").localeCompare(b.dueTime ?? "24:00") || a.title.localeCompare(b.title);
 
+/** "Starts Jan 5" for an open task whose start date is still to come, otherwise null. */
+export const startsText = (t: Task, today: DateKey): string | null => (!t.closed && t.startDate && t.startDate > today ? `Starts ${shortDate(t.startDate)}` : null);
+
 export interface Board {
   notStarted: Task[];
   inProgress: Task[];

@@ -38,6 +38,33 @@ describe("createTask", () => {
   });
 });
 
+describe("a task's start date", () => {
+  const edit = (extra: Partial<TaskEdit> = {}): TaskEdit => ({ taskId: "t", title: "t", dueDate: "2026-12-10", categoryIds: [], tagIds: [], ...extra });
+  const base: Snapshot = { ...emptySnapshot(), tasks: [task("t", { startDate: "2026-12-05" })] };
+
+  it("is optional, and can be any day up to the due date, past ones too", () => {
+    expect(ok(emptySnapshot(), createTask, input()).tasks[0].startDate).toBeUndefined();
+    for (const startDate of ["2026-11-01", "2026-12-05", "2026-12-10"]) expect(ok(emptySnapshot(), createTask, input({ startDate })).tasks[0].startDate).toBe(startDate);
+  });
+  it("can't be after the due date, or a date that doesn't exist", () => {
+    expect(err(emptySnapshot(), createTask, input({ startDate: "2026-12-11" })).fields).toEqual({ startDate: "Can't be after the due date." });
+    expect(err(emptySnapshot(), createTask, input({ startDate: "2026-02-30" })).fields).toEqual({ startDate: "Choose a real date, or clear it." });
+    expect(Object.keys(err(emptySnapshot(), createTask, input({ startDate: "2026-12-05", dueDate: "" })).fields!)).toEqual(["dueDate"]); // nothing to compare with yet
+  });
+  it("can be changed, and is cleared when left out", () => {
+    expect(ok(base, updateTask, edit({ startDate: "2026-12-08" })).tasks[0].startDate).toBe("2026-12-08");
+    expect(ok(base, updateTask, edit()).tasks[0].startDate).toBeUndefined();
+  });
+  it("stops the due date from being moved before it", () => {
+    expect(Object.keys(err(base, updateTask, edit({ startDate: "2026-12-05", dueDate: "2026-12-04" })).fields!)).toEqual(["startDate"]);
+  });
+  it("doesn't stop work on the task before then", () => {
+    const s = { ...base, sessions: [session("a", "t", 1)] };
+    expect(ok(s, startTimer, { sessionId: "a" }).timer.sessionId).toBe("a");
+    expect(ok(s, completeTask, { taskId: "t" }).tasks[0]).toMatchObject({ closed: { kind: "completed" }, startDate: "2026-12-05" });
+  });
+});
+
 describe("addTaskSessions", () => {
   it("adds a waiting session numbered after the others, raising the estimate", () => {
     const snap: Snapshot = { ...emptySnapshot(), tasks: [task("t")], sessions: [session("a", "t", 1), session("b", "t", 2)] };

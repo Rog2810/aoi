@@ -68,7 +68,7 @@ const minutesByDay: Check = (v) => isObject(v) && Object.entries(v).every(([k, m
 
 const CHECKS: { [K in Exclude<TableName, "meta">]: Checks<Tables[K]> } = {
   tasks: {
-    ...base, ...labels, title: text, notes: maybe(text), dueDate: day, dueTime: maybe(clock), preferredSessionMinutes: maybe(number),
+    ...base, ...labels, title: text, notes: maybe(text), startDate: maybe(day), dueDate: day, dueTime: maybe(clock), preferredSessionMinutes: maybe(number),
     typeId: maybe(text), parentId: maybe(text), projectId: maybe(text), closed: maybe(shape({ at: moment, day, kind: oneOf("completed", "cancelled") })),
   },
   sessions: {

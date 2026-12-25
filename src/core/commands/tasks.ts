@@ -15,6 +15,7 @@ export const LIMITS = { categories: 2, estimateMinutes: 100 * 60, sessionMinutes
 
 export interface TaskInput {
   title: string;
+  startDate?: DateKey;
   dueDate: DateKey;
   dueTime?: string;
   estimateMinutes: number;
@@ -46,6 +47,8 @@ export function validateTask(i: TaskInput, snap: Snapshot, existing?: Task): Rec
   const e: Record<string, string> = {};
   if (!i.title.trim()) e.title = "Enter a title.";
   if (!isDateKey(i.dueDate)) e.dueDate = "Choose a due date.";
+  if (i.startDate && !isDateKey(i.startDate)) e.startDate = "Choose a real date, or clear it.";
+  else if (i.startDate && !e.dueDate && i.startDate > i.dueDate) e.startDate = "Can't be after the due date.";
   if (i.dueTime !== undefined && i.dueTime !== "" && !/^([01]\d|2[0-3]):[0-5]\d$/.test(i.dueTime)) e.dueTime = "Enter a time like 17:30, or leave it empty.";
   if (!isWhole(i.estimateMinutes, MIN_SESSION_MINUTES, LIMITS.estimateMinutes)) e.estimateMinutes = `Enter whole minutes, ${MIN_SESSION_MINUTES} or more.`;
   if (i.preferredSessionMinutes !== undefined && !isWhole(i.preferredSessionMinutes, MIN_SESSION_MINUTES, LIMITS.sessionMinutes)) e.preferredSessionMinutes = `Enter whole minutes, ${MIN_SESSION_MINUTES} or more, or leave it empty.`;
@@ -72,6 +75,7 @@ export const createTask: Command<TaskInput> = (ctx, i) => {
     ...stamp(ctx),
     title: i.title.trim(),
     notes: i.notes?.trim() || undefined,
+    startDate: i.startDate || undefined,
     dueDate: i.dueDate,
     dueTime: i.dueTime || undefined,
     preferredSessionMinutes: i.preferredSessionMinutes,
@@ -113,6 +117,7 @@ export const updateTask: Command<TaskEdit> = (ctx, { taskId, estimateMinutes: es
     ...touch(task, ctx),
     title: i.title.trim(),
     notes: i.notes?.trim() || undefined,
+    startDate: i.startDate || undefined,
     dueDate: i.dueDate,
     dueTime: i.dueTime || undefined,
     preferredSessionMinutes: i.preferredSessionMinutes,

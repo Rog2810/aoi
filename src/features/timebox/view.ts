@@ -11,7 +11,7 @@ import { addDays } from "@/lib/dates";
 import { occursOn } from "@/lib/events";
 import { categoryColor } from "@/ui/categories";
 import { daysLeft, hm, shortDate } from "@/ui/format";
-import { byDue } from "@/features/tasks/view";
+import { byDue, startsText } from "@/features/tasks/view";
 
 /** "23:30–00:30" for minutes of a day (which may run past midnight). */
 export const range = (start: number, end: number) => `${hm(start)}–${hm(end)}`;
@@ -131,7 +131,7 @@ export function planDrop(ctx: Ctx, day: DateKey, d: Dragged, at: number): Drop {
 /* ---------------------------------------------------------------- the backlog */
 
 export interface WaitingRow { sessionId: ID; number: number; minutes: number }
-export interface WaitingGroup { task: Task; owner: Owner; due: ReturnType<typeof daysLeft>; dueText: string; states: SessionState[]; rows: WaitingRow[] }
+export interface WaitingGroup { task: Task; owner: Owner; due: ReturnType<typeof daysLeft>; dueText: string; startsText: string | null; states: SessionState[]; rows: WaitingRow[] }
 
 /** Open tasks that have sessions without a slot, soonest due first. */
 export function waitingGroups(snap: Snapshot, today: DateKey): WaitingGroup[] {
@@ -151,7 +151,7 @@ export function waitingGroups(snap: Snapshot, today: DateKey): WaitingGroup[] {
       return [{
         task, owner: { id: task.id, type: "task" as const, title: task.title, color: categoryColor(task.categoryIds, snap.categories) },
         due, dueText: `${shortDate(task.dueDate)} · ${due.late ? `${due.n} ${due.n === 1 ? "day" : "days"} late` : due.n === 0 ? "due today" : `${due.n} ${due.n === 1 ? "day" : "days"} left`}`,
-        states, rows: rows.sort((a, b) => a.number - b.number).map(({ sessionId, number, minutes }) => ({ sessionId, number, minutes })),
+        startsText: startsText(task, today), states, rows: rows.sort((a, b) => a.number - b.number).map(({ sessionId, number, minutes }) => ({ sessionId, number, minutes })),
       }];
     });
 }

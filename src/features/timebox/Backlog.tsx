@@ -71,6 +71,7 @@ export default memo(function Backlog({ snap, today, tab, onTab, draggingId, onDr
                   <span className={`${s.meta} ${g.due.late ? s.late : ""}`}>{g.dueText}</span>
                   <span className={s.segs} aria-hidden="true">{g.states.map((st, i) => <span key={i} className={s.seg} data-state={st} />)}</span>
                 </div>
+                {g.startsText && <span className={s.meta}>{g.startsText}</span>}
                 <div className={s.rows}>
                   {g.rows.map((r) => {
                     const what: Dragged = { kind: "session", sessionId: r.sessionId, minutes: r.minutes, worked: 0 };
