@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { assignmentMinutes, assignmentTasks, assignmentType, classMinutes, isWaitingForGrade, usualMinutes } from "../../src/core/classWork";
+import { assignmentMinutes, assignmentTasks, assignmentType, classMinutes, isWaitingForGrade, partType, usualMinutes } from "../../src/core/classWork";
 import {
   createClass, deleteAssignment, deleteClass, deletedBy, newTitles, restoreAssignment, saveAssignment, setExcused, setGrade, updateClass, type ClassInput, type PartInput,
 } from "../../src/core/commands/classes";
 import { brokenLinks, clearAllData, isEmptyData, removeBrokenLinks } from "../../src/core/commands/data";
-import { updateTask } from "../../src/core/commands/tasks";
+import { createTask, deleteTask, updateTask, type TaskEdit, type TaskInput } from "../../src/core/commands/tasks";
 import { gradebooks } from "../../src/core/grades";
 import type { SchoolClass } from "../../src/core/model";
 import { emptySnapshot, type Snapshot } from "../../src/core/snapshot";
@@ -201,6 +201,77 @@ describe("time on classes", () => {
     expect(usualMinutes(s, "quiz", quizzes[2])).toEqual({ minutes: 40, count: 2 });
     expect(usualMinutes(s, "quiz", quizzes[0])).toEqual({ minutes: 50, count: 1 });
     expect(usualMinutes(s, "exam", quizzes[0])).toBeNull();
+  });
+});
+
+describe("the class boxes on a task", () => {
+  const form = (extra: Partial<TaskInput> = {}): TaskInput => ({ title: "Read chapter 9", dueDate: "2026-12-12", estimateMinutes: 60, categoryIds: [], tagIds: [], ...extra });
+  const edit = (extra: Partial<TaskEdit> = {}): TaskEdit => ({ taskId: "study", title: "study", dueDate: "2026-12-10", categoryIds: [], tagIds: [], ...extra });
+  const find = (s: Snapshot, title: string) => s.tasks.find((t) => t.title === title)!;
+
+  it("saves the class, and what the task counts for", () => {
+    const s = busy();
+    const quiz = idOf(s, "Quiz 2");
+    expect(find(ok(s, createTask, form({ link: { classId: "bio", assignmentId: quiz } })), "Read chapter 9")).toMatchObject({ classId: "bio", assignmentId: quiz });
+    expect(find(ok(s, createTask, form({ link: { classId: "bio" } })), "Read chapter 9")).toMatchObject({ classId: "bio", assignmentId: undefined });
+    expect(find(ok(s, createTask, form()), "Read chapter 9").classId).toBeUndefined();
+    expect(find(ok(s, createTask, form({ link: { assignmentId: quiz } })), "Read chapter 9").assignmentId).toBeUndefined(); // nothing without a class
+  });
+  it("makes a new assignment with the task when asked, in one go", () => {
+    let s = busy();
+    const quizzes = s.classes[0].parts[0].id;
+    s = ok(s, createTask, form({ title: " Quiz on cells ", link: { classId: "bio", newIn: quizzes } }));
+    expect(titles(s, "Quizzes")).toEqual(["Quiz 1", "Quiz 2", "Quiz 3", "Quiz on cells"]);
+    const made = s.assignments.find((a) => a.title === "Quiz on cells")!;
+    expect(made).toMatchObject({ classId: "bio", partId: quizzes, dueDate: "2026-12-12" });
+    expect(find(s, "Quiz on cells").assignmentId).toBe(made.id);
+    const before = busy();
+    const bad = err(before, createTask, form({ estimateMinutes: 0, link: { classId: "bio", newIn: before.classes[0].parts[0].id } }));
+    expect(Object.keys(bad.fields!)).toEqual(["estimateMinutes"]); // and nothing is saved
+  });
+  it("explains a class, assignment or part that is gone or full", () => {
+    const s = busy();
+    const quizzes = s.classes[0].parts[0].id;
+    const fields = (link: TaskInput["link"], extra: Partial<TaskInput> = {}, snap = s) => err(snap, createTask, form({ link, ...extra })).fields;
+    expect(fields({ classId: "gone" })).toEqual({ classId: "That class no longer exists." });
+    expect(fields({ classId: "bio", assignmentId: "gone" })?.assignmentId).toMatch(/no longer exists/);
+    expect(fields({ classId: "bio", newIn: "gone" })?.assignmentId).toMatch(/no longer exists/);
+    expect(fields({ classId: "bio", newIn: quizzes }, { title: "x".repeat(81) })?.assignmentId).toMatch(/80 characters/);
+    const full = ok(s, updateClass, edited(s, (p) => [{ ...p[0], count: 40 }, p[1]]));
+    expect(fields({ classId: "bio", newIn: quizzes }, {}, full)?.assignmentId).toMatch(/already has 40/);
+    const other = ok(s, createClass, { id: "his", ...input({ name: "History" }) });
+    expect(fields({ classId: "his", assignmentId: idOf(s, "Quiz 2") }, {}, other)?.assignmentId).toMatch(/no longer exists/);
+  });
+  it("changes and clears them when editing, and keeps them when the form leaves them out", () => {
+    const s = busy();
+    const quiz = idOf(s, "Quiz 2");
+    const link = (e: Partial<TaskEdit>) => { const t = ok(s, updateTask, edit(e)).tasks.find((x) => x.id === "study")!; return [t.classId, t.assignmentId]; };
+    expect(link({ link: { classId: "bio", assignmentId: quiz } })).toEqual(["bio", quiz]);
+    expect(link({ link: { classId: "bio" } })).toEqual(["bio", undefined]);
+    expect(link({ link: {} })).toEqual([undefined, undefined]);
+    expect(link({})).toEqual(["bio", idOf(s, "Final exam")]);
+  });
+  it("still saves a task whose class is gone, when that isn't what changed", () => {
+    const s = busy();
+    const lost = { ...s, classes: [] as SchoolClass[], assignments: [] };
+    expect(ok(lost, updateTask, edit({ title: "Renamed", link: { classId: "bio", assignmentId: idOf(s, "Final exam") } })).tasks[0].title).toBe("Renamed");
+  });
+  it("keeps a subtask's time in the class when only its parent is deleted", () => {
+    const s = busy();
+    const final = idOf(s, "Final exam");
+    const next = ok(s, deleteTask, { taskId: "study" });
+    expect(next.tasks.find((t) => t.id === "notes")).toMatchObject({ parentId: undefined, classId: "bio", assignmentId: final });
+    expect(assignmentTasks(next, final).map((t) => t.id)).toEqual(["practice", "notes"]);
+    const own = { ...s, tasks: s.tasks.map((t) => (t.id === "notes" ? { ...t, classId: "bio" } : t)) };
+    expect(ok(own, deleteTask, { taskId: "study" }).tasks.find((t) => t.id === "notes")!.assignmentId).toBeUndefined(); // its own choice stays
+  });
+  it("suggests the task type that part of the class had last", () => {
+    const s = busy();
+    const [quizzes, final] = s.classes[0].parts.map((p) => p.id);
+    expect(partType(s, final)).toBe("exam");
+    expect(partType(s, quizzes)).toBeUndefined();
+    const typed = { ...s, tasks: [...s.tasks, task("q1", { classId: "bio", assignmentId: idOf(s, "Quiz 1"), typeId: "old" }), task("q2", { classId: "bio", assignmentId: idOf(s, "Quiz 2"), typeId: "new" })] };
+    expect(partType(typed, quizzes)).toBe("new");
   });
 });
 

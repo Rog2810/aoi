@@ -1,5 +1,6 @@
 import { isDateKey } from "../../lib/dates";
 import { ChangeBuilder } from "../changeset";
+import { linkOf } from "../classWork";
 import { done, fail, stamp, todayOf, touch, type Command, type Ctx, type Result } from "../command";
 import { estimateMinutes, nextSeq, sessionsFor, sessionsOf } from "../derive";
 import { replan, splitEstimate } from "../estimate";
@@ -8,6 +9,7 @@ import type { DateKey, ID, Session, Slot, Task } from "../model";
 import { DEFAULT_TIMER, type Snapshot } from "../snapshot";
 import { minutesSoFar } from "../timer";
 import { setWorked } from "../worked";
+import { linkErrors, saveLink, type ClassLink } from "./classes";
 import { placementProblem } from "./schedule";
 
 /** Limits live here, not in the database, so they can change later. Tags have no limit; a task has at most one type. */
@@ -25,6 +27,8 @@ export interface TaskInput {
   typeId?: ID;
   parentId?: ID;
   projectId?: ID;
+  /** Its class, and what its time counts for. */
+  link?: ClassLink;
   notes?: string;
 }
 
@@ -41,7 +45,7 @@ export function labelErrors(i: { categoryIds: ID[]; tagIds: ID[] }, snap: Snapsh
 
 /**
  * Field name -> message. An empty object means the input is valid. When editing, pass the task as it is now: a parent
- * or project it already has stays allowed after that one was closed or archived.
+ * or project it already has stays allowed after that one was closed or archived, and so does its class.
  */
 export function validateTask(i: TaskInput, snap: Snapshot, existing?: Task): Record<string, string> {
   const e: Record<string, string> = {};
@@ -62,6 +66,8 @@ export function validateTask(i: TaskInput, snap: Snapshot, existing?: Task): Rec
     else if (existing && snap.tasks.some((t) => t.parentId === existing.id)) e.parentId = "A task with subtasks can't be a subtask itself.";
   }
   if (i.projectId && i.projectId !== existing?.projectId && !snap.projects.some((p) => p.id === i.projectId && p.status !== "archived")) e.projectId = "That project is no longer available.";
+  const sameLink = existing && !i.link?.newIn && i.link?.classId === existing.classId && i.link?.assignmentId === existing.assignmentId;
+  if (i.link && !sameLink) Object.assign(e, linkErrors(i.link, i.title, snap));
   return e;
 }
 
@@ -84,6 +90,7 @@ export const createTask: Command<TaskInput> = (ctx, i) => {
     typeId: i.typeId || undefined,
     parentId: i.parentId || undefined,
     projectId: i.projectId || undefined,
+    ...(i.link && saveLink(ctx, b, i.link, i)),
   };
   b.put("tasks", task);
   splitEstimate(i.estimateMinutes, i.preferredSessionMinutes).forEach((minutes, n) =>
@@ -92,7 +99,10 @@ export const createTask: Command<TaskInput> = (ctx, i) => {
   return done(b);
 };
 
-/** What the Edit form can change. Every field is saved as given, so an optional one left out is cleared. */
+/**
+ * What the Edit form can change. Every field is saved as given, so an optional one left out is cleared, except `link`:
+ * left out, the task keeps its class and what it counts for (its grades depend on them).
+ */
 export interface TaskEdit extends Omit<TaskInput, "estimateMinutes"> {
   taskId: ID;
   /** Left out: the sessions stay as they are. On a closed task they always do. */
@@ -113,7 +123,8 @@ export const updateTask: Command<TaskEdit> = (ctx, { taskId, estimateMinutes: es
   if (plan && !plan.ok) fields.estimateMinutes = plan.error;
   if (Object.keys(fields).length) return fail("Check the highlighted fields.", fields);
 
-  const b = new ChangeBuilder().put("tasks", {
+  const b = new ChangeBuilder();
+  b.put("tasks", {
     ...touch(task, ctx),
     title: i.title.trim(),
     notes: i.notes?.trim() || undefined,
@@ -126,6 +137,7 @@ export const updateTask: Command<TaskEdit> = (ctx, { taskId, estimateMinutes: es
     typeId: i.typeId || undefined,
     parentId: i.parentId || undefined,
     projectId: i.projectId || undefined,
+    ...(i.link && saveLink(ctx, b, i.link, i)),
   });
   if (plan?.ok) {
     plan.waiting.forEach((s, n) => {
@@ -247,15 +259,16 @@ export const reopenTask: Command<{ taskId: ID }> = (ctx, { taskId }) => {
 
 /**
  * Deletes a task for good, with its sessions, the time worked on them and its missed-session records. Its subtasks go
- * too with `withSubtasks`; otherwise they stay, as tasks of their own.
+ * too with `withSubtasks`; otherwise they stay, as tasks of their own. Ones that followed its class keep that class.
  */
 export const deleteTask: Command<{ taskId: ID; withSubtasks?: boolean }> = (ctx, { taskId, withSubtasks }) => {
-  if (!ctx.snap.tasks.some((t) => t.id === taskId)) return fail("That task no longer exists.");
+  const task = ctx.snap.tasks.find((t) => t.id === taskId);
+  if (!task) return fail("That task no longer exists.");
   const b = new ChangeBuilder();
   const subtasks = ctx.snap.tasks.filter((t) => t.parentId === taskId);
   const gone = new Set([taskId, ...(withSubtasks ? subtasks.map((t) => t.id) : [])]);
   for (const id of gone) b.del("tasks", id);
-  for (const t of subtasks) if (!gone.has(t.id)) b.put("tasks", { ...touch(t, ctx), parentId: undefined });
+  for (const t of subtasks) if (!gone.has(t.id)) b.put("tasks", { ...touch(t, ctx), parentId: undefined, ...linkOf(t, task) });
   dropSessions(ctx, b, ctx.snap.sessions.filter((s) => gone.has(s.ownerId)).map((s) => s.id));
   for (const m of ctx.snap.missed) if (gone.has(m.ownerId)) b.del("missed", m.id);
   return done(b);

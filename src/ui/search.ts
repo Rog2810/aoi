@@ -1,4 +1,5 @@
-export interface Option { value: string; label: string; hint?: string; color?: string }
+/** `color` draws a category's mark in front, or a class's with `mark: "class"`. */
+export interface Option { value: string; label: string; hint?: string; color?: string; mark?: "class" }
 
 /** The option whose label is exactly the text (ignoring case and outer spaces), if any. */
 export const exactOption = (options: Option[], text: string): Option | undefined =>

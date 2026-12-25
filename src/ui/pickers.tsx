@@ -327,7 +327,7 @@ function EntryList({ listId, labelledBy, entries, active, isSelected, onPick, on
             </>
           ) : (
             <>
-              {e.option.color && <span className={s.diamond} style={{ background: e.option.color }} aria-hidden="true" />}
+              {e.option.color && <span className={s.diamond} data-mark={e.option.mark} style={{ background: e.option.color }} aria-hidden="true" />}
               {e.option.label}
               {e.option.hint && <span className={s.optionHint}>{e.option.hint}</span>}
             </>

@@ -5,6 +5,8 @@ import { createTask } from "@/core/commands/tasks";
 import { typicalMinutes } from "@/core/derive";
 import type { DateKey } from "@/core/model";
 import type { Snapshot } from "@/core/snapshot";
+import ClassFields from "@/features/classes/ClassFields";
+import { fillFrom, linkFrom, type ClassChoice } from "@/features/classes/view";
 import { useDispatch } from "@/store/react";
 import { duration } from "@/ui/format";
 import { LabelFields, useLabelCreator } from "@/ui/LabelFields";
@@ -26,11 +28,22 @@ interface Form {
   preferred: string;
   categoryIds: string[];
   tagIds: string[];
+  classId: string;
+  countsFor: string;
   notes: string;
 }
-const empty = (today: DateKey): Form => ({ title: "", parentId: "", projectId: "", typeId: "", startDate: "", dueDate: today, dueTime: "", estimate: "60", preferred: "", categoryIds: [], tagIds: [], notes: "" });
+const empty = (today: DateKey): Form => ({ title: "", classId: "", countsFor: "", parentId: "", projectId: "", typeId: "", startDate: "", dueDate: today, dueTime: "", estimate: "60", preferred: "", categoryIds: [], tagIds: [], notes: "" });
 
-interface Props { open: boolean; onClose: () => void; snap: Snapshot; today: DateKey }
+interface Props {
+  open: boolean;
+  onClose: () => void;
+  snap: Snapshot;
+  today: DateKey;
+  /** Called once the task is saved, just before the window closes. */
+  onCreated?: () => void;
+  /** What the form starts with, when it's opened from an assignment. */
+  start?: Partial<Pick<Form, "title" | "dueDate" | "typeId" | "classId" | "countsFor">>;
+}
 
 /** New task. The form is rebuilt each time it opens, so its due date starts on the current day. */
 export default function NewTaskDialog(props: Props) {
@@ -45,9 +58,12 @@ export default function NewTaskDialog(props: Props) {
  * Checks happen in the createTask command; its per-field messages show under each field. Categories, tags and
  * task types can be created right here by typing a new name.
  */
-function TaskForm({ onClose, snap, today }: Props) {
+function TaskForm({ onClose, onCreated, snap, today, start }: Props) {
   const dispatch = useDispatch();
-  const [form, setForm] = useState<Form>(() => empty(today));
+  const [form, setForm] = useState<Form>(() => {
+    const blank = empty(today);
+    return { ...blank, ...start, dueDate: start?.dueDate ?? blank.dueDate, typeId: start?.typeId ?? "" };
+  });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [general, setGeneral] = useState<string>();
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm((f) => ({ ...f, [k]: v }));
@@ -57,10 +73,19 @@ function TaskForm({ onClose, snap, today }: Props) {
   const typical = type ? typicalMinutes(type.id, snap.tasks, snap.sessions) : null;
 
   const creator = useLabelCreator(setGeneral);
-  /** A subtask starts with its parent's dates, categories, tags and project. They stay independent afterwards. */
+  const parent = snap.tasks.find((t) => t.id === form.parentId);
+  /** A subtask starts with its parent's dates, categories, tags and project. They stay independent afterwards. Its class follows the parent's. */
   const pickParent = (id: string) => {
     const p = snap.tasks.find((x) => x.id === id);
-    setForm((f) => (p ? { ...f, parentId: id, startDate: p.startDate ?? f.startDate, dueDate: p.dueDate, categoryIds: p.categoryIds, tagIds: p.tagIds, projectId: p.projectId ?? f.projectId } : { ...f, parentId: id }));
+    setForm((f) => (p ? {
+      ...f, parentId: id, startDate: p.startDate ?? f.startDate, dueDate: p.dueDate, categoryIds: p.categoryIds, tagIds: p.tagIds, projectId: p.projectId ?? f.projectId,
+      ...(p.classId && { classId: "", countsFor: "" }),
+    } : { ...f, parentId: id }));
+  };
+  /** Choosing what it counts for fills in that due date, and the type if there is none yet. */
+  const pickClass = (choice: ClassChoice) => {
+    const fill = choice.countsFor !== form.countsFor ? fillFrom(snap, choice.countsFor, today) : {};
+    setForm((f) => ({ ...f, classId: choice.classId, countsFor: choice.countsFor, dueDate: fill.dueDate ?? f.dueDate, typeId: f.typeId || (fill.typeId ?? "") }));
   };
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -76,9 +101,13 @@ function TaskForm({ onClose, snap, today }: Props) {
       typeId: form.typeId || undefined,
       parentId: form.parentId || undefined,
       projectId: form.projectId || undefined,
+      link: linkFrom(form),
       notes: form.notes,
     });
-    if (r.ok) return onClose();
+    if (r.ok) {
+      onCreated?.();
+      return onClose();
+    }
     setErrors(r.fields ?? {});
     setGeneral(r.fields ? undefined : r.error);
   };
@@ -88,6 +117,7 @@ function TaskForm({ onClose, snap, today }: Props) {
       <Field label="Title" id="nt-title" error={errors.title}>
         {(p) => <input {...p} value={form.title} onChange={(e) => set("title", e.target.value)} autoFocus />}
       </Field>
+      <ClassFields idBase="nt" snap={snap} value={form} parent={parent} errors={errors} onChange={pickClass} />
       <div className={formStyles.row}>
         <Field label="Due date" id="nt-due" error={errors.dueDate}>
           {(p) => <DateInput id={p.id} invalid={p["aria-invalid"]} describedBy={p["aria-describedby"]} value={form.dueDate} onChange={(v) => set("dueDate", v)} today={today} weekStart={snap.settings.weekStart} />}

@@ -32,7 +32,7 @@ function minutesOf(text: string): number | null {
 }
 
 /**
- * Day end and week start (the look is in AppearancePanel). Every change is saved straight away with the updateSettings command
+ * Day end, week start and whether Classes is shown (the look is in AppearancePanel). Every change is saved straight away with the updateSettings command
  * (there is no Save button), and a short notice says so.
  */
 export default function GeneralPanel({ settings, onNotice }: { settings: Settings; onNotice: (message: string, tone?: "info" | "error") => void }) {
@@ -82,6 +82,15 @@ export default function GeneralPanel({ settings, onNotice }: { settings: Setting
           <ChipChoice label="Week starts on" value={settings.weekStart} onPick={(weekStart) => void save({ weekStart })}
             options={[{ value: 1 as const, label: "Monday" }, { value: 0 as const, label: "Sunday" }]} />
           <p className={s.help}>For the month calendar and date pickers.</p>
+        </div>
+      </div>
+
+      <div className={s.setting}>
+        <span className={s.name}>Classes</span>
+        <div className={s.control}>
+          <ChipChoice label="Classes" value={settings.showClasses} onPick={(showClasses) => void save({ showClasses }, showClasses ? "Classes is back in the menu." : "Classes is hidden. Your classes and grades are kept.")}
+            options={[{ value: true, label: "Show" }, { value: false, label: "Hide" }]} />
+          <p className={s.help}>Not a student? Hide it, and the Classes page and the class boxes on tasks go away. Nothing is deleted.</p>
         </div>
       </div>
     </Panel>

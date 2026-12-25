@@ -119,6 +119,7 @@
   --panel-gap: 12px;
   /* Small marks drawn with clip-path: categories (--mark-clip) and signals such as ticks, due dates, now (--sign-clip). */
   --mark-clip: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  --class-clip: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px); /* a class's mark, the same in every theme so it never looks like a category's */
   --sign-clip: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
   --tick: block; /* the small mark before a widget's title (none hides it) */
   --tick-bg: var(--ink);

@@ -1,17 +1,18 @@
 "use client";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { updateSettings } from "@/core/commands/settings";
 import { gradebooks } from "@/core/grades";
 import type { ID } from "@/core/model";
 import TaskDetail from "@/features/tasks/TaskDetail";
 import { useTaskActions } from "@/features/tasks/useTaskActions";
-import { useClock, useSnapshot } from "@/store/react";
+import { useClock, useDispatch, useSnapshot } from "@/store/react";
 import { Button, Panel, useToast } from "@/ui/parts";
 import AssignmentDetail from "./AssignmentDetail";
 import ClassDialog from "./ClassDialog";
 import ClassList from "./ClassList";
 import ClassView from "./ClassView";
-import { findAssignment, TITLE_ID } from "./view";
+import { classUrl, findAssignment, TITLE_ID } from "./view";
 import s from "./classes.module.css";
 
 /** What the side panel shows: an assignment or a task, one at a time. */
@@ -21,8 +22,11 @@ type Open = { kind: "assignment" | "task"; id: ID } | null;
 export default function ClassesPage() {
   const snap = useSnapshot();
   const clock = useClock();
-  const classId = useSearchParams().get("class");
-  const [open, setOpen] = useState<Open>(null);
+  const dispatch = useDispatch();
+  const address = useSearchParams();
+  const classId = address.get("class");
+  // "&assignment=<id>" (from a task's panel on another page) starts with that assignment open.
+  const [open, setOpen] = useState<Open>(() => { const id = address.get("assignment"); return id ? { kind: "assignment", id } : null; });
   const [adding, setAdding] = useState(false);
   const { say, toast } = useToast();
   const actions = useTaskActions(snap, clock?.today, say);
@@ -31,7 +35,7 @@ export default function ClassesPage() {
   /** Changes the address without loading anything, so it is instant and the browser's Back button works. */
   const goTo = useCallback((id: ID | null) => {
     setOpen(null);
-    window.history.pushState(null, "", id ? `/classes?class=${encodeURIComponent(id)}` : "/classes");
+    window.history.pushState(null, "", id ? classUrl(id) : "/classes");
     window.scrollTo(0, 0);
   }, []);
   // Going from the list to a class (or back) removes what was focused. Carry on from the new title, for the keyboard and screen readers.
@@ -43,6 +47,23 @@ export default function ClassesPage() {
   }, [classId]);
 
   if (!snap || !clock) return <p role="status">Loading…</p>;
+  if (!snap.settings.showClasses) {
+    // It's out of the menu then, but the address still works.
+    const show = async () => {
+      const r = await dispatch(updateSettings, { showClasses: true });
+      say(r.ok ? "Classes is back in the menu." : r.error, r.ok ? "info" : "error");
+    };
+    return (
+      <>
+        <div className={s.toolbar} data-surface="page"><h1 className={s.pageTitle}>Classes</h1></div>
+        <Panel title="Classes is hidden" id="classes-hidden" className={s.welcome}>
+          <p>You hid it in Settings. Your classes and grades are kept.</p>
+          <div><Button variant="primary" onClick={() => void show()}>Show it again</Button></div>
+        </Panel>
+        {toast}
+      </>
+    );
+  }
   const { today } = clock;
   const books = gradebooks(snap);
   const book = books.find((b) => b.id === classId);
@@ -59,14 +80,15 @@ export default function ClassesPage() {
         <>
           <div className={s.toolbar} data-surface="page"><h1 id={TITLE_ID} tabIndex={-1} className={s.pageTitle}>Classes</h1></div>
           <Panel title="No classes yet" id="classes-welcome" decor className={s.welcome}>
-            <p>Add a class with how it’s graded. Aoi keeps your average, and tells you what you need on the final.</p>
+            <p>Add a class with how it’s graded. Aoi keeps your average, and tells you what you need on the final. Not a student? You can hide this page in Settings.</p>
             <div><Button variant="primary" icon="plus" onClick={() => setAdding(true)}>New class</Button></div>
           </Panel>
         </>
       )}
 
       {assignment && <AssignmentDetail key={assignment.assignment.id} listed={assignment} snap={snap} today={today} onClose={() => setOpen(null)} onOpenTask={openTask} say={say} />}
-      {task && <TaskDetail key={task.id} task={task} snap={snap} today={today} onClose={() => setOpen(null)} onOpen={openTask} actions={actions} onNotice={say} />}
+      {task && <TaskDetail key={task.id} task={task} snap={snap} today={today} onClose={() => setOpen(null)} onOpen={openTask} actions={actions} onNotice={say}
+        onOpenClass={(id, assignmentId) => (assignmentId ? openAssignment(assignmentId) : goTo(id))} />}
       <ClassDialog open={adding} snap={snap} onClose={() => setAdding(false)}
         onSaved={(id, name) => { setAdding(false); goTo(id); say(`${name} added. Fill in due dates and grades as they come.`); }} />
       {actions.dialog}

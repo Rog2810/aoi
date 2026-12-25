@@ -6,12 +6,13 @@ import { sessionsFor, spentMinutes } from "@/core/derive";
 import { average, droppedIds, gradebooks, marksText, parseMarks, percentOf, worthEach } from "@/core/grades";
 import type { DateKey, ID } from "@/core/model";
 import { applyToSnapshot, type Snapshot } from "@/core/snapshot";
+import NewTaskDialog from "@/features/tasks/NewTaskDialog";
 import { useDispatch } from "@/store/react";
 import { daysLeft, duration, longDate } from "@/ui/format";
 import { Button, Divider, Field, RemainingBadge, SidePanel, type Say } from "@/ui/parts";
 import AssignmentDialog from "./AssignmentDialog";
-import { ClassMark } from "./bits";
-import { decimal, inSentence, type Listed } from "./view";
+import { ClassMark, Compare } from "./bits";
+import { decimal, inSentence, taskStart, type Listed } from "./view";
 import s from "./classes.module.css";
 
 interface Props {
@@ -26,7 +27,7 @@ interface Props {
 /** One assignment in the side panel: its grade box first, then the time and tasks behind it. */
 export default function AssignmentDetail({ listed: { assignment: a, part, book }, snap, today, onClose, onOpenTask, say }: Props) {
   const dispatch = useDispatch();
-  const [editing, setEditing] = useState(false);
+  const [dialog, setDialog] = useState<"edit" | "task" | null>(null);
   const percent = percentOf(a);
   const minutes = assignmentMinutes(snap, a.id);
   const typeId = assignmentType(snap, a.id);
@@ -77,12 +78,12 @@ export default function AssignmentDetail({ listed: { assignment: a, part, book }
       {minutes === 0 ? (
         <p className={s.metaLine}>No time tracked for this yet.</p>
       ) : usual && typeName ? (
-        <Compare minutes={minutes} usual={usual} typeName={typeName} />
+        <Compare minutes={minutes} usual={usual} typeName={typeName} tasks={tasks.length} />
       ) : (
         <p className={s.metaLine}>{duration(minutes)} worked on this.</p>
       )}
 
-      <Divider label="Tasks" />
+      <Divider label="Tasks" right={<Button size="small" icon="plus" onClick={() => setDialog("task")}>New task</Button>} />
       {tasks.length ? (
         <div className={s.subs}>
           {tasks.map((t) => (
@@ -110,10 +111,11 @@ export default function AssignmentDetail({ listed: { assignment: a, part, book }
       {a.excused && <p className={s.metaLine}>Its weight goes to the rest of the class instead.</p>}
 
       <div className={s.panelActions}>
-        <Button onClick={() => setEditing(true)}>Edit</Button>
+        <Button onClick={() => setDialog("edit")}>Edit</Button>
         <Button variant="danger" onClick={() => void remove()}>Delete</Button>
       </div>
-      <AssignmentDialog open={editing} book={book} snap={snap} editing={a} today={today} onClose={() => setEditing(false)} onSaved={(title) => { setEditing(false); say(`${title} saved.`); }} />
+      <AssignmentDialog open={dialog === "edit"} book={book} snap={snap} editing={a} today={today} onClose={() => setDialog(null)} onSaved={(title) => { setDialog(null); say(`${title} saved.`); }} />
+      <NewTaskDialog open={dialog === "task"} start={taskStart(snap, a, today)} snap={snap} today={today} onClose={() => setDialog(null)} onCreated={() => say("Task created.")} />
     </SidePanel>
   );
 }
@@ -156,19 +158,4 @@ function averageChange(name: string, before: number | null, after: number | null
   if (after === null) return "";
   if (before === null) return `${name} is at ${decimal(after)}%.`;
   return decimal(before) === decimal(after) ? `${name} stays at ${decimal(after)}%.` : `${name} goes from ${decimal(before)}% to ${decimal(after)}%.`;
-}
-
-/** This assignment's time beside the usual time for graded work of its type. */
-function Compare({ minutes, usual, typeName }: { minutes: number; usual: { minutes: number; count: number }; typeName: string }) {
-  const most = Math.max(minutes, usual.minutes);
-  const off = minutes - usual.minutes;
-  return (
-    <>
-      <div className={s.compare}>
-        <span>This one</span><i className={s.mine} style={{ width: `${(minutes / most) * 100}%` }} aria-hidden="true" /><strong>{duration(minutes)}</strong>
-        <span>Usual</span><i style={{ width: `${(usual.minutes / most) * 100}%` }} aria-hidden="true" /><span>{duration(usual.minutes)}</span>
-      </div>
-      <p className={s.metaLine}>{off === 0 ? "The same as" : `${duration(Math.abs(off))} ${off > 0 ? "longer" : "shorter"} than`} your usual {inSentence(typeName)} ({usual.count} graded).</p>
-    </>
-  );
 }

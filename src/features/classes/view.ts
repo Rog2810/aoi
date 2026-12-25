@@ -2,14 +2,19 @@
  * What the Classes page shows, worked out from the snapshot. Pure functions (no React, no database), so they can be
  * tested on their own in tests/features/classesView.test.ts. The grade maths itself is in core/grades.ts.
  */
-import { assignmentTasks, isWaitingForGrade } from "@/core/classWork";
-import { biggestLeft, gradebooks, neededOn, placed, ungraded, type Gradebook, type Need, type Placed } from "@/core/grades";
-import { CATEGORY_COLORS, type Assignment, type CategoryColor, type DateKey } from "@/core/model";
+import { assignmentTasks, isWaitingForGrade, linkOf, partType } from "@/core/classWork";
+import type { ClassLink } from "@/core/commands/classes";
+import { biggestLeft, gradebooks, neededOn, percentOf, placed, ungraded, worthEach, type Gradebook, type Need, type Placed } from "@/core/grades";
+import { CATEGORY_COLORS, type Assignment, type CategoryColor, type DateKey, type ID, type Task } from "@/core/model";
 import type { Snapshot } from "@/core/snapshot";
 import { duration } from "@/ui/format";
 
 /** The page title. It gets the focus after going to another class. */
 export const TITLE_ID = "classes-title";
+
+/** The address of a class, with one of its assignments open if there is one. */
+export const classUrl = (classId: ID, assignmentId?: ID): string =>
+  `/classes?class=${encodeURIComponent(classId)}${assignmentId ? `&assignment=${encodeURIComponent(assignmentId)}` : ""}`;
 
 /** 80.96 -> "81", 86.25 -> "86.3" */
 export const decimal = (n: number): string => String(Math.round(n * 10) / 10);
@@ -86,3 +91,59 @@ export const taskNote = (snap: Snapshot, a: Assignment): string => {
   const n = assignmentTasks(snap, a.id).length;
   return n === 0 ? "no task yet" : n === 1 ? "has a task" : `has ${n} tasks`;
 };
+
+/* ---------------------------------------------------------------- the class boxes in the task forms */
+
+/** What the two boxes hold. "" is nothing chosen; `countsFor` can also be a new assignment in a part ("new:<part id>"). */
+export interface ClassChoice {
+  classId: string;
+  countsFor: string;
+}
+const NEW_IN = "new:";
+
+/** The boxes for a task as it is saved. */
+export const choiceOf = (t: Task): ClassChoice => ({ classId: t.classId ?? "", countsFor: t.assignmentId ?? "" });
+
+/** What the boxes ask to save. */
+export const linkFrom = ({ classId, countsFor }: ClassChoice): ClassLink =>
+  !classId ? {} : countsFor.startsWith(NEW_IN) ? { classId, newIn: countsFor.slice(NEW_IN.length) } : { classId, assignmentId: countsFor || undefined };
+
+interface Choice { value: string; label: string; hint?: string; color?: CategoryColor }
+
+/** Every class, after "None". A subtask of a task with a class has that class unless it gets its own, so it says so instead. */
+export function classChoices(snap: Snapshot, parent?: Task): Choice[] {
+  const theirs = parent && snap.classes.find((c) => c.id === linkOf(parent, undefined).classId);
+  return [
+    { value: "", label: theirs ? `Same as parent (${theirs.name})` : "None" },
+    ...snap.classes.map((c) => ({ value: c.id, label: c.name, hint: c.code, color: c.color })),
+  ];
+}
+
+/** What a task can count for in a class: ungraded work first, then a new assignment in any part, then what is already graded or excused. */
+export function countChoices(snap: Snapshot, classId: ID): Choice[] {
+  const book = gradebooks(snap).find((b) => b.id === classId);
+  if (!book) return [{ value: "", label: "Not graded" }];
+  const open = ungraded(book);
+  const isOpen = new Set(open.map((x) => x.assignment.id));
+  return [
+    { value: "", label: "Not graded" },
+    ...open.map(({ assignment: a, part }) => ({ value: a.id, label: a.title, hint: `${decimal(worthEach(book, part))}%` })),
+    ...book.parts.map((p) => ({ value: NEW_IN + p.id, label: `New one in ${p.name}` })),
+    ...placed(book).filter((x) => !isOpen.has(x.assignment.id)).map(({ assignment: a }) => ({ value: a.id, label: a.title, hint: a.excused ? "Excused" : `Graded ${decimal(percentOf(a) ?? 0)}%` })),
+  ];
+}
+
+/** What choosing "Counts for" fills in on a new task: the assignment's due date if that is still to come, and the type this kind of work had before. */
+export function fillFrom(snap: Snapshot, countsFor: string, today: DateKey): { dueDate?: DateKey; typeId?: ID } {
+  const a = snap.assignments.find((x) => x.id === countsFor);
+  const partId = countsFor.startsWith(NEW_IN) ? countsFor.slice(NEW_IN.length) : a?.partId;
+  return { dueDate: a?.dueDate && a.dueDate >= today ? a.dueDate : undefined, typeId: partId && partType(snap, partId) };
+}
+
+/** How the New task form starts from an assignment. You write a report, but you study for a test. */
+export const taskStart = (snap: Snapshot, a: Assignment, today: DateKey) => ({
+  title: /exam|midterm|quiz|test/i.test(a.title) ? `Study for ${inSentence(a.title)}` : a.title,
+  classId: a.classId,
+  countsFor: a.id,
+  ...fillFrom(snap, a.id, today),
+});

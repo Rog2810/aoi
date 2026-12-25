@@ -3,8 +3,10 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { addTaskSessions } from "@/core/commands/tasks";
 import { estimateMinutes, plannedTotal, sessionsOf, spentMinutes } from "@/core/derive";
-import type { DateKey, Task } from "@/core/model";
+import type { DateKey, ID, Task } from "@/core/model";
 import type { Snapshot } from "@/core/snapshot";
+import TaskClass from "@/features/classes/TaskClass";
+import { classUrl } from "@/features/classes/view";
 import { useDispatch } from "@/store/react";
 import { categoryColor, namesOf } from "@/ui/categories";
 import { daysLeft, duration, longDate, shortDate, timeOf } from "@/ui/format";
@@ -28,10 +30,12 @@ interface Props {
   /** From useTaskActions, which also draws the questions they ask. */
   actions: TaskActions;
   onNotice: Say;
+  /** Opens the task's class, or the assignment it counts for. Goes to the Classes page unless that page says otherwise. */
+  onOpenClass?: (classId: ID, assignmentId?: ID) => void;
 }
 
 /** Everything about one task, in the side panel. */
-export default function TaskDetail({ task, snap, today, onClose, onOpen, actions, onNotice }: Props) {
+export default function TaskDetail({ task, snap, today, onClose, onOpen, actions, onNotice, onOpenClass }: Props) {
   const dispatch = useDispatch();
   const router = useRouter();
   const onTasksPage = usePathname() === "/tasks";
@@ -82,6 +86,7 @@ export default function TaskDetail({ task, snap, today, onClose, onOpen, actions
       )}
       {project && <span className={s.metaLine}>Project: {project.title}</span>}
       {task.notes && <p className={s.notes}>{task.notes}</p>}
+      <TaskClass task={task} snap={snap} onOpen={onOpenClass ?? ((classId, assignmentId) => router.push(classUrl(classId, assignmentId)))} />
 
       <Divider label="Sessions" right={<Label>{progress.done} / {progress.total}</Label>} />
       {items.length ? (
