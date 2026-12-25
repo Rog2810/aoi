@@ -64,19 +64,19 @@ export default function ClassView({ book, snap, today, selected, onOpenAssignmen
         <Button variant="danger" onClick={() => setDialog("delete")}>Delete</Button>
       </div>
 
-      <section className={s.report} aria-label="Grade so far">
+      <section className={s.report} aria-label="Grade so far" data-guide="class-standing">
         <span className={`${s.stat} ${s.lead}`}><Percent value={average(book)} /><span className={s.label}><i className={s.keyAverage} aria-hidden="true" />Average so far</span></span>
         <span className={s.stat}><Percent value={book.goal} /><span className={s.label}><i className={s.keyGoal} aria-hidden="true" />Goal</span></span>
         <span className={s.stat}><b>{roughDuration(classMinutes(snap, book.id))}</b><span className={s.label}>Time worked</span></span>
         <GradeBar book={book} />
       </section>
 
-      <div className={s.narrowTabs}>
+      <div className={s.narrowTabs} data-guide="class-tools">
         <Tabs<TabId> idBase="class-narrow" label="Parts of this class" value={tab} onChange={setTab}
           tabs={[{ id: "grades", label: "Grades" }, { id: "calc", label: "Calculator" }, { id: "chart", label: "Time" }, { id: "next", label: "Next" }]} />
       </div>
       <div className={s.halves} data-tab={tab} id="class-narrow-panel">
-        <Panel title="Grades" id="class-grades" count={`${all.filter((x) => x.assignment.grade).length} of ${all.length}`} className={s.left}
+        <Panel title="Grades" id="class-grades" count={`${all.filter((x) => x.assignment.grade).length} of ${all.length}`} className={s.left} guide="class-grades"
           actions={<Button size="small" icon="plus" onClick={() => setDialog("assignment")}>Add</Button>}>
           {total !== 100 && (
             <div className={s.warnBar}>
@@ -89,7 +89,7 @@ export default function ClassView({ book, snap, today, selected, onOpenAssignmen
             {book.parts.map((p) => <PartGrades key={p.id} book={book} part={p} snap={snap} today={today} dropped={dropped} selected={selected} onOpen={onOpenAssignment} />)}
           </div>
         </Panel>
-        <section className={`${s.plate} ${s.right}`} aria-label="Calculator, chart and what is coming up">
+        <section className={`${s.plate} ${s.right}`} aria-label="Calculator, chart and what is coming up" data-guide="class-tools">
           <div className={s.wideTabs}>
             <Tabs<TabId> idBase="class" label="Calculator, chart or coming up" value={right} onChange={setTab}
               tabs={[{ id: "calc", label: "Calculator" }, { id: "chart", label: "Time and grade" }, { id: "next", label: "Coming up" }]} />

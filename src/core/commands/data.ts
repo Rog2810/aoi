@@ -1,7 +1,7 @@
 import { addDays } from "../../lib/dates";
 import { ChangeBuilder, TABLES } from "../changeset";
 import { done, fail, todayOf, touch, type Command } from "../command";
-import type { CalendarEvent, DateKey, Session, Task } from "../model";
+import type { Assignment, CalendarEvent, DateKey, Session, Task } from "../model";
 import { toRecords, type Snapshot } from "../snapshot";
 
 /** True when there is nothing of the user's own yet (settings and layouts don't count). */
@@ -55,18 +55,50 @@ export const loadDemoData: Command<void> = (ctx) => {
     b.put("tags", { id, ...base(-30), name, order: i + 1 }));
   [["lab-report", "Lab report"], ["reading-type", "Reading"], ["admin", "Admin"]].forEach(([id, name]) => b.put("taskTypes", { id, ...base(-30), name }));
 
-  // Finished lab reports from earlier weeks, so the form can say how long a lab report usually takes (3 h here).
-  const history = (n: number, weeksAgo: number, worked: number[]) => {
-    const day = addDays(d0, -7 * weeksAgo);
-    const closedAt = at(-7 * weeksAgo, "18:00");
-    task(`h${n}`, `Lab report ${n}`, -7 * weeksAgo, -7 * weeksAgo - 7, { typeId: "lab-report", categoryIds: ["school"], tagIds: ["assignment"], closed: { at: closedAt, day, kind: "completed" } });
-    worked.forEach((minutes, i) => session(`h${n}`, i + 1, 60, { workedMinutes: minutes, closed: { at: closedAt, day, minutes, by: "user" } }));
+  // One class, part of the way through: some grades in, a quiz to fill in (due a week ago, no grade yet), and the final to come.
+  const chemistry = "demo-c1";
+  const part = (id: string) => `${chemistry}-${id}`;
+  b.put("classes", {
+    id: chemistry, ...base(-30), name: "Chemistry", code: "CHEM 101", color: "plum", goal: 80, order: 1,
+    parts: [
+      { id: part("labs"), name: "Lab reports", weight: 30, dropLowest: 1 },
+      { id: part("quizzes"), name: "Quizzes", weight: 20, dropLowest: 0 },
+      { id: part("midterm"), name: "Midterm", weight: 20, dropLowest: 0 },
+      { id: part("final"), name: "Final exam", weight: 30, dropLowest: 0 },
+    ],
+  });
+  /** An assignment due `due` days from today. `marks` are its score, what it is out of, and the day it was graded. */
+  const assignment = (id: string, inPart: string, order: number, title: string, due: number, marks?: [score: number, outOf: number, graded: number]) => {
+    const grade: Assignment["grade"] = marks && { score: marks[0], outOf: marks[1], day: addDays(d0, marks[2]) };
+    b.put("assignments", { id: `demo-${id}`, ...base(-30), classId: chemistry, partId: part(inPart), title, dueDate: addDays(d0, due), grade, order });
   };
-  history(1, 3, [60, 55, 35]);
-  history(2, 2, [60, 60, 60, 30]);
-  history(3, 1, [60, 60, 60]);
+  assignment("lab1", "labs", 1, "Lab report 1", -21, [16, 20, -16]);
+  assignment("lab2", "labs", 2, "Lab report 2", -14, [18.5, 20, -9]);
+  assignment("lab3", "labs", 3, "Lab report 3", -7, [17.5, 20, -2]);
+  assignment("lab4", "labs", 4, "Lab report 4", 9);
+  assignment("quiz1", "quizzes", 1, "Quiz 1", -21, [8, 10, -19]);
+  assignment("quiz2", "quizzes", 2, "Quiz 2", -14, [9, 10, -12]);
+  assignment("quiz3", "quizzes", 3, "Quiz 3", -7);
+  assignment("quiz4", "quizzes", 4, "Quiz 4", 7);
+  assignment("midterm", "midterm", 1, "Midterm", -10, [76, 100, -4]);
+  assignment("final", "final", 1, "Final exam", 28);
+  /** What makes a task count for one of them. */
+  const countsFor = (id: string) => ({ classId: chemistry, assignmentId: `demo-${id}` });
 
-  task("t1", "Chemistry lab report", 9, -6, { typeId: "lab-report", preferredSessionMinutes: 45, categoryIds: ["school"], tagIds: ["assignment", "high-focus"], notes: "Titration lab write-up: methods, results and discussion." });
+  // Finished work from earlier weeks. From the lab reports, the form can say how long one usually takes (3 h here).
+  const finished = (id: string, title: string, due: number, worked: number[], extra: Partial<Task>) => {
+    const day = addDays(d0, due);
+    const closedAt = at(due, "18:00");
+    task(id, title, due, due - 7, { categoryIds: ["school"], ...extra, closed: { at: closedAt, day, kind: "completed" } });
+    worked.forEach((minutes, i) => session(id, i + 1, 60, { workedMinutes: minutes, closed: { at: closedAt, day, minutes, by: "user" } }));
+  };
+  const labReport = { typeId: "lab-report", tagIds: ["assignment"] };
+  finished("h1", "Lab report 1", -21, [60, 55, 35], { ...labReport, ...countsFor("lab1") });
+  finished("h2", "Lab report 2", -14, [60, 60, 60, 30], { ...labReport, ...countsFor("lab2") });
+  finished("h3", "Lab report 3", -7, [60, 60, 60], { ...labReport, ...countsFor("lab3") });
+  finished("h4", "Study for the midterm", -11, [60, 60, 45], { tagIds: ["high-focus"], ...countsFor("midterm") });
+
+  task("t1", "Chemistry lab report", 9, -6, { ...countsFor("lab4"), typeId: "lab-report", preferredSessionMinutes: 45, categoryIds: ["school"], tagIds: ["assignment", "high-focus"], notes: "Titration lab write-up: methods, results and discussion." });
   session("t1", 1, 45, { workedMinutes: 47, closed: { at: at(-1, "09:52"), day: addDays(d0, -1), minutes: 47, timerMinutes: 45, by: "user" } });
   slot(session("t1", 2, 45, { workedMinutes: 20 }), d0, "11:00", "11:45");
   slot(session("t1", 3, 45), d0, "17:00", "17:45");
@@ -79,7 +111,7 @@ export const loadDemoData: Command<void> = (ctx) => {
   task("t3", "Reply to advisor email", 0, -1, { typeId: "admin", categoryIds: ["work"], tagIds: ["email"] });
   session("t3", 1, 15);
 
-  task("t4", "Read chapter 6", -3, -8, { typeId: "reading-type", preferredSessionMinutes: 30, categoryIds: ["school"], tagIds: ["reading"] });
+  task("t4", "Read chapter 6", -3, -8, { classId: chemistry, typeId: "reading-type", preferredSessionMinutes: 30, categoryIds: ["school"], tagIds: ["reading"] });
   [1, 2, 3].forEach((n) => session("t4", n, 30));
 
   task("t5", "Final project outline", 21, -4, { preferredSessionMinutes: 60, categoryIds: ["school"], tagIds: ["assignment"] });
