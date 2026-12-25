@@ -7,7 +7,7 @@ import type { DateKey, ID } from "@/core/model";
 import type { Snapshot } from "@/core/snapshot";
 import { isDateKey } from "@/lib/dates";
 import { useClock, useDispatch, useSnapshot } from "@/store/react";
-import { dayName, duration } from "@/ui/format";
+import { dayName, duration, hm } from "@/ui/format";
 import { Toast } from "@/ui/parts";
 import Backlog, { type BacklogTab } from "./Backlog";
 import DayColumn, { PX } from "./DayColumn";
@@ -198,7 +198,7 @@ function Board({ snap, now, today }: { snap: Snapshot; now: Date; today: DateKey
     <>
       <div className={s.toolbar} data-surface="page">
         <h1 className={s.pageTitle}>Timebox</h1>
-        <span className={s.hint}>Drag a session onto the day. Drag a block to move it, or its bottom edge to change its length. Days run {String(Math.floor(win.from / 60)).padStart(2, "0")}:00 to {String(Math.floor(win.from / 60)).padStart(2, "0")}:00.</span>
+        <span className={s.hint}>Drag a session onto the day. Drag a block to move it, or its bottom edge to change its length. Days run {hm(win.from)} to {hm(win.to)}.</span>
       </div>
 
       <div className={s.layout}>

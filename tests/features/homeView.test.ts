@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { emptySnapshot, type Snapshot } from "../../src/core/snapshot";
+import type { ReactElement } from "react";
+import { widgetById, type Widget } from "../../src/features/home/widgets";
 import { attention, calendarMonth, reminderCards, shiftMonth, todayRange, upcomingEvents, weekdayNames } from "../../src/features/home/view";
 import { at, session, slot, task } from "../core/helpers";
 
@@ -54,6 +56,18 @@ describe("agenda events", () => {
     const s: Snapshot = { ...emptySnapshot(), events: [e("weekly", { recurrence: "weekly", startMinute: 900, endMinute: 960 }), e("past", {}), e("later", { date: "2026-12-03" })] };
     const list = upcomingEvents(s, today, 720);
     expect(list.map((x) => x.key)).toEqual(["weekly@2026-12-01", "later@2026-12-03"]);
+  });
+});
+
+describe("agenda widget", () => {
+  it("after midnight, counts the time from the start of the user's day", () => {
+    const nothing = () => {};
+    const props: Parameters<Widget["render"]>[0] = {
+      snap: emptySnapshot(), today, now: at("01:00", "2026-12-02"), selected: null, selectedEvent: null, active: null,
+      onOpen: nothing, onOpenEvent: nothing, onHover: nothing, onToggle: nothing, onError: nothing,
+    };
+    const agenda = widgetById("agenda")!.render(props) as ReactElement<{ nowMinute: number }>;
+    expect(agenda.props.nowMinute).toBe(25 * 60); // 1 AM, still Dec 1
   });
 });
 

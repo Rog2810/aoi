@@ -6,7 +6,8 @@ import { DAY_MINUTES, dayWindow, freeMinutesFrom, MIN_PART_MINUTES, placementPro
 import { displayNumbers, isDropped, sessionState, sessionsOf, slotsBySession, type SessionState } from "@/core/derive";
 import type { DateKey, ID, Project, Session, Task } from "@/core/model";
 import type { Snapshot } from "@/core/snapshot";
-import { addDays, daysBetween } from "@/lib/dates";
+import { minutesWorkedOn } from "@/core/worked";
+import { addDays } from "@/lib/dates";
 import { occursOn } from "@/lib/events";
 import { categoryColor } from "@/ui/categories";
 import { daysLeft, hm, shortDate } from "@/ui/format";
@@ -186,7 +187,7 @@ export function projectCards(snap: Snapshot, today: DateKey): ProjectCard[] {
     .sort((a, b) => a.title.localeCompare(b.title))
     .map((project) => {
       const own = sessionsOf(project.id, snap.sessions).filter((s) => !isDropped(s));
-      const weekMinutes = own.reduce((n, s) => n + (s.closed && s.closed.day >= from && daysBetween(from, s.closed.day) < 7 ? s.closed.minutes : 0), 0);
+      const weekMinutes = minutesWorkedOn(own.filter((s) => s.closed), from, 7, snap.settings.dayEndMinute);
       return { project, owner: { id: project.id, type: "project" as const, title: project.title, color: categoryColor(project.categoryIds, snap.categories) }, next: own.length + 1, weekMinutes, target: project.weeklyTargetMinutes, openTasks: snap.tasks.filter((t) => t.projectId === project.id && !t.closed).length };
     });
 }

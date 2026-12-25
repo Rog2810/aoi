@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { startTimer } from "../../src/core/commands/timer";
 import { addTaskSession, completeTask, createTask, reopenTask, splitEstimate, updateTask, type TaskInput } from "../../src/core/commands/tasks";
 import { estimateMinutes, sessionsOf } from "../../src/core/derive";
 import { emptySnapshot, type Snapshot } from "../../src/core/snapshot";
@@ -87,6 +88,16 @@ describe("completing and reopening a task", () => {
     const open = s.sessions.filter((x) => !x.closed).map((x) => x.id).sort();
     expect(open).toEqual(["partial", "planned", "waiting"]);
     expect(s.sessions.find((x) => x.id === "partial")!.workedMinutes).toBe(12);
+  });
+
+  it("keeps the time on a clock that is still running, also after reopening", () => {
+    let s: Snapshot = { ...emptySnapshot(), tasks: [task("t")], sessions: [session("a", "t", 1, { plannedMinutes: 60 })] };
+    s = ok(s, startTimer, { sessionId: "a" }, at("10:00"));
+    s = ok(s, completeTask, { taskId: "t" }, at("10:40"));
+    expect(s.sessions[0].closed).toMatchObject({ by: "task", minutes: 40 });
+    expect(s.timer).toMatchObject({ sessionId: null, runningSince: null, bankedSeconds: 0 });
+    s = ok(s, reopenTask, { taskId: "t" }, at("10:41"));
+    expect(s.sessions[0]).toMatchObject({ workedMinutes: 40, closed: undefined });
   });
 
   it("refuses to complete a task twice", () => {

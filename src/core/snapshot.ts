@@ -1,6 +1,7 @@
 import { TABLES, type Changeset, type TableName, type Tables } from "./changeset";
 import { DEFAULT_DAY_END_MINUTE } from "./day";
 import type { CalendarEvent, Category, Layout, MissedSession, Project, QueueState, Reminder, Session, Settings, Slot, Tag, Task, TaskType, Timer } from "./model";
+import { withWorkByDay } from "./worked";
 
 /** All of the user's data at one moment. Commands read it; the screen is drawn from it. */
 export interface Snapshot {
@@ -40,9 +41,10 @@ export type Records = { [K in TableName]: Tables[K][] };
 /** Builds a snapshot from table contents. Missing one-of-a-kind records get their defaults. */
 export function fromRecords(r: Records): Snapshot {
   const meta = (id: string) => r.meta.find((m) => m.id === id);
+  const settings = readSettings(meta("settings") as Settings | undefined);
   return {
     tasks: r.tasks,
-    sessions: r.sessions,
+    sessions: r.sessions.map((s) => withWorkByDay(s, settings.dayEndMinute)),
     slots: r.slots,
     events: r.events,
     projects: r.projects,
@@ -54,7 +56,7 @@ export function fromRecords(r: Records): Snapshot {
     layouts: [...r.layouts].sort((a, b) => a.order - b.order),
     timer: { ...DEFAULT_TIMER, ...(meta("timer") as Timer | undefined) },
     queue: { ...DEFAULT_QUEUE, ...(meta("queue") as QueueState | undefined) },
-    settings: readSettings(meta("settings") as Settings | undefined),
+    settings,
   };
 }
 

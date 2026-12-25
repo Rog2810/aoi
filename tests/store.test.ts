@@ -3,7 +3,9 @@ import Dexie from "dexie";
 import { beforeEach, describe, expect, it } from "vitest";
 import { ChangeBuilder } from "../src/core/changeset";
 import { done, type Command } from "../src/core/command";
+import { resizeSession, scheduleSession } from "../src/core/commands/schedule";
 import { createTask } from "../src/core/commands/tasks";
+import { minutesWorked } from "../src/core/worked";
 import { AoiStore, readSnapshot, run } from "../src/store/db";
 
 let db: AoiStore;
@@ -48,6 +50,17 @@ describe("store", () => {
     expect(s.settings.dayEndMinute).toBe(240);
     expect(s.timer.sessionId).toBeNull();
     expect(s.queue.skipped).toEqual([]);
+  });
+
+  it("sessions saved before minutes were kept per day stay on their day when edited later", async () => {
+    const worked = new Date(2026, 11, 1, 15).toISOString();
+    await db.tasks.put({ id: "t", ...stamp, title: "Lab", dueDate: "2026-12-10", categoryIds: [], tagIds: [] });
+    await db.sessions.put({ id: "s", ...stamp, updatedAt: worked, ownerType: "task", ownerId: "t", seq: 1, plannedMinutes: 60, workedMinutes: 20 });
+    const now = new Date(2026, 11, 2, 9);
+    expect((await run(db, scheduleSession, { sessionId: "s", date: "2026-12-02", startMinute: 600 }, now)).ok).toBe(true);
+    expect((await run(db, resizeSession, { sessionId: "s", startMinute: 600, endMinute: 690 }, now)).ok).toBe(true); // saves the session itself
+    expect((await db.sessions.get("s"))!.workedByDay).toEqual({ "2026-12-01": 20 });
+    expect(minutesWorked(await readSnapshot(db), "2026-12-02", 1)).toBe(0);
   });
 
   it("opens data saved before layouts existed, with everything still there", async () => {

@@ -2,7 +2,7 @@
 import { useState } from "react";
 import type { Ctx } from "@/core/command";
 import type { DateKey } from "@/core/model";
-import { dayName, duration } from "@/ui/format";
+import { dayName, duration, hm } from "@/ui/format";
 import { Button, Dialog, Field, formStyles } from "@/ui/parts";
 import { DateInput, TimeInput } from "@/ui/pickers";
 import { parseTimeText, TIME_HINT } from "@/ui/timeText";
@@ -21,7 +21,7 @@ interface Props {
 }
 
 /**
- * The keyboard way to place a session: pick a day, type a start time. Times before the day-end hour count as the
+ * The keyboard way to place a session: pick a day, type a start time. Times before the day-end time count as the
  * small hours of that day ("01:00" = after midnight). If only part fits, it offers to place that part.
  */
 export default function ScheduleDialog({ target, ctx, today, onClose, onPlace }: Props) {
@@ -66,7 +66,7 @@ function Form({ target, ctx, today, onClose, onPlace }: Props & { target: Schedu
       </div>
       <p className={s.preview} role="status">
         {drop === null
-          ? `${duration(target.what.minutes)}. Type a start time; 00:00 to ${String(Math.floor(dayEnd / 60)).padStart(2, "0")}:00 means after midnight.`
+          ? `${duration(target.what.minutes)}. Type a start time; 00:00 to ${hm(dayEnd)} means after midnight.`
           : drop.ok && !drop.part
             ? `${dayName(date, today)} ${range(drop.start, drop.end)}`
             : drop.ok

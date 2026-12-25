@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { Size } from "@/core/layout";
+import { nowMinute } from "@/features/timebox/view";
 import type { IconName } from "@/ui/icons";
 import Agenda from "./Agenda";
 import MonthCalendar from "./MonthCalendar";
@@ -35,7 +36,7 @@ export const WIDGETS: Widget[] = [
     id: "agenda", name: "Agenda", icon: "tasks", about: "Open tasks by due date, and the week's events.",
     size: { w: 6, h: 10 }, min: { w: 5, h: 6 },
     render: (p) => (
-      <Agenda snap={p.snap} today={p.today} nowMinute={p.now.getHours() * 60 + p.now.getMinutes()} selected={p.selected} onOpen={p.onOpen}
+      <Agenda snap={p.snap} today={p.today} nowMinute={nowMinute(p.today, p.today, p.now) ?? 0} selected={p.selected} onOpen={p.onOpen}
         selectedEvent={p.selectedEvent} onOpenEvent={p.onOpenEvent} onToggle={p.onToggle} onHover={p.onHover} onError={p.onError} />
     ),
   },
