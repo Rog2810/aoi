@@ -11,10 +11,12 @@ import { Button, Dialog, formStyles, type Say } from "@/ui/parts";
 
 /**
  * Deleting a session, from the task panel and the Timebox backlog. One with no work on it goes at once, with Undo in
- * the notice. One that was worked on, or is on the timer, asks first. `dialog` must be rendered.
+ * the notice. One that was worked on, or is on the timer, asks first. `dialog` must be rendered. The Timebox passes
+ * `change` to send the commands to its draft while one is open.
  */
-export function useDeleteSession(snap: Snapshot, say: Say): { remove: (sessionId: ID) => void; dialog: ReactNode } {
-  const dispatch = useDispatch();
+export function useDeleteSession(snap: Snapshot, say: Say, change?: ReturnType<typeof useDispatch>): { remove: (sessionId: ID) => void; dialog: ReactNode } {
+  const real = useDispatch();
+  const dispatch = change ?? real;
   const [ask, setAsk] = useState<{ id: ID; name: string; minutes: number } | null>(null);
 
   const deleteNow = useCallback(async (id: ID, name: string) => {

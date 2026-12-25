@@ -32,12 +32,14 @@ interface Props {
   drop: Drop | null;
   onDragStart: (e: ReactPointerEvent<HTMLElement>, what: Dragged, label: string, grab?: number) => void;
   onUnschedule: (b: SessionBlock) => void;
+  /** While drafting: the sessions the draft changes, drawn dashed. Null when this is the real plan. */
+  changed: ReadonlySet<ID> | null;
 }
 
 const STATE_WORDS = { done: "finished", started: "started", scheduled: "scheduled", missed: "missed", waiting: "waiting", dropped: "dropped" } as const;
 
 /** One day, from the day-end time to the next morning, as a single tall column. */
-export default function DayColumn({ snap, day, today, now, onDay, scrollerRef, colRef, selected, onSelect, liftedId, drop, onDragStart, onUnschedule }: Props) {
+export default function DayColumn({ snap, day, today, now, onDay, scrollerRef, colRef, selected, onSelect, liftedId, drop, onDragStart, onUnschedule, changed }: Props) {
   const router = useRouter();
   const win = dayWindow(snap.settings.dayEndMinute);
   const y = (m: number) => (m - win.from) * PX;
@@ -108,12 +110,12 @@ export default function DayColumn({ snap, day, today, now, onDay, scrollerRef, c
   }
 
   const blockClass = (b: SessionBlock) =>
-    [s.blk, s.session, b.end - b.start <= COMPACT_UP_TO && s.compact, b.movable && s.movable, b.state === "started" && s.started, b.state === "done" && s.done, b.state === "missed" && s.missed, selected === b.sessionId && s.selected, liftedId === b.sessionId && s.lifted]
+    [s.blk, s.session, b.end - b.start <= COMPACT_UP_TO && s.compact, b.movable && s.movable, changed?.has(b.sessionId) && s.changed, b.state === "started" && s.started, b.state === "done" && s.done, b.state === "missed" && s.missed, selected === b.sessionId && s.selected, liftedId === b.sessionId && s.lifted]
       .filter(Boolean)
       .join(" ");
 
   return (
-    <Panel title={dayName(day, today)} id="day-h">
+    <Panel title={dayName(day, today)} id="day-h" className={changed ? s.draftDay : undefined} count={changed ? <span className={s.draftTag}>Draft</span> : undefined}>
       <div className={s.dayBar}>
         <span className={s.dnum} aria-hidden="true">{dd}</span>
         <div className={s.dname}>
@@ -160,7 +162,7 @@ export default function DayColumn({ snap, day, today, now, onDay, scrollerRef, c
               data-session={b.sessionId}
               className={blockClass(b)}
               style={{ top: y(b.start), height: y(b.end) - y(b.start), left: b.beside ? "42%" : 0, right: 0 }}
-              aria-label={`${b.owner.title}, session ${b.number}, ${range(b.start, b.end)}, ${STATE_WORDS[b.state]}. Options.`}
+              aria-label={`${b.owner.title}, session ${b.number}, ${range(b.start, b.end)}, ${STATE_WORDS[b.state]}${changed?.has(b.sessionId) ? ", changed in this draft" : ""}. Options.`}
               onPointerDown={(e) => {
                 if (!b.movable) return;
                 const grab = Math.round((e.clientY - e.currentTarget.getBoundingClientRect().top) / PX);

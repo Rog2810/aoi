@@ -4,7 +4,7 @@ import { addTaskSessions } from "@/core/commands/tasks";
 import { isDropped, sessionsOf } from "@/core/derive";
 import type { ID } from "@/core/model";
 import type { Snapshot } from "@/core/snapshot";
-import { useDispatch } from "@/store/react";
+import type { useDispatch } from "@/store/react";
 import { byDue } from "@/features/tasks/view";
 import { shortDate } from "@/ui/format";
 import { Button, Dialog, Field, formStyles } from "@/ui/parts";
@@ -14,21 +14,22 @@ interface Props {
   /** null = closed; "" = open with no task chosen; an id = open for that task. */
   taskId: ID | "" | null;
   snap: Snapshot;
+  /** Sends the command: to the draft while one is open, else to the real plan. */
+  change: ReturnType<typeof useDispatch>;
   onClose: () => void;
   onAdded: (message: string) => void;
 }
 
 /** Adds one or more waiting sessions of the same length to an open task. Its estimate grows with them. */
-export default function NewSessionDialog({ taskId, snap, onClose, onAdded }: Props) {
+export default function NewSessionDialog({ taskId, snap, change, onClose, onAdded }: Props) {
   return (
     <Dialog open={taskId !== null} title="New sessions" onClose={onClose}>
-      {taskId !== null && <Form key={taskId} initial={taskId} snap={snap} onClose={onClose} onAdded={onAdded} />}
+      {taskId !== null && <Form key={taskId} initial={taskId} snap={snap} change={change} onClose={onClose} onAdded={onAdded} />}
     </Dialog>
   );
 }
 
-function Form({ initial, snap, onClose, onAdded }: { initial: ID | ""; snap: Snapshot; onClose: () => void; onAdded: (message: string) => void }) {
-  const dispatch = useDispatch();
+function Form({ initial, snap, change, onClose, onAdded }: Omit<Props, "taskId"> & { initial: ID | "" }) {
   const open = snap.tasks.filter((t) => !t.closed).sort(byDue);
   const [taskId, setTaskId] = useState<ID | "">(initial);
   const task = open.find((t) => t.id === taskId);
@@ -45,7 +46,7 @@ function Form({ initial, snap, onClose, onAdded }: { initial: ID | ""; snap: Sna
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!task) return setErrors({ task: "Choose a task." });
-    const r = await dispatch(addTaskSessions, { taskId: task.id, minutes: Number(minutes), count: Number(count) });
+    const r = await change(addTaskSessions, { taskId: task.id, minutes: Number(minutes), count: Number(count) });
     if (!r.ok) return setErrors(r.fields ?? { task: r.error });
     // A new waiting session is numbered after all of the task's others.
     const n = sessionsOf(task.id, snap.sessions).filter((s) => !isDropped(s)).length + 1;

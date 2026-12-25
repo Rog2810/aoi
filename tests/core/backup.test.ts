@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { TABLES } from "../../src/core/changeset";
 import { backupFileName, BACKUP_FORMAT, makeBackup, noteBackup, readBackup, replaceAll } from "../../src/core/commands/backup";
 import { loadDemoData } from "../../src/core/commands/data";
+import { draftPlan, inDraft, startDraft } from "../../src/core/commands/draft";
+import { unscheduleSession } from "../../src/core/commands/schedule";
 import { startTimer } from "../../src/core/commands/timer";
 import type { Snapshot } from "../../src/core/snapshot";
 import { emptySnapshot, toRecords } from "../../src/core/snapshot";
@@ -35,6 +37,13 @@ const full: Snapshot = {
   timer: { id: "timer", sessionId: "s1", runningSince: null, bankedSeconds: 720, lastActiveAt: "2026-12-01T11:50:00.000Z" },
   queue: { id: "queue", day: "2026-12-01", skipped: ["s3"], pinnedId: "s1" },
   settings: { id: "settings", dayEndMinute: 180, weekStart: 0, theme: "quiet", mode: "dark", sound: true, layoutId: "l", lastBackupAt: null },
+  draft: {
+    id: "draft", startedAt: "2026-12-01T09:00:00.000Z",
+    sessions: [
+      { session: session("s1", "a", 1, { defaultMinutes: 30, workedMinutes: 12 }), slot: { date: "2026-12-03", startMinute: 600, endMinute: 630 }, base: { workedMinutes: 12, defaultMinutes: 30 } },
+      { session: session("s4", "a", 3), cutFrom: "s1", removed: true },
+    ],
+  },
 };
 
 const read = (file: string) => {
@@ -64,6 +73,14 @@ describe("backup and restore", () => {
   it("can be undone", () => {
     const demo = ok(emptySnapshot(), loadDemoData, undefined);
     expect(ok(ok(demo, replaceAll, full), replaceAll, demo)).toEqual(demo);
+  });
+  it("brings back a draft that was open, and removes one that wasn't in the backup", () => {
+    const demo = ok(emptySnapshot(), loadDemoData, undefined);
+    const drafting = ok(ok(demo, startDraft, undefined), inDraft(unscheduleSession), { sessionId: demo.slots.find((x) => !demo.sessions.find((s) => s.id === x.sessionId)!.closed)!.sessionId });
+    const back = ok(demo, replaceAll, read(makeBackup(drafting, at())).snap);
+    expect(back.draft).toEqual(JSON.parse(JSON.stringify(drafting.draft)));
+    expect(draftPlan({ snap: back, now: at(), newId: () => "x" }).changed.size).toBe(1);
+    expect(ok(drafting, replaceAll, read(makeBackup(demo, at())).snap).draft).toBeNull();
   });
   it("saves a running timer as paused, with its time so far, and leaves the real one running", () => {
     const running = ok({ ...full, timer: { ...full.timer, sessionId: null, lastActiveAt: null, bankedSeconds: 0 } }, startTimer, { sessionId: "s1" }, at("12:00"));
@@ -118,6 +135,8 @@ describe("checking a backup file", () => {
       ["Category 1, color", (d) => (d.categories[0].color = "neon")],
       ["Layout 1, widgets", (d) => (d.layouts[0].widgets[0].w = 99)],
       ["Setting 3, dayEndMinute", (d) => (d.meta[2].dayEndMinute = 5000)],
+      ["Setting 4, sessions", (d) => (d.meta[3].sessions[0].slot.date = "someday")],
+      ["Setting 4, sessions", (d) => delete d.meta[3].sessions[1].session.ownerId],
       ["Setting 1, id", (d) => (d.meta[0].id = "constructor")],
       ["Tag 1", (d) => (d.tags[0] = "Reading")],
       ["Reminder", (d) => (d.reminders = {})],

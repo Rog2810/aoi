@@ -9,7 +9,7 @@ import { ChangeBuilder, TABLES, type TableName, type Tables } from "../changeset
 import { done, execute, type Command } from "../command";
 import { MAX_DAY_END_MINUTE } from "../day";
 import { layoutProblem } from "../layout";
-import { CATEGORY_COLORS, type Base, type Iso, type PlacedWidget, type QueueState, type Settings, type Timer } from "../model";
+import { CATEGORY_COLORS, type Base, type DraftSession, type Iso, type Meta, type PlacedWidget, type Session, type SlotTime } from "../model";
 import { fromRecords, toRecords, type Records, type Snapshot } from "../snapshot";
 import { pauseTimer } from "./timer";
 
@@ -92,12 +92,19 @@ const CHECKS: { [K in Exclude<TableName, "meta">]: Checks<Tables[K]> } = {
   },
 };
 
-const META: { timer: Checks<Timer>; queue: Checks<QueueState>; settings: Checks<Settings> } = {
+const META: { [M in Meta as M["id"]]: Checks<M> } = {
   timer: { id, sessionId: orNull(id), runningSince: orNull(moment), bankedSeconds: number, lastActiveAt: orNull(moment) },
   queue: { id, day: orNull(day), skipped: listOf(text), pinnedId: orNull(text) },
   settings: {
     id, dayEndMinute: (v) => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= MAX_DAY_END_MINUTE, weekStart: oneOf(0, 1),
     theme: text, mode: oneOf("system", "light", "dark"), sound: flag, layoutId: orNull(text), lastBackupAt: orNull(moment),
+  },
+  draft: {
+    id, startedAt: moment,
+    sessions: listOf(shape<DraftSession>({
+      session: shape<Session>(CHECKS.sessions), slot: maybe(shape<SlotTime>({ date: day, startMinute: number, endMinute: number })), removed: maybe(flag),
+      base: maybe(shape<NonNullable<DraftSession["base"]>>({ workedMinutes: number, defaultMinutes: maybe(number) })), cutFrom: maybe(id),
+    })),
   },
 };
 

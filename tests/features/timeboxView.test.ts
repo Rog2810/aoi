@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { CalendarEvent, Project } from "../../src/core/model";
+import { draftPlan } from "../../src/core/commands/draft";
 import { emptySnapshot, type Snapshot } from "../../src/core/snapshot";
-import { daySummary, eventsInDay, nowMinute, planDrop, projectCards, scheduledDays, sessionsInDay, waitingGroups, weekStartOf } from "../../src/features/timebox/view";
-import { session, slot, task } from "../core/helpers";
+import { daySummary, eventsInDay, misfitRows, nowMinute, planDrop, projectCards, scheduledDays, sessionsInDay, waitingGroups, weekStartOf } from "../../src/features/timebox/view";
+import { at, session, slot, task } from "../core/helpers";
 
 const today = "2026-12-01";
 const stamp = { createdAt: "2026-11-01T00:00:00.000Z", updatedAt: "2026-11-01T00:00:00.000Z", rev: 1 };
@@ -89,5 +90,16 @@ describe("backlog", () => {
     expect(projectCards({ ...s, sessions: [...s.sessions, carried] }, today)[0].weekMinutes).toBe(70);
     expect(weekStartOf(today, 1)).toBe("2026-11-30");
     expect(weekStartOf(today, 0)).toBe("2026-11-29");
+  });
+  it("says which drafted sessions no longer fit, and when they were", () => {
+    const [a, b] = snap.sessions;
+    const drafted: Snapshot = { ...snap, draft: { id: "draft", startedAt: stamp.createdAt, sessions: [
+      { session: a, slot: { date: today, startMinute: 720, endMinute: 765 }, base: { workedMinutes: 0, defaultMinutes: a.defaultMinutes } },
+      { session: b, slot: { date: today, startMinute: 1470, endMinute: 1530 }, base: { workedMinutes: 0, defaultMinutes: b.defaultMinutes } },
+    ] } };
+    const plan = draftPlan({ snap: drafted, now: at("08:00", today), newId: () => "x" });
+    const rows = misfitRows(plan, today);
+    expect(rows.map((r) => [r.id, r.name, r.when, r.waits])).toEqual([["b", "Lab, session 2", "Today 00:30", true]]);
+    expect(rows[0].problem).toMatch(/Night/);
   });
 });

@@ -28,13 +28,15 @@ interface Props {
   onRestoreProject: (projectId: ID) => void;
   /** A placed session is being dragged over the backlog: releasing it here unschedules it. */
   unscheduleHint: boolean;
+  /** Drafted sessions that no longer fit, with where the draft had them ("Tomorrow 14:00"). Only while drafting. */
+  misfits?: ReadonlyMap<ID, string>;
 }
 
 /**
  * One panel, three tabs: sessions without a slot, sessions placed from today on (by day), and projects.
  * Memoized, because the page redraws on every mouse movement of a drag: its callbacks have to stay the same.
  */
-export default memo(function Backlog({ snap, today, tab, onTab, draggingId, onDragStart, onSchedule, onShow, onNewSession, onDeleteSession, onEditProject, onRestoreProject, unscheduleHint }: Props) {
+export default memo(function Backlog({ snap, today, tab, onTab, draggingId, onDragStart, onSchedule, onShow, onNewSession, onDeleteSession, onEditProject, onRestoreProject, unscheduleHint, misfits }: Props) {
   const waiting = waitingGroups(snap, today);
   const scheduled = scheduledDays(snap, today);
   const projects = projectCards(snap, today);
@@ -84,7 +86,7 @@ export default memo(function Backlog({ snap, today, tab, onTab, draggingId, onDr
                       >
                         <span className={s.grip} aria-hidden="true" />
                         <span className={s.rowName}>Session {r.number}</span>
-                        <span className={s.rowMeta}>{duration(r.minutes)}</span>
+                        <span className={s.rowMeta}>{duration(r.minutes)}{misfits?.has(r.sessionId) && <span className={s.misfit}> · no longer fits {misfits.get(r.sessionId)}</span>}</span>
                         <Button size="small" icon="close" aria-label={`Delete ${title}`} title="Delete" onClick={() => onDeleteSession(r.sessionId)} />
                         <Button size="small" icon="calendar" aria-label={`Schedule ${title}`} onClick={() => onSchedule(what, title)} />
                       </div>
