@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Icon, type IconName } from "./icons";
 import { EXIT_MS, LEAVING } from "./useExit";
@@ -117,23 +117,27 @@ export function SidePanel({ title, onClose, children }: { title: string; onClose
  * Native dialog: the browser traps focus, closes on Esc and returns focus to the button that opened it.
  * A click on the dimmed backdrop closes it too (only when the press also started there, so dragging a text
  * selection out of a field doesn't close it).
+ * It starts on the field marked autoFocus, or on Close if there is none.
  */
 export function Dialog({ open, title, onClose, children }: { open: boolean; title: string; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   const downOnBackdrop = useRef(false);
   const id = useId();
+  // Its contents are added once it is open and removed once it has closed: a field in a closed dialog can't take focus.
+  const [shown, setShown] = useState(false);
   const [leaving, setLeaving] = useState(false);
   // While it fades out, keep showing what it showed last (the caller may already have cleared its state).
   const last = useRef(children);
   if (open) last.current = children;
   const openRef = useRef(open);
   openRef.current = open;
-  useEffect(() => {
+  useLayoutEffect(() => {
     const d = ref.current;
     if (!d) return;
     if (open) {
       setLeaving(false);
       if (!d.open) d.showModal();
+      setShown(true);
       return;
     }
     if (!d.open) return;
@@ -141,6 +145,7 @@ export function Dialog({ open, title, onClose, children }: { open: boolean; titl
     const t = window.setTimeout(() => {
       d.close();
       setLeaving(false);
+      setShown(false);
     }, EXIT_MS);
     return () => window.clearTimeout(t);
   }, [open]);
@@ -162,11 +167,11 @@ export function Dialog({ open, title, onClose, children }: { open: boolean; titl
         downOnBackdrop.current = false;
       }}
     >
-      {(open || leaving) && (
+      {shown && (
         <div className={s.dialogBody} data-scroll="">
           <div className={s.sideHead}>
             <h2 className={s.plate} id={id}>{title}</h2>
-            <Button icon="close" aria-label="Close" onClick={onClose} />
+            <Button icon="close" aria-label="Close" onClick={onClose} autoFocus />
           </div>
           {open ? children : last.current}
         </div>
