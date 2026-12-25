@@ -27,8 +27,6 @@ export function sessionState(s: Session, slot: Slot | undefined, timer: Timer, t
   return "waiting";
 }
 
-export const remainingMinutes = (s: Session): number => (s.closed ? 0 : Math.max(0, s.plannedMinutes - s.workedMinutes));
-
 /** Real minutes spent: the signed-off time of finished sessions plus saved progress on open ones. */
 export const spentMinutes = (own: Session[]): number => own.reduce((n, s) => n + (s.closed ? s.closed.minutes : s.workedMinutes), 0);
 

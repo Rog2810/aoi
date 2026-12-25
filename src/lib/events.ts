@@ -21,11 +21,6 @@ export function occursOn(e: EventDays, key: string): boolean {
   }
 }
 
-/** The first date on or after `today` when the event happens, or null when it has no more days. */
-export function nextOccurrence(e: EventDays, today: string): string | null {
-  return nextOccurrences(e, today, 1)[0] ?? null;
-}
-
 /** Up to `count` dates on or after `from` when the event happens, earliest first. */
 export function nextOccurrences(e: EventDays, from: string, count: number): string[] {
   const out: string[] = [];

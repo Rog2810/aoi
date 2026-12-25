@@ -1,4 +1,3 @@
-// src/features/settings/GeneralPanel.tsx
 "use client";
 import { useState } from "react";
 import { updateSettings, type SettingsChange } from "@/core/commands/settings";

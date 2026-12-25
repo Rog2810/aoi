@@ -17,12 +17,6 @@ export function dayOf(at: Date, dayEndMinute: number = DEFAULT_DAY_END_MINUTE): 
   return minute < dayEndMinute ? addDays(key, -1) : key;
 }
 
-/** The moment a day ends: the next calendar date at the day-end time, in local time. */
-export function dayEndsAt(day: DateKey, dayEndMinute: number = DEFAULT_DAY_END_MINUTE): Date {
-  const [y, m, d] = addDays(day, 1).split("-").map(Number);
-  return new Date(y, m - 1, d, Math.floor(dayEndMinute / 60), dayEndMinute % 60, 0, 0);
-}
-
 /** The first day of the week holding `day`; weekStart 1 = Monday, 0 = Sunday. */
 export function weekStartOf(day: DateKey, weekStart: 0 | 1): DateKey {
   const [y, m, d] = day.split("-").map(Number);

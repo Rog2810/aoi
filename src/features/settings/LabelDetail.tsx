@@ -1,4 +1,3 @@
-// src/features/settings/LabelDetail.tsx
 "use client";
 import { useState, type FormEvent } from "react";
 import { renameLabel, setLabelNotes, type LabelKind } from "@/core/commands/labels";

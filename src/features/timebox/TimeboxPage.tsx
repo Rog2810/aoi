@@ -79,7 +79,7 @@ function Board({ snap, now, today }: { snap: Snapshot; now: Date; today: DateKey
   }, []);
   useEffect(() => {
     scrollTo(nowMinute(day, today, new Date()) ?? 8 * 60);
-  }, [day]); // eslint-disable-line react-hooks/exhaustive-deps -- only when the day changes
+  }, [day]); // only when the day changes
 
   /* ---------------- placing ---------------- */
 
@@ -132,7 +132,7 @@ function Board({ snap, now, today }: { snap: Snapshot; now: Date; today: DateKey
       setDrop(over && !toBacklog ? planDrop(ctx(), dday, d.what, snapTo(minuteAt(e.clientY) - d.grab)) : null);
       setPointer({ x: e.clientX, y: e.clientY, label: toBacklog ? `${d.label} · unschedule` : d.label });
     }
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- reads everything through refs
+  }, []); // reads everything through refs
 
   const onUp = useCallback(() => {
     window.removeEventListener("pointermove", onMove);
@@ -159,7 +159,7 @@ function Board({ snap, now, today }: { snap: Snapshot; now: Date; today: DateKey
     if (!current) return;
     if (!current.ok) return say(current.problem, "error");
     void placeDrop(d.what, live.current.day, current).then((problem) => problem && say(problem, "error"));
-  }, [onMove]); // eslint-disable-line react-hooks/exhaustive-deps -- placeDrop and say only use stable setters and refs
+  }, [onMove]); // placeDrop and say only use stable setters and refs
 
   useEffect(() => () => window.removeEventListener("pointermove", onMove), [onMove]);
 

@@ -53,7 +53,7 @@ export default function SessionBar({ hidden = false }: { hidden?: boolean }) {
       clearInterval(id);
       document.removeEventListener("visibilitychange", check);
     };
-  }, [dispatch, Boolean(snap)]); // eslint-disable-line react-hooks/exhaustive-deps -- reads the data through a ref
+  }, [dispatch, Boolean(snap)]); // reads the data through a ref
 
   // Stop the clock the moment time is up (the background check is only every 30 s).
   const dueNow = Boolean(view?.running && view.due);

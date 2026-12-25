@@ -1,4 +1,3 @@
-// src/features/settings/useLabelActions.tsx
 "use client";
 import { useState, type ReactNode } from "react";
 import { deleteLabel, labelUses, mergeLabels, restoreLabel, type LabelKind } from "@/core/commands/labels";

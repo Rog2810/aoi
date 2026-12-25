@@ -1,10 +1,10 @@
-import { addDays } from "../../lib/dates";
+import { addDays, isDateKey } from "../../lib/dates";
 import { occursOn } from "../../lib/events";
 import { ChangeBuilder } from "../changeset";
 import { done, fail, stamp, todayOf, touch, type Command, type Ctx } from "../command";
 import type { CalendarEvent, ID, Recurrence, Slot } from "../model";
 import { DAY_MINUTES } from "./schedule";
-import { LIMITS } from "./tasks";
+import { labelErrors } from "./tasks";
 
 export interface EventInput {
   title: string;
@@ -24,18 +24,16 @@ export interface EventInput {
 export function validateEvent(i: EventInput, ctx: Ctx): Record<string, string> {
   const e: Record<string, string> = {};
   if (!i.title.trim()) e.title = "Enter a title.";
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(i.date)) e.date = "Choose a date.";
+  if (!isDateKey(i.date)) e.date = "Choose a date.";
   const whole = (m: number) => Number.isInteger(m) && m >= 0 && m <= DAY_MINUTES;
   if (!whole(i.startMinute)) e.startMinute = "Enter a start time.";
   if (!whole(i.endMinute)) e.endMinute = "Enter an end time.";
   else if (whole(i.startMinute) && i.endMinute <= i.startMinute) e.endMinute = "The end has to be after the start (events stay within one day).";
   if (i.recurrence !== "never" && i.repeatUntil) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(i.repeatUntil)) e.repeatUntil = "Choose a date.";
+    if (!isDateKey(i.repeatUntil)) e.repeatUntil = "Choose a date.";
     else if (i.repeatUntil <= i.date) e.repeatUntil = "It has to stop repeating after its first day.";
   }
-  if (i.categoryIds.length > LIMITS.categories) e.categoryIds = `Choose at most ${LIMITS.categories} categories.`;
-  else if (i.categoryIds.some((id) => !ctx.snap.categories.some((c) => c.id === id))) e.categoryIds = "One of these categories no longer exists.";
-  if (i.tagIds.some((id) => !ctx.snap.tags.some((t) => t.id === id))) e.tagIds = "One of these tags no longer exists.";
+  Object.assign(e, labelErrors(i, ctx.snap));
   return e;
 }
 

@@ -1,4 +1,3 @@
-// src/features/settings/DataPanel.tsx
 "use client";
 import { useState } from "react";
 import { brokenLinks, clearAllData, isEmptyData, loadDemoData, removeBrokenLinks } from "@/core/commands/data";

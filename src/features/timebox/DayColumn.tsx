@@ -78,7 +78,7 @@ export default function DayColumn({ snap, day, today, now, onDay, scrollerRef, c
   }, [eventKey]);
   useEffect(() => {
     if (chosenEvent) evPopRef.current?.querySelector<HTMLElement>("button, a")?.focus();
-  }, [chosenEvent?.id]); // eslint-disable-line react-hooks/exhaustive-deps -- focus when an event is chosen
+  }, [chosenEvent?.id]); // focus when an event is chosen
   const [yy, mm, dd] = day.split("-").map(Number);
   const date = new Date(Date.UTC(yy, mm - 1, dd));
 
@@ -95,7 +95,7 @@ export default function DayColumn({ snap, day, today, now, onDay, scrollerRef, c
   }, [selected, onSelect]);
   useEffect(() => {
     if (chosen) popRef.current?.querySelector<HTMLElement>("button, a")?.focus();
-  }, [chosen?.sessionId]); // eslint-disable-line react-hooks/exhaustive-deps -- focus when a block is chosen
+  }, [chosen?.sessionId]); // focus when a block is chosen
 
   const lines = [];
   for (let m = win.from; m < win.to; m += 30) {

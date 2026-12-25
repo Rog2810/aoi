@@ -1,4 +1,4 @@
-import { addDays } from "../../lib/dates";
+import { addDays, hm } from "../../lib/dates";
 import { occursOn } from "../../lib/events";
 import { ChangeBuilder } from "../changeset";
 import { done, fail, stamp, todayOf, touch, type Command, type Ctx } from "../command";
@@ -30,7 +30,6 @@ export interface Placement {
 }
 
 const overlaps = (a0: number, a1: number, b0: number, b1: number) => a0 < b1 && b0 < a1;
-const hm = (m: number) => `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 
 /** The moment a slot starts: its date at midnight plus its minutes (which may run into the next calendar date). */
 export function slotMoment(date: DateKey, minute: number): Date {

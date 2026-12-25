@@ -180,7 +180,7 @@ export function missedSessions(ctx: Ctx): Session[] {
 }
 
 /**
- * Runs when Aoi opens, when a tab comes back into view and every minute. Safe to run any number of times.
+ * Runs when Aoi opens, when a tab comes back into view and every 30 seconds. Safe to run any number of times.
  *  1. A session left paused for an hour is ended: worked time is kept, the rest goes back to waiting.
  *  2. Scheduled sessions never started are released once their day has ended (after the day-end time), unless
  *     something was active in the last hour. Releasing is unscheduling plus a "missed" record for reports.

@@ -1,14 +1,13 @@
 "use client";
 import { useState, type FormEvent } from "react";
-import type { Command } from "@/core/command";
-import { createCategory, createTag, createTaskType, type NewLabel } from "@/core/commands/labels";
-import { LIMITS, updateTask } from "@/core/commands/tasks";
+import { createTaskType } from "@/core/commands/labels";
+import { updateTask } from "@/core/commands/tasks";
 import type { DateKey, Task } from "@/core/model";
 import type { Snapshot } from "@/core/snapshot";
 import { useDispatch } from "@/store/react";
-import { colorVar } from "@/ui/categories";
+import { LabelFields, useLabelCreator } from "@/ui/LabelFields";
 import { Button, Dialog, Field, FieldError, formStyles } from "@/ui/parts";
-import { DateInput, MultiSelect, Select, TimeInput } from "@/ui/pickers";
+import { DateInput, Select, TimeInput } from "@/ui/pickers";
 import { parseTimeText } from "@/ui/timeText";
 
 interface Props { task: Task; open: boolean; onClose: () => void; snap: Snapshot; today: DateKey }
@@ -34,13 +33,7 @@ function EditForm({ task, onClose, snap, today }: Omit<Props, "open">) {
   const [general, setGeneral] = useState<string>();
   const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) => setForm((f) => ({ ...f, [k]: v }));
 
-  const creator = (command: Command<NewLabel>) => async (name: string) => {
-    const id = crypto.randomUUID();
-    const r = await dispatch(command, { id, name });
-    if (r.ok) return id;
-    setGeneral(r.error);
-    return null;
-  };
+  const creator = useLabelCreator(setGeneral);
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     const r = await dispatch(updateTask, {
@@ -79,18 +72,7 @@ function EditForm({ task, onClose, snap, today }: Omit<Props, "open">) {
             placeholder="Essay, Lab report…" options={[{ value: "", label: "None" }, ...snap.taskTypes.map((t) => ({ value: t.id, label: t.name }))]} />
         )}
       </Field>
-      <Field label={`Categories (up to ${LIMITS.categories})`} id="et-cats" error={errors.categoryIds}>
-        {(p) => (
-          <MultiSelect id={p.id} invalid={p["aria-invalid"]} describedBy={p["aria-describedby"]} values={form.categoryIds} onChange={(v) => set("categoryIds", v)} max={LIMITS.categories}
-            onCreate={creator(createCategory)} placeholder="School, Work…" options={snap.categories.map((c) => ({ value: c.id, label: c.name, color: colorVar(c.color) }))} />
-        )}
-      </Field>
-      <Field label="Tags" id="et-tags" error={errors.tagIds}>
-        {(p) => (
-          <MultiSelect id={p.id} invalid={p["aria-invalid"]} describedBy={p["aria-describedby"]} values={form.tagIds} onChange={(v) => set("tagIds", v)}
-            onCreate={creator(createTag)} placeholder="Reading, Group work…" options={snap.tags.map((t) => ({ value: t.id, label: t.name }))} />
-        )}
-      </Field>
+      <LabelFields idBase="et" snap={snap} value={form} onChange={set} errors={errors} tagExample="Reading, Group work…" onError={setGeneral} />
       {general && <FieldError>{general}</FieldError>}
       <div className={formStyles.actions}>
         <Button onClick={onClose}>Cancel</Button>

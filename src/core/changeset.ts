@@ -55,5 +55,3 @@ export class ChangeBuilder {
     return out;
   }
 }
-
-export const isEmpty = (c: Changeset): boolean => Object.keys(c.put).length === 0 && Object.keys(c.del).length === 0;

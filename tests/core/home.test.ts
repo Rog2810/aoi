@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createReminder, deleteReminder, doneReminder, undoReminder, updateReminder } from "../../src/core/commands/home";
 import { minutesWorked, sessionsFinished } from "../../src/core/worked";
 import { emptySnapshot, type Snapshot } from "../../src/core/snapshot";
-import { at, err, ok, session, slot, task } from "./helpers";
+import { at, err, ok, session, task } from "./helpers";
 
 const today = "2026-12-01"; // a Tuesday; the week (Monday start) began 2026-11-30
 const closed = (day: string, minutes: number, by: "user" | "task" | "idle" = "user") => ({ closed: { at: `${day}T15:00:00.000Z`, day, minutes, by } });
