@@ -45,18 +45,20 @@ export default memo(function Backlog({ snap, today, tab, onTab, draggingId, onDr
   const scheduledCount = scheduled.reduce((n, d) => n + d.rows.length, 0);
 
   return (
-    <Panel title="Backlog" id="backlog-h" className={s.fill} actions={<Button size="small" icon="plus" onClick={() => onNewSession("")}>New session</Button>}>
-      <Tabs
-        idBase="backlog"
-        label="Backlog lists"
-        value={tab}
-        onChange={onTab}
-        tabs={[
-          { id: "unscheduled", label: "Unscheduled", count: waitingCount },
-          { id: "scheduled", label: "Scheduled", count: scheduledCount },
-          { id: "projects", label: "Projects", count: projects.length },
-        ]}
-      />
+    <Panel title="Backlog" id="backlog-h" guide="timebox-backlog" className={s.fill} actions={<Button size="small" icon="plus" onClick={() => onNewSession("")}>New session</Button>}>
+      <div data-guide="timebox-tabs">
+        <Tabs
+          idBase="backlog"
+          label="Backlog lists"
+          value={tab}
+          onChange={onTab}
+          tabs={[
+            { id: "unscheduled", label: "Unscheduled", count: waitingCount },
+            { id: "scheduled", label: "Scheduled", count: scheduledCount },
+            { id: "projects", label: "Projects", count: projects.length },
+          ]}
+        />
+      </div>
       <div className={s.list} id="backlog-panel" role="tabpanel" aria-labelledby={`backlog-tab-${tab}`} data-scroll="">
         {tab === "unscheduled" &&
           (waiting.length === 0 ? (

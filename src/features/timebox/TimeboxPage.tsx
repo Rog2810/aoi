@@ -9,6 +9,7 @@ import { isDateKey } from "@/lib/dates";
 import { useDeleteSession } from "@/features/tasks/useDeleteSession";
 import { useClock, useDispatch, useSnapshot } from "@/store/react";
 import { dayName, duration, hm } from "@/ui/format";
+import { usePageGuide, type GuideStep } from "@/ui/guide";
 import { Button, useToast } from "@/ui/parts";
 import Backlog, { type BacklogTab } from "./Backlog";
 import DayColumn, { PX } from "./DayColumn";
@@ -18,6 +19,23 @@ import ProjectDialog from "./ProjectDialog";
 import { useDraft } from "./useDraft";
 import { misfitRows, nowMinute, planDrop, range, sessionsInDay, type Drop, type Dragged, type SessionBlock } from "./view";
 import s from "./timebox.module.css";
+
+/** The ⓘ guide. Each `target` matches a `data-guide` or a panel's `guide` prop. */
+const STEPS: GuideStep[] = [
+  { target: "timebox-backlog", title: "Backlog", body: "Unscheduled holds the sessions that still need a time. Drag one onto the day, or press its calendar button to type a time instead." },
+  { target: "timebox-tabs", title: "Three lists", body: "Scheduled lists what you've placed from today on: click a session to go to it. Projects shows your ongoing work and this week's time on each. Drag from there to plan an hour for one." },
+  { target: "timebox-day", title: "The day", body: "Drag a session to move it, or its bottom edge to change its length. Drag it back to the Backlog to unschedule it. If a gap is too short, Aoi can place part of a session and keep the rest for later. Hatched events let you work alongside them." },
+  { target: "timebox-bar", title: "Change the day", body: "The arrows go a day back or forward. Beside them are the sessions on this day, the time you've planned and the time still free." },
+];
+const GUIDE: GuideStep[] = [
+  ...STEPS,
+  { target: "timebox-draft", title: "Start a draft", body: "Try out a different plan, over as many days as you like. Your real plan stays as it is until you keep the draft, and you can discard it at any time." },
+];
+/** The guide while a draft is open: its last stop is the draft bar, which takes the place of the button. */
+const DRAFT_GUIDE: GuideStep[] = [
+  ...STEPS,
+  { target: "timebox-draft", title: "Your draft", body: "You're changing a copy of your plan. Dashed sessions are the ones you changed. Keep draft makes it your real plan, and Discard leaves your real plan as it was." },
+];
 
 interface DragState { what: Dragged; label: string; grab: number; x0: number; y0: number; moved: boolean }
 
@@ -33,6 +51,7 @@ function Board({ snap: real, now, today }: { snap: Snapshot; now: Date; today: D
   const { say, toast } = useToast();
   const { plan, change, start, bar, dialogs } = useDraft(real, now, today, say);
   const snap = plan?.snap ?? real;
+  usePageGuide(plan ? DRAFT_GUIDE : GUIDE);
   const [day, setDay] = useState<DateKey>(today);
   // "/timebox?day=<date>" (from "Open in Timebox" on the Calendar) opens that day.
   useEffect(() => {
@@ -209,7 +228,7 @@ function Board({ snap: real, now, today }: { snap: Snapshot; now: Date; today: D
           {!plan && (
             <>
               <span className={s.hint}>Drag a session onto the day. Drag a block to move it, or its bottom edge to change its length. Days run {hm(win.from)} to {hm(win.to)}.</span>
-              <Button icon="edit" title="Rework your plan without changing the real one" onClick={start}>Start a draft</Button>
+              <span data-guide="timebox-draft"><Button icon="edit" title="Rework your plan without changing the real one" onClick={start}>Start a draft</Button></span>
             </>
           )}
         </div>

@@ -116,7 +116,7 @@ export default function DayColumn({ snap, day, today, now, onDay, scrollerRef, c
 
   return (
     <Panel title={dayName(day, today)} id="day-h" className={changed ? s.draftDay : undefined} count={changed ? <span className={s.draftTag}>Draft</span> : undefined}>
-      <div className={s.dayBar}>
+      <div className={s.dayBar} data-guide="timebox-bar">
         <span className={s.dnum} aria-hidden="true">{dd}</span>
         <div className={s.dname}>
           <b>{new Intl.DateTimeFormat(undefined, { weekday: "long", timeZone: "UTC" }).format(date)}</b>
@@ -132,7 +132,7 @@ export default function DayColumn({ snap, day, today, now, onDay, scrollerRef, c
         </div>
       </div>
 
-      <div className={s.scroller} ref={scrollerRef} data-scroll="">
+      <div className={s.scroller} data-guide="timebox-day" ref={scrollerRef} data-scroll="">
         <div className={s.col} ref={colRef} style={{ height: y(win.to) }} aria-label={`Timebox for ${dayName(day, today)}, ${hm(win.from)} to ${hm(win.to)} the next morning`}>
           {nowM !== null && nowM > win.from && <div className={s.past} style={{ height: y(Math.min(nowM, win.to)) }} aria-hidden="true" />}
           {lines}

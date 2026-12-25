@@ -81,7 +81,7 @@ export function useDraft(snap: Snapshot, now: Date, today: DateKey, say: Say): {
 
   const count = plan?.changed.size ?? 0;
   const bar = plan && (
-    <section className={s.draftBar} aria-label="Draft schedule">
+    <section className={s.draftBar} data-guide="timebox-draft" aria-label="Draft schedule">
       <span className={s.draftPlate} aria-hidden="true">Draft</span>
       <p className={s.draftText} role="status">
         <b>{count ? `${plural(count, "session")} changed` : "No changes yet"}</b>

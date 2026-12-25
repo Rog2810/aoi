@@ -109,7 +109,7 @@ Aoi isn't hosted online yet, so for now you run it on your own computer. You nee
 
 **Want to look around first?** Choose **Load demo data** on the Home page. When you're done, clear it in **Settings › Data**.
 
-**Not sure what something does?** Press the **ⓘ** button at the top right for a short tour of the page. Tasks and Timebox don't have their own tour yet.
+**Not sure what something does?** Press the **ⓘ** button at the top right for a short tour of the page.
 
 ## Your data
 
