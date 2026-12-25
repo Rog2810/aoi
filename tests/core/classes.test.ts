@@ -56,6 +56,17 @@ describe("adding a class", () => {
     for (const weight of [0, -5, 101, NaN]) expect(fields({ parts: [part("Labs", weight, 2)] })?.parts).toMatch(/weight/);
     for (const count of [0, 1.5, 41, NaN]) expect(fields({ parts: [part("Labs", 100, count)] })?.parts).toMatch(/how many/);
     expect(fields({ parts: [part("Labs", 100, 3, { dropLowest: 3 })] })?.parts).toMatch(/drop 2 at most/);
+    for (const replacedBy of [0, 5, -1]) expect(fields({ parts: [part("Midterm", 40, 1, { replacedBy }), part("Final", 60, 1)] })?.parts).toMatch(/choose another part/);
+  });
+  it("saves which part can replace another, also when both are new", () => {
+    const s = ok(emptySnapshot(), createClass, { id: "x", ...input({ parts: [part("Midterm", 40, 1, { replacedBy: 1 }), part("Final exam", 60, 1)] }) });
+    const [midterm, final] = s.classes[0].parts;
+    expect(midterm.replacedBy).toBe(final.id);
+    expect(final).not.toHaveProperty("replacedBy");
+    // Reordering keeps it on the same part, and leaving it out turns it off.
+    const moved = ok(s, updateClass, edited(s, ([m, f]) => [f, { ...m, replacedBy: 0 }]));
+    expect(moved.classes[0].parts[1]).toMatchObject({ name: "Midterm", replacedBy: final.id });
+    expect(ok(moved, updateClass, edited(moved)).classes[0].parts[1]).not.toHaveProperty("replacedBy");
   });
   it("names assignments after their part, without repeating a name", () => {
     expect(newTitles("Lab reports", 2, [])).toEqual(["Lab report 1", "Lab report 2"]);

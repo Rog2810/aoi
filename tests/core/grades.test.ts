@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  average, biggestLeft, droppedIds, expected, finalIfAll, finalWith, gradebook, marksText, neededOn, neededOnAll, parseMarks, partAverage, range, ungraded, weightTotal, worthEach,
+  average, biggestLeft, countedAverage, droppedIds, expected, finalIfAll, finalWith, gradebook, marksText, neededOn, neededOnAll, parseMarks, partAverage, range, replacedGrades, ungraded, weightTotal, worthEach,
   type Gradebook,
 } from "../../src/core/grades";
 import type { Assignment, SchoolClass } from "../../src/core/model";
@@ -66,6 +66,50 @@ describe("excused work", () => {
     expect(finalWith(b)).toBeNull();
     expect(biggestLeft(b)).toBeNull();
     expect(range(b)).toEqual({ min: 0, max: 100 });
+  });
+});
+
+describe("one grade replacing another", () => {
+  /** The same class, with `part`'s lowest grade replaced by `by`'s average when that is higher. */
+  const swap = (b: Gradebook, part: string, by: string): Gradebook => ({ ...b, parts: b.parts.map((p) => (p.id === part ? { ...p, replacedBy: by } : p)) });
+  const exams = (midterm: string | null, final: string | null) =>
+    swap(book(80, [["Labs", 30, 0, ["80"]], ["Midterm", 30, 0, [midterm]], ["Final", 40, 0, [final]]]), "Midterm", "Final");
+
+  it("counts the final for the midterm too when it is higher", () => {
+    const b = exams("60", "90");
+    expect(average(b)).toBeCloseTo(0.3 * 80 + 0.7 * 90);
+    expect(countedAverage(b, b.parts[1])).toBeCloseTo(90);
+    expect(partAverage(b.parts[1])).toBeCloseTo(60);
+    expect(replacedGrades(b).get("Midterm1")).toMatchObject({ by: { id: "Final" }, percent: 90 });
+  });
+  it("changes nothing when the final is lower, the same or not graded", () => {
+    expect(average(exams("60", "50"))).toBeCloseTo(0.3 * 80 + 0.3 * 60 + 0.4 * 50);
+    for (const final of ["50", "60", null, "x"]) expect(replacedGrades(exams("60", final)).size).toBe(0);
+    expect(average(exams("60", null))).toBeCloseTo(70);
+  });
+  it("needs a grade to replace: an ungraded or excused midterm stays out", () => {
+    for (const midterm of [null, "x"]) expect(average(exams(midterm, "90"))).toBeCloseTo((30 * 80 + 40 * 90) / 70);
+  });
+  it("replaces only the lowest grade that counts, after the dropped ones", () => {
+    const b = swap(book(undefined, [["Tests", 50, 1, ["40", "60", "80"]], ["Final", 50, 0, ["90"]]]), "Tests", "Final");
+    expect(countedAverage(b, b.parts[0])).toBeCloseTo(85);
+    expect([...droppedIds(b)]).toEqual(["Tests1"]);
+    expect([...replacedGrades(b).keys()]).toEqual(["Tests2"]);
+  });
+  it("goes by each part's own grades, so two parts can replace each other", () => {
+    const b = swap(exams("60", "90"), "Final", "Midterm");
+    expect(average(b)).toBeCloseTo(0.3 * 80 + 0.7 * 90);
+    expect([...replacedGrades(b).keys()]).toEqual(["Midterm1"]);
+  });
+  it("ignores a part that is gone", () => {
+    expect(average(swap(exams("60", "90"), "Midterm", "gone"))).toBeCloseTo(0.3 * 80 + 0.3 * 60 + 0.4 * 90);
+  });
+  it("is part of what you need, and of what can still be reached", () => {
+    const b = exams("60", null);
+    // 24 from the labs, so the final has to bring 56 of the 70 it can count for.
+    expect(neededOn(b, "Final1", 80)).toEqual({ kind: "need", percent: 80 });
+    expect(range(b).max).toBeCloseTo(94);
+    expect(range(b).min).toBeCloseTo(42);
   });
 });
 

@@ -34,7 +34,7 @@ const full: Snapshot = {
   tags: [{ id: "g", ...stamp, name: "Reading", order: 1, notes: "n" }],
   taskTypes: [{ id: "y", ...stamp, name: "Essay", notes: "n" }],
   layouts: [{ id: "l", ...stamp, name: "Focus", order: 1, widgets: [{ widget: "timer", x: 0, y: 0, w: 12, h: 16 }] }],
-  classes: [{ id: "k", ...stamp, name: "Biology", code: "BIO 101", color: "slate", goal: 85, order: 1, parts: [{ id: "kp", name: "Labs", weight: 25, dropLowest: 1 }] }],
+  classes: [{ id: "k", ...stamp, name: "Biology", code: "BIO 101", color: "slate", goal: 85, order: 1, parts: [{ id: "kp", name: "Labs", weight: 25, dropLowest: 1, replacedBy: "kq" }, { id: "kq", name: "Final", weight: 75, dropLowest: 0 }] }],
   assignments: [
     { id: "q", ...stamp, classId: "k", partId: "kp", title: "Lab 1", dueDate: "2026-12-10", grade: { score: 18, outOf: 20, day: "2026-12-12" }, order: 1 },
     { id: "q2", ...stamp, classId: "k", partId: "kp", title: "Lab 2", excused: true, order: 2 },

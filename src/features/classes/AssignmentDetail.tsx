@@ -3,7 +3,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { deleteAssignment, restoreAssignment, setExcused, setGrade } from "@/core/commands/classes";
 import { assignmentMinutes, assignmentTasks, assignmentType, isWaitingForGrade, usualMinutes } from "@/core/classWork";
 import { sessionsFor, spentMinutes } from "@/core/derive";
-import { average, droppedIds, gradebooks, marksText, parseMarks, percentOf, worthEach } from "@/core/grades";
+import { average, droppedIds, gradebooks, marksText, parseMarks, percentOf, replacedGrades, worthEach } from "@/core/grades";
 import type { DateKey, ID } from "@/core/model";
 import { applyToSnapshot, type Snapshot } from "@/core/snapshot";
 import NewTaskDialog from "@/features/tasks/NewTaskDialog";
@@ -34,6 +34,7 @@ export default function AssignmentDetail({ listed: { assignment: a, part, book }
   const usual = typeId ? usualMinutes(snap, typeId, a.id) : null;
   const typeName = snap.taskTypes.find((t) => t.id === typeId)?.name;
   const tasks = assignmentTasks(snap, a.id);
+  const replaced = replacedGrades(book).get(a.id);
   const left = a.dueDate ? daysLeft(a.dueDate, today) : null;
   const badge = percent !== null
     ? { label: "Graded", value: `${decimal(percent)}%` }
@@ -73,6 +74,7 @@ export default function AssignmentDetail({ listed: { assignment: a, part, book }
       {droppedIds(book).has(a.id) && (
         <p className={s.metaLine}>Not counted right now: this class drops the lowest {part.dropLowest === 1 ? "one" : part.dropLowest} of its {inSentence(part.name)}.</p>
       )}
+      {replaced && <p className={s.metaLine}>Not counted right now: {inSentence(replaced.by.name)} is higher, so its {decimal(replaced.percent)}% counts here instead.</p>}
 
       <Divider label="Time" />
       {minutes === 0 ? (

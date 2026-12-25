@@ -94,7 +94,7 @@ const CHECKS: { [K in Exclude<TableName, "meta">]: Checks<Tables[K]> } = {
   },
   classes: {
     ...base, name: text, code: maybe(text), color: oneOf(...CATEGORY_COLORS), goal: maybe(number), order: number,
-    parts: listOf(shape<ClassPart>({ id, name: text, weight: number, dropLowest: number })),
+    parts: listOf(shape<ClassPart>({ id, name: text, weight: number, dropLowest: number, replacedBy: maybe(id) })),
   },
   assignments: {
     ...base, classId: id, partId: id, title: text, dueDate: maybe(day), excused: maybe(flag), order: number,

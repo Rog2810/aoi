@@ -6,6 +6,7 @@ import { CATEGORY_COLORS, type ID } from "@/core/model";
 import type { Snapshot } from "@/core/snapshot";
 import { useDispatch } from "@/store/react";
 import { Button, Dialog, Divider, Field, FieldError, formStyles } from "@/ui/parts";
+import { Select } from "@/ui/pickers";
 import { ClassMark } from "./bits";
 import { useReorder } from "./useReorder";
 import { decimal, nextClassColor, numberOf, titleList, weightNote } from "./view";
@@ -32,7 +33,19 @@ export default function ClassDialog({ open, ...rest }: Props) {
 /** One line of the "How it's graded" table, as typed. `key` tells lines apart; `id` is set for a part that already exists. */
 interface PartRow { key: string; id?: ID; name: string; weight: string; count: string; dropLowest: string }
 
+/** "Midterm is replaced by Final exam if higher". Both are keys of part lines. */
+interface Swap { key: string; part: string; by: string }
+
 const partName = (p: PartRow) => p.name.trim() || "New part";
+
+const several = (p: PartRow) => numberOf(p.count) > 1;
+
+/** What a new replacement line starts with: the final replacing a midterm if the class has them, else the last part replacing the first. */
+function suggestSwap(parts: PartRow[], free: PartRow[]): Pick<Swap, "part" | "by"> | null {
+  const by = parts.find((p) => /final/i.test(p.name)) ?? parts.at(-1);
+  const part = free.find((p) => p !== by && /midterm/i.test(p.name)) ?? free.find((p) => p !== by);
+  return by && part ? { part: part.key, by: by.key } : null;
+}
 
 /** Buttons that add a common part. */
 const COMMON = ["Assignments", "Labs", "Quizzes", "Essays", "Midterm", "Participation", "Final exam"];
@@ -52,24 +65,39 @@ function ClassForm({ snap, editing, onClose, onSaved }: Omit<Props, "open">) {
     parts: existing
       ? existing.parts.map((p): PartRow => ({ key: p.id, id: p.id, name: p.name, weight: String(p.weight), count: String(inPart(p.id).length), dropLowest: String(p.dropLowest) }))
       : [row("Assignments", "60", "5"), row("Final exam", "40", "1")],
+    swaps: (existing?.parts ?? []).flatMap((p): Swap[] =>
+      p.replacedBy && existing?.parts.some((x) => x.id === p.replacedBy) ? [{ key: p.id, part: p.id, by: p.replacedBy }] : []),
   }));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [general, setGeneral] = useState<string>();
   const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) => { setForm((f) => ({ ...f, [k]: v })); setErrors({}); };
   const setPart = (key: string, change: Partial<PartRow>) => set("parts", form.parts.map((p) => (p.key === key ? { ...p, ...change } : p)));
   const order = useReorder(form.parts, (parts) => setForm((f) => ({ ...f, parts })), partName);
+  const removePart = (key: string) => {
+    setForm((f) => ({ ...f, parts: f.parts.filter((p) => p.key !== key), swaps: f.swaps.filter((x) => x.part !== key && x.by !== key) }));
+    setErrors({});
+  };
+  // Each part can be replaced by one other, so a part with a line of its own isn't offered again.
+  const replaceable = (except?: Swap) => form.parts.filter((p) => !form.swaps.some((x) => x !== except && x.part === p.key));
+  const nextSwap = suggestSwap(form.parts, replaceable());
+  const addSwap = () => nextSwap && set("swaps", [...form.swaps, { key: `swap-${nextKey.current++}`, ...nextSwap }]);
+  const setSwap = (key: string, change: Partial<Swap>) => set("swaps", form.swaps.map((x) => (x.key === key ? { ...x, ...change } : x)));
   const total = weightTotal(form.parts.map((p) => ({ weight: numberOf(p.weight) || 0 })));
   const gone = existing ? deletedBy(snap, existing, form.parts.map((p) => ({ id: p.id, count: numberOf(p.count) || inPart(p.id ?? "").length }))) : [];
   const common = COMMON.filter((name) => !form.parts.some((p) => p.name.trim().toLowerCase() === name.toLowerCase())).slice(0, COMMON_SHOWN);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
+    const replacerAt = (key: string) => {
+      const by = form.swaps.find((x) => x.part === key)?.by;
+      return by === undefined ? undefined : form.parts.findIndex((p) => p.key === by);
+    };
     const input: ClassInput = {
       name: form.name,
       code: form.code,
       color: form.color,
       goal: form.goal.trim() === "" ? undefined : numberOf(form.goal),
-      parts: form.parts.map((p) => ({ id: p.id, name: p.name, weight: numberOf(p.weight), count: numberOf(p.count), dropLowest: p.dropLowest.trim() === "" ? 0 : numberOf(p.dropLowest) })),
+      parts: form.parts.map((p) => ({ id: p.id, name: p.name, weight: numberOf(p.weight), count: numberOf(p.count), dropLowest: p.dropLowest.trim() === "" ? 0 : numberOf(p.dropLowest), replacedBy: replacerAt(p.key) })),
     };
     const id = editing ?? crypto.randomUUID();
     const r = await dispatch(editing ? updateClass : createClass, { id, ...input });
@@ -114,7 +142,7 @@ function ClassForm({ snap, editing, onClose, onSaved }: Omit<Props, "open">) {
               <span data-label="Weight %"><input className={s.input} inputMode="decimal" autoComplete="off" aria-label={`${name}: weight in percent`} value={p.weight} onChange={(e) => setPart(p.key, { weight: e.target.value })} /></span>
               <span data-label="How many"><input className={s.input} inputMode="numeric" autoComplete="off" aria-label={`${name}: how many`} value={p.count} onChange={(e) => setPart(p.key, { count: e.target.value })} /></span>
               <span data-label="Drop lowest"><input className={s.input} inputMode="numeric" autoComplete="off" aria-label={`${name}: how many of the lowest are dropped`} value={p.dropLowest} onChange={(e) => setPart(p.key, { dropLowest: e.target.value })} /></span>
-              <Button icon="close" aria-label={`Remove ${name}`} title={graded ? "It has grades" : undefined} disabled={graded || form.parts.length === 1} onClick={() => set("parts", form.parts.filter((x) => x.key !== p.key))} />
+              <Button icon="close" aria-label={`Remove ${name}`} title={graded ? "It has grades" : undefined} disabled={graded || form.parts.length === 1} onClick={() => removePart(p.key)} />
             </div>
           );
         })}
@@ -125,6 +153,22 @@ function ClassForm({ snap, editing, onClose, onSaved }: Omit<Props, "open">) {
         <Button size="small" icon="plus" onClick={() => set("parts", [...form.parts, row("", "", "1")])}>Add a part</Button>
         {common.map((name) => <button key={name} type="button" className={s.chip} onClick={() => set("parts", [...form.parts, row(name, "", name.endsWith("s") ? "4" : "1")])}>{name}</button>)}
       </div>
+      {form.swaps.map((x) => {
+        const name = partName(form.parts.find((p) => p.key === x.part)!);
+        return (
+          <div key={x.key} className={s.swap} role="group" aria-label={`${name} can be replaced`}>
+            <label className="sr-only" htmlFor={`cl-${x.key}-part`}>Grade that can be replaced</label>
+            <Select id={`cl-${x.key}-part`} value={x.part} options={replaceable(x).map((p) => ({ value: p.key, label: several(p) ? `Lowest of ${partName(p)}` : partName(p) }))}
+              onChange={(part) => setSwap(x.key, { part, by: part === x.by ? x.part : x.by })} />
+            <label htmlFor={`cl-${x.key}-by`}>replaced by</label>
+            <Select id={`cl-${x.key}-by`} value={x.by} options={form.parts.filter((p) => p.key !== x.part).map((p) => ({ value: p.key, label: several(p) ? `${partName(p)} average` : partName(p) }))}
+              onChange={(by) => setSwap(x.key, { by })} />
+            <span>if higher</span>
+            <Button icon="close" aria-label={`Stop replacing ${name}`} onClick={() => set("swaps", form.swaps.filter((y) => y.key !== x.key))} />
+          </div>
+        );
+      })}
+      {nextSwap && <div className={s.chips}><Button size="small" icon="plus" onClick={addSwap}>Let one grade replace another</Button></div>}
       {/* One strip that always has room for the warning, so the window doesn't move while the user types. */}
       <p className={s.total} data-ok={total === 100 && gone.length === 0} role="status">
         <b>{decimal(total)}%</b>

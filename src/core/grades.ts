@@ -4,6 +4,8 @@
  * The rules:
  *  - Work without a grade never counts as zero. The average is what the graded work is worth so far.
  *  - A part's assignments share its weight evenly. Its lowest grades are dropped as they come in, but one always counts.
+ *  - A part can let another replace its lowest grade that counts ("the final replaces the midterm if it's higher").
+ *    It never lowers anything, it waits for a grade to replace, and it goes by the other part's own grades.
  *  - Weights are divided by their real total, so a class whose weights don't add up to 100 still gets a fair average.
  *  - Excused work is left out. If a whole part is excused, its weight goes to the other parts.
  *  - Predictions expect the rest to go like the work so far.
@@ -37,21 +39,41 @@ const isPercent = (v: number | null): v is number => v !== null;
 /** How many of a part's grades count once its lowest are dropped. */
 const kept = (count: number, dropLowest: number) => Math.max(1, count - dropLowest);
 
-/** The average of the best grades, after dropping the lowest. Null with no grades. */
-function bestAverage(percents: number[], dropLowest: number): number | null {
+/**
+ * The average of the best grades, after dropping the lowest. Null with no grades. `standIn` takes the place of the
+ * lowest one that counts, if it is higher.
+ */
+function bestAverage(percents: number[], dropLowest: number, standIn: number | null = null): number | null {
   if (!percents.length) return null;
   const n = kept(percents.length, dropLowest);
-  return [...percents].sort((a, b) => b - a).slice(0, n).reduce((sum, v) => sum + v, 0) / n;
+  return [...percents, ...(standIn === null ? [] : [standIn])].sort((a, b) => b - a).slice(0, n).reduce((sum, v) => sum + v, 0) / n;
 }
 
-export const partAverage = (p: BookPart): number | null => bestAverage(countable(p).map(percentOf).filter(isPercent), p.dropLowest);
+/** What each assignment gets. Null leaves one out. */
+type GradeFor = (a: Assignment, p: BookPart) => number | null;
+const gradesIn = (p: BookPart, gradeFor: GradeFor) => countable(p).map((a) => gradeFor(a, p)).filter(isPercent);
+
+/** The part whose average can replace a grade in this one. */
+export const replacerOf = (book: Gradebook, p: BookPart): BookPart | undefined =>
+  p.replacedBy === undefined ? undefined : book.parts.find((x) => x.id === p.replacedBy && x.id !== p.id);
+
+/** What a part brings to the class grade, after dropping and replacing. */
+function counted(book: Gradebook, p: BookPart, gradeFor: GradeFor): number | null {
+  const by = replacerOf(book, p);
+  return bestAverage(gradesIn(p, gradeFor), p.dropLowest, by ? bestAverage(gradesIn(by, gradeFor), by.dropLowest) : null);
+}
+
+/** A part's average from its own grades. */
+export const partAverage = (p: BookPart): number | null => bestAverage(gradesIn(p, percentOf), p.dropLowest);
+/** A part's average as it counts in the class, with the grade another part replaces. */
+export const countedAverage = (book: Gradebook, p: BookPart): number | null => counted(book, p, percentOf);
 
 /** The class grade when each assignment gets what `gradeFor` says. Null leaves one out. */
-function combine(book: Gradebook, gradeFor: (a: Assignment, p: BookPart) => number | null): number | null {
+function combine(book: Gradebook, gradeFor: GradeFor): number | null {
   let weights = 0;
   let sum = 0;
   for (const p of book.parts) {
-    const average = bestAverage(countable(p).map((a) => gradeFor(a, p)).filter(isPercent), p.dropLowest);
+    const average = counted(book, p, gradeFor);
     if (average === null) continue;
     weights += p.weight;
     sum += p.weight * average;
@@ -99,12 +121,26 @@ export const ungraded = (book: Gradebook): Placed[] => placed(book).filter(({ as
 export const biggestLeft = (book: Gradebook): Placed | null =>
   ungraded(book).reduce<Placed | null>((best, x) => (!best || worthEach(book, x.part) >= worthEach(book, best.part) ? x : best), null);
 
+/** A part's graded work from the lowest grade up, split into what is dropped and what counts. */
+function split(p: BookPart): { dropped: Assignment[]; counts: Assignment[] } {
+  const graded = countable(p).filter((a) => a.grade).sort((a, b) => percentOf(a)! - percentOf(b)!);
+  const at = graded.length ? graded.length - kept(graded.length, p.dropLowest) : 0;
+  return { dropped: graded.slice(0, at), counts: graded.slice(at) };
+}
+
 /** Grades that don't count right now because their part drops its lowest. */
-export function droppedIds(book: Gradebook): Set<ID> {
-  return new Set(book.parts.flatMap((p) => {
-    const graded = countable(p).filter((a) => a.grade).sort((a, b) => percentOf(a)! - percentOf(b)!);
-    return graded.slice(0, graded.length ? graded.length - kept(graded.length, p.dropLowest) : 0).map((a) => a.id);
-  }));
+export const droppedIds = (book: Gradebook): Set<ID> => new Set(book.parts.flatMap((p) => split(p).dropped.map((a) => a.id)));
+
+/** Grades that don't count right now because another part's average is higher, with that part and its average. */
+export function replacedGrades(book: Gradebook): Map<ID, { by: BookPart; percent: number }> {
+  const out = new Map<ID, { by: BookPart; percent: number }>();
+  for (const p of book.parts) {
+    const by = replacerOf(book, p);
+    const percent = by ? partAverage(by) : null;
+    const lowest = split(p).counts[0];
+    if (by && percent !== null && lowest && percent > percentOf(lowest)!) out.set(lowest.id, { by, percent });
+  }
+  return out;
 }
 
 /** What a goal asks for: a percentage, nothing (it is safe whatever happens), or more than 100% can give. */

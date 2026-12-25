@@ -3,7 +3,7 @@ import { useState } from "react";
 import { deleteClass } from "@/core/commands/classes";
 import { assignmentMinutes, classMinutes, classTasks, isWaitingForGrade } from "@/core/classWork";
 import { sessionsFor, spentMinutes, estimateMinutes } from "@/core/derive";
-import { average, droppedIds, partAverage, percentOf, placed, weightTotal, worthEach, type BookPart, type Gradebook, type Tries } from "@/core/grades";
+import { average, countedAverage, droppedIds, percentOf, placed, replacedGrades, replacerOf, weightTotal, worthEach, type BookPart, type Gradebook, type Tries } from "@/core/grades";
 import type { Assignment, DateKey, ID } from "@/core/model";
 import type { Snapshot } from "@/core/snapshot";
 import { useDispatch } from "@/store/react";
@@ -15,7 +15,7 @@ import Calculator from "./Calculator";
 import ClassDialog from "./ClassDialog";
 import { AddGrade } from "./ClassList";
 import GradeChart from "./GradeChart";
-import { comingUp, decimal, roughDuration, taskNote, TITLE_ID } from "./view";
+import { comingUp, decimal, inSentence, roughDuration, taskNote, TITLE_ID } from "./view";
 import s from "./classes.module.css";
 
 type TabId = "grades" | "calc" | "chart" | "next";
@@ -43,6 +43,7 @@ export default function ClassView({ book, snap, today, selected, onOpenAssignmen
   const all = placed(book);
   const total = weightTotal(book.parts);
   const dropped = droppedIds(book);
+  const replaced = replacedGrades(book);
   const right = tab === "grades" ? "calc" : tab;
 
   const remove = async () => {
@@ -86,7 +87,7 @@ export default function ClassView({ book, snap, today, selected, onOpenAssignmen
           )}
           <div className={s.colHead} aria-hidden="true"><span /><span className={s.label}>Time</span><span className={s.label}>Grade</span></div>
           <div className={s.list} data-scroll="">
-            {book.parts.map((p) => <PartGrades key={p.id} book={book} part={p} snap={snap} today={today} dropped={dropped} selected={selected} onOpen={onOpenAssignment} />)}
+            {book.parts.map((p) => <PartGrades key={p.id} book={book} part={p} snap={snap} today={today} dropped={dropped} replaced={replaced} selected={selected} onOpen={onOpenAssignment} />)}
           </div>
         </Panel>
         <section className={`${s.plate} ${s.right}`} aria-label="Calculator, chart and what is coming up" data-guide="class-tools">
@@ -116,25 +117,30 @@ export default function ClassView({ book, snap, today, selected, onOpenAssignmen
 }
 
 /** One part of the grade: its weight and average, then its assignments. */
-function PartGrades({ book, part, snap, today, dropped, selected, onOpen }: {
-  book: Gradebook; part: BookPart; snap: Snapshot; today: DateKey; dropped: Set<ID>; selected: ID | null; onOpen: (id: ID) => void;
+function PartGrades({ book, part, snap, today, dropped, replaced, selected, onOpen }: {
+  book: Gradebook; part: BookPart; snap: Snapshot; today: DateKey; dropped: Set<ID>; replaced: ReturnType<typeof replacedGrades>; selected: ID | null; onOpen: (id: ID) => void;
 }) {
-  const now = partAverage(part);
+  const now = countedAverage(book, part);
+  const by = replacerOf(book, part);
   const several = part.assignments.length > 1;
-  const rule = `${decimal(worthEach(book, part))}% each${part.dropLowest ? ` · lowest ${part.dropLowest === 1 ? "one" : part.dropLowest} dropped` : ""}`;
+  const rules = [several && `${decimal(worthEach(book, part))}% each${part.dropLowest ? ` · lowest ${part.dropLowest === 1 ? "one" : part.dropLowest} dropped` : ""}`, by && `${inSentence(by.name)} can replace ${several ? "the lowest" : "it"}`].filter(Boolean).join(" · ");
+  const instead = (id: ID) => {
+    const r = replaced.get(id);
+    return r ? ` · ${inSentence(r.by.name)} counts instead, ${decimal(r.percent)}%` : "";
+  };
   return (
     <section className={s.part} aria-label={part.name}>
       <Divider label={part.name} right={
         <>
-          <span className={s.weight}>{decimal(part.weight)}%{several && <span className={s.wideOnly}> · {rule}</span>}</span>
+          <span className={s.weight}>{decimal(part.weight)}%{rules && <span className={s.wideOnly}> · {rules}</span>}</span>
           {several && now !== null && <span className={s.num}><span className="sr-only">average </span>{decimal(now)}%</span>}
         </>
       } />
       {part.assignments.map((a) => (
-        <button key={a.id} type="button" className={`${s.row} ${s.gradeRow} ${a.excused || dropped.has(a.id) ? s.off : ""} ${a.id === selected ? s.sel : ""}`} onClick={() => onOpen(a.id)}>
+        <button key={a.id} type="button" className={`${s.row} ${s.gradeRow} ${a.excused || dropped.has(a.id) || replaced.has(a.id) ? s.off : ""} ${a.id === selected ? s.sel : ""}`} onClick={() => onOpen(a.id)}>
           <span className={s.text}>
-            <span className={s.name}><span>{a.title}</span>{a.excused ? <Tag soft>Excused</Tag> : dropped.has(a.id) && <Tag soft>Dropped</Tag>}</span>
-            <small>{a.grade ? `Graded ${shortDate(a.grade.day)}` : a.dueDate ? `Due ${shortDate(a.dueDate)}` : "No date yet"}</small>
+            <span className={s.name}><span>{a.title}</span>{a.excused ? <Tag soft>Excused</Tag> : dropped.has(a.id) ? <Tag soft>Dropped</Tag> : replaced.has(a.id) && <Tag soft>Replaced</Tag>}</span>
+            <small>{a.grade ? `Graded ${shortDate(a.grade.day)}${instead(a.id)}` : a.dueDate ? `Due ${shortDate(a.dueDate)}` : "No date yet"}</small>
           </span>
           <span className={s.time}>{assignmentMinutes(snap, a.id) > 0 && duration(assignmentMinutes(snap, a.id))}</span>
           <span className={s.grade}><GradeCell a={a} snap={snap} today={today} /></span>

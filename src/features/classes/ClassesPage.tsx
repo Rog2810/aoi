@@ -20,12 +20,12 @@ import s from "./classes.module.css";
 const LIST_GUIDE: GuideStep[] = [
   { target: "classes-cards", title: "Your classes", body: "Your average so far in each class, from graded work only: anything without a grade is left out, not counted as zero. Beside it is what you need on the biggest thing left to reach your goal. Click a card to open the class." },
   { target: "classes-aside", title: "What needs you", body: "Got these back? lists finished work that is past its due date and has no grade yet. Coming up lists what is due next in every class. Click one to add its grade or see its tasks." },
-  { target: "classes-new", title: "New class", body: "Copy how it’s graded from the syllabus: each part, its weight, and how many of its lowest grades are dropped. Drag a part by its dots to reorder it. You can change all of it later." },
+  { target: "classes-new", title: "New class", body: "Copy how it’s graded from the syllabus: each part, its weight, and how many of its lowest grades are dropped. Drag a part by its dots to reorder it. If a final can replace a midterm, add that under the parts: it only happens when it helps you. You can change all of it later." },
 ];
 /** The guide of one class. */
 const CLASS_GUIDE: GuideStep[] = [
   { target: "class-standing", title: "Where you stand", body: "The bar is the whole class, 100 points: earned, still open and lost. The small mark is your average so far, and the line is your goal." },
-  { target: "class-grades", title: "Grades", body: "Click an assignment to add its grade, like 18/20 or 90, or to see the tasks and time behind it. To make a task count for one, choose the class in the task’s form. A crossed-out grade doesn’t count: it was dropped or excused." },
+  { target: "class-grades", title: "Grades", body: "Click an assignment to add its grade, like 18/20 or 90, or to see the tasks and time behind it. To make a task count for one, choose the class in the task’s form. A crossed-out grade doesn’t count: it was dropped, excused or replaced by a higher one." },
   { target: "class-tools", title: "Look ahead", body: "The calculator shows what you need on the work that’s left. Move its sliders to try grades out; nothing there is saved. The chart compares your grades with the hours you put in, and the last tab lists the class’s open tasks and what is still to be graded." },
 ];
 /** The guide while there are no classes to show. */

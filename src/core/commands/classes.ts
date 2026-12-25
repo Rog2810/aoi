@@ -16,6 +16,8 @@ export interface PartInput {
   /** How many assignments it has. Saving adds or deletes some to match. */
   count: number;
   dropLowest: number;
+  /** The part that replaces its lowest grade when higher, as a place in the list of parts: a new part has no id yet. */
+  replacedBy?: number;
 }
 export interface ClassInput {
   name: string;
@@ -44,6 +46,7 @@ function partsProblem(parts: PartInput[], snap: Snapshot): string | null {
     if (!Number.isInteger(p.dropLowest) || p.dropLowest < 0 || p.dropLowest >= p.count) {
       return p.count === 1 ? `${name}: there is only one, so none can be dropped.` : `${name}: at least one has to count, so drop ${p.count - 1} at most.`;
     }
+    if (p.replacedBy !== undefined && (p.replacedBy === i || !parts[p.replacedBy])) return `${name}: choose another part to replace it.`;
   }
   return null;
 }
@@ -107,7 +110,7 @@ function dropAssignments(ctx: Ctx, b: ChangeBuilder, ids: Set<ID>) {
 
 /** The parts to save, with ids for new ones, and new assignments up to each part's count. */
 function saveParts(ctx: Ctx, b: ChangeBuilder, classId: ID, inputs: PartInput[]): ClassPart[] {
-  return inputs.map((p) => {
+  const parts = inputs.map((p) => {
     const part: ClassPart = { id: p.id ?? ctx.newId(), name: p.name.trim(), weight: p.weight, dropLowest: p.dropLowest };
     const have = inPart(ctx.snap, p.id);
     const last = Math.max(0, ...have.map((a) => a.order));
@@ -118,6 +121,9 @@ function saveParts(ctx: Ctx, b: ChangeBuilder, classId: ID, inputs: PartInput[])
     }
     return part;
   });
+  // Only now does every part have an id to point at.
+  inputs.forEach(({ replacedBy }, i) => { if (replacedBy !== undefined) parts[i].replacedBy = parts[replacedBy].id; });
+  return parts;
 }
 
 const details = (i: ClassInput) => ({ name: i.name.trim(), code: i.code?.trim() || undefined, color: i.color, goal: i.goal });

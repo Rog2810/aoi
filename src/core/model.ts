@@ -145,6 +145,8 @@ export interface ClassPart {
   weight: number;
   /** How many of its lowest grades don't count. */
   dropLowest: number;
+  /** Another part of the class whose average counts instead of this one's lowest grade, when that is higher. */
+  replacedBy?: ID;
 }
 
 /** A class the user takes, and how it is graded. Averages and predictions are worked out in grades.ts. */
