@@ -4,7 +4,10 @@ import { Icon } from "./icons";
 import { Button, Tag } from "./parts";
 import s from "./guide.module.css";
 
-/** One stop of a page's guide: the region to highlight (an element with data-guide="<target>") and what to say. */
+/**
+ * One stop of a page's guide: the region to highlight (an element with data-guide="<target>") and what to say. When
+ * several have the same target, it is the first one on show: a page can point somewhere else in a narrow window.
+ */
 export interface GuideStep { target: string; title: string; body: string }
 
 const Ctx = createContext<{ steps: GuideStep[]; setSteps: (s: GuideStep[]) => void }>({ steps: [], setSteps: () => {} });
@@ -40,7 +43,7 @@ export function GuideOverlay({ steps, onClose }: { steps: GuideStep[]; onClose: 
 
   useLayoutEffect(() => {
     const measure = () => {
-      const el = document.querySelector(`[data-guide="${step.target}"]`);
+      const el = [...document.querySelectorAll(`[data-guide="${step.target}"]`)].find((x) => x.getClientRects().length > 0);
       if (!el) return setBox(null);
       const r = el.getBoundingClientRect();
       setBox({ x: r.left, y: r.top, w: r.width, h: r.height });

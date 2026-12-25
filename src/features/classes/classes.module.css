@@ -30,6 +30,9 @@
 
 /* ---------- Class cards ---------- */
 .cards { min-height: 0; overflow: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(228px, 1fr); gap: 14px; }
+/* One or two classes don't stretch to fill the window, and a single one takes the whole width. */
+.cards:not(:has(> :nth-child(3))) { grid-auto-rows: minmax(228px, 300px); }
+.card:only-child { grid-column: 1 / -1; }
 .card {
   min-width: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; padding: var(--panel-pad); border: 0;
   background: var(--panel); color: inherit; font: inherit; text-align: left; box-shadow: var(--panel-ring); cursor: pointer;
@@ -93,7 +96,7 @@
 .time { font-size: 12.5px; color: var(--ink2); text-align: right; white-space: nowrap; }
 .grade { display: grid; justify-items: end; }
 .grade > b { font: 600 19px/1 var(--display); font-variant-numeric: tabular-nums; text-shadow: var(--num-shadow); }
-.off .name > span:first-child, .off .grade > b { text-decoration: line-through; text-decoration-thickness: 1px; opacity: 0.55; }
+.off .name > span:first-child, .off .grade > b { text-decoration: line-through; text-decoration-thickness: 1px; opacity: 0.76; }
 .colHead { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) 92px 92px; gap: 12px; margin-bottom: -6px; padding: 0 14px 0 12px; text-align: right; }
 
 /* ---------- One class ---------- */
@@ -110,19 +113,19 @@
 .left, .right { min-height: 0; }
 .tabPanel { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--panel-gap); }
 .narrowTabs { display: none; }
-.warnBar { flex: none; display: flex; align-items: center; gap: 10px; padding: 7px 8px 7px 12px; background: var(--sunk); box-shadow: inset 2px 0 0 var(--orange); font-size: 13px; }
+.warnBar { flex: none; display: flex; align-items: center; gap: 10px; padding: 7px 8px 7px 12px; border-radius: var(--r-sm); background: var(--sunk); box-shadow: inset 2px 0 0 var(--orange); font-size: 13px; }
 .warnBar > span { flex: 1; }
 .warnBar button { background: var(--panel); }
 
 /* ---------- Calculator ---------- */
 .ask { flex: none; display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 12px; }
-.answers { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 2px; }
+.answers { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 2px; border-radius: var(--r-sm); overflow: hidden; }
 .answers > div { display: grid; gap: 7px; align-content: start; padding: 12px 14px; background: var(--sunk); }
 .answers b { font: 600 36px/0.95 var(--display); text-shadow: var(--num-shadow); }
 .answers p { font-size: 12.5px; line-height: 1.4; color: var(--ink2); }
 .tryRow { flex: none; display: flex; align-items: center; gap: 8px; min-height: 28px; }
 .tryRow .help { flex: 1; }
-.slider { flex: none; display: grid; grid-template-columns: minmax(0, 150px) minmax(0, 1fr) 66px; align-items: center; gap: 12px; min-height: 40px; }
+.slider { flex: none; display: grid; grid-template-columns: minmax(0, 150px) minmax(0, 1fr) 76px; align-items: center; gap: 12px; min-height: 40px; }
 .slider .name { font-size: 13px; }
 .sliderTrack { position: relative; display: grid; align-items: center; height: 28px; }
 .sliderTrack input {
@@ -165,7 +168,7 @@
 .legend { flex: none; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--ink2); }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .legend i { width: 10px; height: 10px; border-radius: 50%; }
-.finding { flex: none; padding: 9px 12px; background: var(--sunk); font-size: 13px; }
+.finding { flex: none; padding: 9px 12px; border-radius: var(--r-sm); background: var(--sunk); font-size: 13px; }
 .quietText { color: var(--ink2); }
 
 /* ---------- Side panel ---------- */
@@ -204,7 +207,7 @@
 .parts { display: grid; gap: 6px; }
 .partsHead, .partRow { display: grid; grid-template-columns: minmax(0, 1fr) 76px 76px 76px 36px; gap: 6px; align-items: center; }
 .partsHead { font-size: calc(10px * var(--ls)); letter-spacing: calc(0.06em * var(--track)); white-space: nowrap; }
-.total { display: flex; align-items: center; gap: 10px; min-height: 58px; padding: 9px 12px; line-height: 1.45; background: var(--sunk); box-shadow: inset 2px 0 0 var(--orange); font-size: 13px; }
+.total { display: flex; align-items: center; gap: 10px; min-height: 58px; padding: 9px 12px; line-height: 1.45; border-radius: var(--r-sm); background: var(--sunk); box-shadow: inset 2px 0 0 var(--orange); font-size: 13px; }
 .total[data-ok="true"] { box-shadow: inset 2px 0 0 var(--sage); }
 .total b { font: 600 20px/1 var(--num); }
 .total strong { display: block; font-weight: 600; }
@@ -214,7 +217,7 @@
   .page { height: auto; }
   .cols, .halves { grid-template-columns: minmax(0, 1fr); }
   .cards, .list, .short { overflow: visible; max-height: none; }
-  .cards { grid-auto-rows: auto; }
+  .cards, .cards:not(:has(> :nth-child(3))) { grid-auto-rows: auto; }
   .card { min-height: 214px; }
   .narrowTabs { display: block; margin-bottom: 12px; }
   .wideTabs { display: none; }
@@ -231,8 +234,8 @@
   .stat:not(.lead) b { font-size: 22px; }
   .gradeRow, .colHead { grid-template-columns: minmax(0, 1fr) auto; }
   .time, .colHead > :nth-child(2), .wideOnly { display: none; }
-  .narrowTabs button { font-size: 12px; letter-spacing: calc(0.04em * var(--track)); }
-  .slider { grid-template-columns: minmax(0, 1fr) 70px; gap: 0 12px; padding: 4px 0; }
+  .narrowTabs button { padding-inline: 4px; font-size: 12px; letter-spacing: calc(0.04em * var(--track)); }
+  .slider { grid-template-columns: minmax(0, 1fr) 76px; gap: 0 12px; padding: 4px 0; }
   .sliderTrack { grid-column: 1; grid-row: 2; }
   .percentBox { grid-column: 2; grid-row: 1 / 3; }
   .chip { min-height: 36px; }

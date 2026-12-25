@@ -32,13 +32,13 @@ export default function ClassList({ books, snap, today, selected, onOpenClass, o
         <h1 id={TITLE_ID} tabIndex={-1} className={s.pageTitle}>Classes</h1>
         <span className={s.hint}>{books.length} {books.length === 1 ? "class" : "classes"} · average so far in each</span>
         <span className={s.grow} />
-        <Button variant="primary" icon="plus" onClick={onNew}>New class</Button>
+        <span data-guide="classes-new"><Button variant="primary" icon="plus" onClick={onNew}>New class</Button></span>
       </div>
       <div className={s.cols}>
-        <div className={s.cards} data-scroll="">
+        <div className={s.cards} data-scroll="" data-guide="classes-cards">
           {books.map((b) => <ClassCard key={b.id} book={b} today={today} waiting={waiting.filter((x) => x.book.id === b.id).length} onOpen={() => onOpenClass(b.id)} />)}
         </div>
-        <div className={s.aside}>
+        <div className={s.aside} data-guide="classes-aside">
           {waiting.length > 0 && (
             <Panel title="Got these back?" id="classes-waiting" count={waiting.length}>
               <div className={s.short} data-scroll="">

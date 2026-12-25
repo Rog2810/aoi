@@ -7,6 +7,7 @@ import type { ID } from "@/core/model";
 import TaskDetail from "@/features/tasks/TaskDetail";
 import { useTaskActions } from "@/features/tasks/useTaskActions";
 import { useClock, useDispatch, useSnapshot } from "@/store/react";
+import { usePageGuide, type GuideStep } from "@/ui/guide";
 import { Button, Panel, useToast } from "@/ui/parts";
 import AssignmentDetail from "./AssignmentDetail";
 import ClassDialog from "./ClassDialog";
@@ -14,6 +15,23 @@ import ClassList from "./ClassList";
 import ClassView from "./ClassView";
 import { classUrl, findAssignment, TITLE_ID } from "./view";
 import s from "./classes.module.css";
+
+/** The ⓘ guide of the list of classes. Each `target` matches a `data-guide` or a panel's `guide` prop. */
+const LIST_GUIDE: GuideStep[] = [
+  { target: "classes-cards", title: "Your classes", body: "Your average so far in each class, from graded work only: anything without a grade is left out, not counted as zero. Beside it is what you need on the biggest thing left to reach your goal. Click a card to open the class." },
+  { target: "classes-aside", title: "What needs you", body: "Got these back? lists finished work that is past its due date and has no grade yet. Coming up lists what is due next in every class. Click one to add its grade or see its tasks." },
+  { target: "classes-new", title: "New class", body: "Copy how it’s graded from the syllabus: each part, its weight, and how many of its lowest grades are dropped. You can change it later." },
+];
+/** The guide of one class. */
+const CLASS_GUIDE: GuideStep[] = [
+  { target: "class-standing", title: "Where you stand", body: "The bar is the whole class, 100 points: earned, still open and lost. The small mark is your average so far, and the line is your goal." },
+  { target: "class-grades", title: "Grades", body: "Click an assignment to add its grade, like 18/20 or 90, or to see the tasks and time behind it. To make a task count for one, choose the class in the task’s form. A crossed-out grade doesn’t count: it was dropped or excused." },
+  { target: "class-tools", title: "Look ahead", body: "The calculator shows what you need on the work that’s left. Move its sliders to try grades out; nothing there is saved. The chart compares your grades with the hours you put in, and the last tab lists the class’s open tasks and what is still to be graded." },
+];
+/** The guide while there are no classes to show. */
+const START_GUIDE: GuideStep[] = [
+  { target: "classes-start", title: "Classes", body: "Add the classes you take and how each one is graded. Aoi keeps your average, and shows how the time you work on a class compares with your grades. You can show or hide this page in Settings." },
+];
 
 /** What the side panel shows: an assignment or a task, one at a time. */
 type Open = { kind: "assignment" | "task"; id: ID } | null;
@@ -38,6 +56,8 @@ export default function ClassesPage() {
     window.history.pushState(null, "", id ? classUrl(id) : "/classes");
     window.scrollTo(0, 0);
   }, []);
+  const isEmpty = !snap?.settings.showClasses || !snap.classes.length;
+  usePageGuide(isEmpty ? START_GUIDE : snap.classes.some((c) => c.id === classId) ? CLASS_GUIDE : LIST_GUIDE);
   // Going from the list to a class (or back) removes what was focused. Carry on from the new title, for the keyboard and screen readers.
   const shown = useRef(classId);
   useEffect(() => {
@@ -56,7 +76,7 @@ export default function ClassesPage() {
     return (
       <>
         <div className={s.toolbar} data-surface="page"><h1 className={s.pageTitle}>Classes</h1></div>
-        <Panel title="Classes is hidden" id="classes-hidden" className={s.welcome}>
+        <Panel title="Classes is hidden" id="classes-hidden" guide="classes-start" className={s.welcome}>
           <p>You hid it in Settings. Your classes and grades are kept.</p>
           <div><Button variant="primary" onClick={() => void show()}>Show it again</Button></div>
         </Panel>
@@ -79,7 +99,7 @@ export default function ClassesPage() {
       ) : (
         <>
           <div className={s.toolbar} data-surface="page"><h1 id={TITLE_ID} tabIndex={-1} className={s.pageTitle}>Classes</h1></div>
-          <Panel title="No classes yet" id="classes-welcome" decor className={s.welcome}>
+          <Panel title="No classes yet" id="classes-welcome" guide="classes-start" decor className={s.welcome}>
             <p>Add a class with how it’s graded. Aoi keeps your average, and tells you what you need on the final. Not a student? You can hide this page in Settings.</p>
             <div><Button variant="primary" icon="plus" onClick={() => setAdding(true)}>New class</Button></div>
           </Panel>

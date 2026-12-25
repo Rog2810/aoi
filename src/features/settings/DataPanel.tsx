@@ -54,7 +54,7 @@ export default function DataPanel({ snap, onNotice }: { snap: Snapshot; onNotice
       <div className={s.dataRow}>
         <b>Demo data</b>
         <Button size="small" disabled={!empty} onClick={() => void loadDemo()}>Load demo data</Button>
-        <p className={s.help}>{empty ? "Sample tasks, events and reminders to look around with. Clear them again any time." : "Only into an empty Aoi. Clear your data first."}</p>
+        <p className={s.help}>{empty ? "Sample tasks, events, reminders and a class to look around with. Clear them again any time." : "Only into an empty Aoi. Clear your data first."}</p>
       </div>
       <div className={s.dataRow}>
         <b>Clear all data</b>

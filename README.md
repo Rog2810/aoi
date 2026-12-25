@@ -31,6 +31,7 @@ Reminders are for things without a deadline that come round again, like watering
 - Break a big task into subtasks.
 - Organise tasks with categories and tags.
 - Create projects for ongoing work with no due date, like a portfolio. Set a weekly target if you like, and link tasks to them.
+- Choose the class a task is for, and the assignment it counts for.
 - Give tasks a type, such as "Lab report". Once you've completed one, Aoi suggests an estimate for the next based on how long it really took.
 - Completed something by mistake? Undo brings the task and its sessions back.
 
@@ -50,6 +51,13 @@ Reminders are for things without a deadline that come round again, like watering
 - Start a draft to rework several days without touching your real plan, then keep the whole draft or discard it. It's saved as you go, so closing Aoi doesn't lose it.
 - Your day can run past midnight. It ends at 4:00 AM unless you change that in Settings.
 
+### Classes
+- Add a class with how it's graded: each part, its weight, and how many of the lowest grades are dropped. Aoi works out your average from the work graded so far.
+- Set a goal and see what you need on the final to reach it. Move the sliders to try grades out without changing your real ones.
+- Make a task count for an assignment, then compare your grades with the time you put in.
+- When finished work is past its due date, Aoi lists it so you can add the grade.
+- Not a student? Hide Classes in Settings. Nothing is deleted.
+
 ### Report
 - See the time you worked each day of a week as a bar chart, with one coloured block for each session. Point at a block or tap it to see what it was.
 - Compare the week with all time: total, daily and session averages, sessions finished and missed, and your best day.
@@ -68,6 +76,7 @@ Reminders are for things without a deadline that come round again, like watering
 ### Settings
 - Choose from eight themes, each in light and dark.
 - Set when your day ends and which day your week starts on.
+- Show or hide Classes.
 - Rename, recolour, reorder, merge or delete your categories, tags and task types.
 - Back up everything to a file, and restore it on any computer.
 
