@@ -3,7 +3,7 @@ import { useState } from "react";
 import { deleteClass } from "@/core/commands/classes";
 import { assignmentMinutes, classMinutes, classTasks, isWaitingForGrade } from "@/core/classWork";
 import { sessionsFor, spentMinutes, estimateMinutes } from "@/core/derive";
-import { average, countedAverage, droppedIds, percentOf, placed, replacedGrades, replacerOf, weightTotal, worthEach, type BookPart, type Gradebook, type Tries } from "@/core/grades";
+import { average, countedAverage, droppedIds, percentOf, placed, replacedGrades, replacerOf, weightTotal, worth, type BookPart, type Gradebook, type Tries } from "@/core/grades";
 import type { Assignment, DateKey, ID } from "@/core/model";
 import type { Snapshot } from "@/core/snapshot";
 import { useDispatch } from "@/store/react";
@@ -123,7 +123,10 @@ function PartGrades({ book, part, snap, today, dropped, replaced, selected, onOp
   const now = countedAverage(book, part);
   const by = replacerOf(book, part);
   const several = part.assignments.length > 1;
-  const rules = [several && `${decimal(worthEach(book, part))}% each${part.dropLowest ? ` · lowest ${part.dropLowest === 1 ? "one" : part.dropLowest} dropped` : ""}`, by && `${inSentence(by.name)} can replace ${several ? "the lowest" : "it"}`].filter(Boolean).join(" · ");
+  // When they aren't all worth the same, each row says what it is worth instead.
+  const uneven = several && part.assignments.some((a) => a.weight !== undefined);
+  const usual = part.assignments.find((a) => !a.excused);
+  const rules = [several && !uneven && usual && `${decimal(worth(book, part, usual))}% each`, several && part.dropLowest > 0 && `lowest ${part.dropLowest === 1 ? "one" : part.dropLowest} dropped`, by && `${inSentence(by.name)} can replace ${several ? "the lowest" : "it"}`].filter(Boolean).join(" · ");
   const instead = (id: ID) => {
     const r = replaced.get(id);
     return r ? ` · ${inSentence(r.by.name)} counts instead, ${decimal(r.percent)}%` : "";
@@ -140,7 +143,7 @@ function PartGrades({ book, part, snap, today, dropped, replaced, selected, onOp
         <button key={a.id} type="button" className={`${s.row} ${s.gradeRow} ${a.excused || dropped.has(a.id) || replaced.has(a.id) ? s.off : ""} ${a.id === selected ? s.sel : ""}`} onClick={() => onOpen(a.id)}>
           <span className={s.text}>
             <span className={s.name}><span>{a.title}</span>{a.excused ? <Tag soft>Excused</Tag> : dropped.has(a.id) ? <Tag soft>Dropped</Tag> : replaced.has(a.id) && <Tag soft>Replaced</Tag>}</span>
-            <small>{a.grade ? `Graded ${shortDate(a.grade.day)}${instead(a.id)}` : a.dueDate ? `Due ${shortDate(a.dueDate)}` : "No date yet"}</small>
+            <small>{a.grade ? `Graded ${shortDate(a.grade.day)}${instead(a.id)}` : a.dueDate ? `Due ${shortDate(a.dueDate)}` : "No date yet"}{uneven && !a.excused && ` · worth ${decimal(worth(book, part, a))}%`}</small>
           </span>
           <span className={s.time}>{assignmentMinutes(snap, a.id) > 0 && duration(assignmentMinutes(snap, a.id))}</span>
           <span className={s.grade}><GradeCell a={a} snap={snap} today={today} /></span>
@@ -176,7 +179,7 @@ function Next({ book, snap, today, selected, onOpenAssignment, onOpenTask }: Pic
       <Divider label="To be graded" right={<Label>{next.length}</Label>} />
       {next.map(({ assignment: a, part }) => (
         <button key={a.id} type="button" className={`${s.row} ${a.id === selected ? s.sel : ""}`} onClick={() => onOpenAssignment(a.id)}>
-          <span className={s.text}><span className={s.name}><span>{a.title}</span></span><small>{shortDate(a.dueDate!)} · worth {decimal(worthEach(book, part))}% · {taskNote(snap, a)}</small></span>
+          <span className={s.text}><span className={s.name}><span>{a.title}</span></span><small>{shortDate(a.dueDate!)} · worth {decimal(worth(book, part, a))}% · {taskNote(snap, a)}</small></span>
           <DaysLeft due={a.dueDate!} today={today} />
         </button>
       ))}

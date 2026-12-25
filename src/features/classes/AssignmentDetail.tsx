@@ -3,7 +3,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { deleteAssignment, restoreAssignment, setExcused, setGrade } from "@/core/commands/classes";
 import { assignmentMinutes, assignmentTasks, assignmentType, isWaitingForGrade, usualMinutes } from "@/core/classWork";
 import { sessionsFor, spentMinutes } from "@/core/derive";
-import { average, droppedIds, gradebooks, marksText, parseMarks, percentOf, replacedGrades, worthEach } from "@/core/grades";
+import { average, droppedIds, gradebooks, marksText, parseMarks, percentOf, replacedGrades, worth } from "@/core/grades";
 import type { DateKey, ID } from "@/core/model";
 import { applyToSnapshot, type Snapshot } from "@/core/snapshot";
 import NewTaskDialog from "@/features/tasks/NewTaskDialog";
@@ -101,7 +101,7 @@ export default function AssignmentDetail({ listed: { assignment: a, part, book }
 
       <Divider label="Details" />
       <dl className={s.kv}>
-        <dt>Worth</dt><dd>{a.excused ? "Nothing, it’s excused" : `${decimal(worthEach(book, part))}% of the final grade`}</dd>
+        <dt>Worth</dt><dd>{a.excused ? "Nothing, it’s excused" : `${decimal(worth(book, part, a))}% of the final grade`}</dd>
         <dt>Due</dt><dd>{a.dueDate ? longDate(a.dueDate) : "No date yet"}</dd>
         {a.grade && <><dt>Graded</dt><dd>{longDate(a.grade.day)}</dd></>}
         <dt>Counts</dt>

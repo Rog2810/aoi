@@ -3,7 +3,9 @@
  *
  * The rules:
  *  - Work without a grade never counts as zero. The average is what the graded work is worth so far.
- *  - A part's assignments share its weight evenly. Its lowest grades are dropped as they come in, but one always counts.
+ *  - A part's assignments share its weight evenly, except those with a weight of their own: the others share what is left.
+ *    The part as a whole always keeps its weight, so own weights that don't add up to it are scaled to fit.
+ *  - A part's lowest grades are dropped as they come in, but one always counts.
  *  - A part can let another replace its lowest grade that counts ("the final replaces the midterm if it's higher").
  *    It never lowers anything, it waits for a grade to replace, and it goes by the other part's own grades.
  *  - Weights are divided by their real total, so a class whose weights don't add up to 100 still gets a fair average.
@@ -27,6 +29,9 @@ export const gradebook = (c: SchoolClass, assignments: Assignment[]): Gradebook 
 });
 export const gradebooks = (snap: Snapshot): Gradebook[] => snap.classes.map((c) => gradebook(c, snap.assignments));
 
+/** Room for the tiny errors of decimal numbers. */
+const DUST = 1e-6;
+
 /** What a prediction expects when there are no grades and no goal to go by. */
 export const NO_IDEA_PERCENT = 75;
 
@@ -35,23 +40,54 @@ export const percentOf = (a: Assignment): number | null => (a.grade ? (a.grade.s
 /** The assignments that can count: all but the excused ones. */
 export const countable = (p: BookPart): Assignment[] => p.assignments.filter((a) => !a.excused);
 
-const isPercent = (v: number | null): v is number => v !== null;
 /** How many of a part's grades count once its lowest are dropped. */
 const kept = (count: number, dropLowest: number) => Math.max(1, count - dropLowest);
+
+/** What each assignment without a weight of its own gets, in percent. Null when nothing is left for them, or there are none. */
+export function evenShare(weight: number, count: number, dropLowest: number, own: number[]): number | null {
+  const left = weight - own.reduce((n, w) => n + w, 0);
+  return left > DUST && count > own.length ? left / Math.max(1, count - own.length - dropLowest) : null;
+}
+
+const sharesOf = new WeakMap<BookPart, Map<ID, number>>();
+/**
+ * How much each of a part's assignments weighs next to the others: its own weight if it has one, else an even share of
+ * what those leave. Dropped work takes no share. If they leave nothing, the others weigh as much as the usual one that has.
+ */
+function shares(p: BookPart): Map<ID, number> {
+  let out = sharesOf.get(p);
+  if (!out) {
+    const own = p.assignments.flatMap((a) => (a.weight === undefined ? [] : [a.weight]));
+    const share = evenShare(p.weight, p.assignments.length, p.dropLowest, own) ?? own.reduce((n, w) => n + w, 0) / own.length;
+    out = new Map(p.assignments.map((a) => [a.id, a.weight ?? share]));
+    sharesOf.set(p, out);
+  }
+  return out;
+}
+
+/** A grade in percent, and how much it weighs next to the others in its part. */
+interface Weighed { percent: number; weight: number }
+/** From the lowest grade up. Of equal grades the heavier one comes first, so dropping or replacing it helps the most. */
+const lowestFirst = (a: Weighed, b: Weighed) => a.percent - b.percent || b.weight - a.weight;
 
 /**
  * The average of the best grades, after dropping the lowest. Null with no grades. `standIn` takes the place of the
  * lowest one that counts, if it is higher.
  */
-function bestAverage(percents: number[], dropLowest: number, standIn: number | null = null): number | null {
-  if (!percents.length) return null;
-  const n = kept(percents.length, dropLowest);
-  return [...percents, ...(standIn === null ? [] : [standIn])].sort((a, b) => b - a).slice(0, n).reduce((sum, v) => sum + v, 0) / n;
+function bestAverage(grades: Weighed[], dropLowest: number, standIn: number | null = null): number | null {
+  if (!grades.length) return null;
+  const counts = [...grades].sort(lowestFirst).slice(grades.length - kept(grades.length, dropLowest));
+  if (standIn !== null && standIn > counts[0].percent) counts[0] = { ...counts[0], percent: standIn };
+  return counts.reduce((n, g) => n + g.percent * g.weight, 0) / counts.reduce((n, g) => n + g.weight, 0);
 }
 
 /** What each assignment gets. Null leaves one out. */
 type GradeFor = (a: Assignment, p: BookPart) => number | null;
-const gradesIn = (p: BookPart, gradeFor: GradeFor) => countable(p).map((a) => gradeFor(a, p)).filter(isPercent);
+const gradesIn = (p: BookPart, gradeFor: GradeFor): Weighed[] =>
+  countable(p).flatMap((a) => {
+    const percent = gradeFor(a, p);
+    return percent === null ? [] : [{ percent, weight: shares(p).get(a.id)! }];
+  });
 
 /** The part whose average can replace a grade in this one. */
 export const replacerOf = (book: Gradebook, p: BookPart): BookPart | undefined =>
@@ -91,8 +127,10 @@ export const expected = (book: Gradebook, p: BookPart): number => partAverage(p)
 export type Tries = Record<ID, number>;
 
 /** The final grade if ungraded work gets what `tries` says, and otherwise goes as expected. */
-export const finalWith = (book: Gradebook, tries: Tries = {}): number | null =>
-  combine(book, (a, p) => percentOf(a) ?? tries[a.id] ?? expected(book, p));
+export function finalWith(book: Gradebook, tries: Tries = {}): number | null {
+  const rest = new Map(book.parts.map((p) => [p.id, expected(book, p)]));
+  return combine(book, (a, p) => percentOf(a) ?? tries[a.id] ?? rest.get(p.id)!);
+}
 
 /** The final grade if every ungraded assignment gets the same percentage. */
 export const finalIfAll = (book: Gradebook, percent: number): number | null => combine(book, (a) => percentOf(a) ?? percent);
@@ -103,12 +141,17 @@ export const range = (book: Gradebook): { min: number; max: number } => ({ min: 
 /** What the weights add up to, without the rounding dust of adding decimals (33.3 + 33.3 + 33.4). */
 export const weightTotal = (parts: { weight: number }[]): number => Math.round(parts.reduce((n, p) => n + p.weight, 0) * 100) / 100;
 
-/** What one assignment of a part is worth, in percent: its share of the weight, plus what excused parts gave up. */
-export function worthEach(book: Gradebook, p: BookPart): number {
-  const count = countable(p).length;
-  if (!count) return 0;
+/**
+ * What an assignment is worth, in percent: its share of its part's weight, plus what excused work gave up. Which grades
+ * will be dropped isn't known yet, so it goes by the ones without a weight of their own, then the lightest.
+ */
+export function worth(book: Gradebook, p: BookPart, a: Assignment): number {
+  if (a.excused) return 0;
+  const all = countable(p);
+  const weights = shares(p);
+  const counts = [...all].sort((x, y) => Number(x.weight === undefined) - Number(y.weight === undefined) || weights.get(y.id)! - weights.get(x.id)!).slice(0, kept(all.length, p.dropLowest));
   const live = weightTotal(book.parts.filter((x) => countable(x).length));
-  return (p.weight * (weightTotal(book.parts) / live)) / kept(count, p.dropLowest);
+  return (p.weight * (weightTotal(book.parts) / live) * weights.get(a.id)!) / counts.reduce((n, x) => n + weights.get(x.id)!, 0);
 }
 
 export interface Placed { assignment: Assignment; part: BookPart }
@@ -119,11 +162,12 @@ export const ungraded = (book: Gradebook): Placed[] => placed(book).filter(({ as
 
 /** The ungraded assignment worth the most (the last of them on a tie): usually the final. */
 export const biggestLeft = (book: Gradebook): Placed | null =>
-  ungraded(book).reduce<Placed | null>((best, x) => (!best || worthEach(book, x.part) >= worthEach(book, best.part) ? x : best), null);
+  ungraded(book).reduce<Placed | null>((best, x) => (!best || worth(book, x.part, x.assignment) >= worth(book, best.part, best.assignment) - DUST ? x : best), null);
 
 /** A part's graded work from the lowest grade up, split into what is dropped and what counts. */
 function split(p: BookPart): { dropped: Assignment[]; counts: Assignment[] } {
-  const graded = countable(p).filter((a) => a.grade).sort((a, b) => percentOf(a)! - percentOf(b)!);
+  const weighed = (a: Assignment): Weighed => ({ percent: percentOf(a)!, weight: shares(p).get(a.id)! });
+  const graded = countable(p).filter((a) => a.grade).sort((a, b) => lowestFirst(weighed(a), weighed(b)));
   const at = graded.length ? graded.length - kept(graded.length, p.dropLowest) : 0;
   return { dropped: graded.slice(0, at), counts: graded.slice(at) };
 }
@@ -146,21 +190,15 @@ export function replacedGrades(book: Gradebook): Map<ID, { by: BookPart; percent
 /** What a goal asks for: a percentage, nothing (it is safe whatever happens), or more than 100% can give. */
 export type Need = { kind: "need"; percent: number } | { kind: "safe" } | { kind: "out"; best: number };
 
-/** Room for the tiny errors of decimal numbers. */
-const DUST = 1e-6;
-
-/** The lowest whole percentage that takes `final` to the goal. A higher grade never lowers a final one, so halving finds it. */
+/**
+ * The lowest whole percentage from which the goal is always reached. It counts down from 100, because a higher grade can
+ * cost a little: with unequal weights, it can make a heavier grade the lowest one that is dropped.
+ */
 function solve(final: (percent: number) => number, goal: number): Need {
-  if (final(0) >= goal - DUST) return { kind: "safe" };
   if (final(100) < goal - DUST) return { kind: "out", best: final(100) };
-  let low = 0;
-  let high = 100;
-  for (let i = 0; i < 40; i++) {
-    const middle = (low + high) / 2;
-    if (final(middle) >= goal) high = middle;
-    else low = middle;
-  }
-  return { kind: "need", percent: Math.min(100, Math.ceil(high - DUST)) };
+  let percent = 100;
+  while (percent > 0 && final(percent - 1) >= goal - DUST) percent--;
+  return percent ? { kind: "need", percent } : { kind: "safe" };
 }
 
 /** What one assignment has to get for the class to finish on `goal`, while the rest goes as in `finalWith`. */

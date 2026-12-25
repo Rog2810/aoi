@@ -97,7 +97,7 @@ const CHECKS: { [K in Exclude<TableName, "meta">]: Checks<Tables[K]> } = {
     parts: listOf(shape<ClassPart>({ id, name: text, weight: number, dropLowest: number, replacedBy: maybe(id) })),
   },
   assignments: {
-    ...base, classId: id, partId: id, title: text, dueDate: maybe(day), excused: maybe(flag), order: number,
+    ...base, classId: id, partId: id, title: text, dueDate: maybe(day), excused: maybe(flag), weight: maybe((v) => number(v) && (v as number) > 0), order: number,
     grade: maybe((v) => shape<NonNullable<Assignment["grade"]>>({ score: number, outOf: number, day })(v) && areMarks(v as Marks)),
   },
 };

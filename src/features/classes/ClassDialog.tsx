@@ -1,6 +1,6 @@
 "use client";
 import { useRef, useState, type FormEvent } from "react";
-import { createClass, deletedBy, updateClass, type ClassInput } from "@/core/commands/classes";
+import { CLASS_LIMITS, createClass, deletedBy, slotsOf, updateClass, type ClassInput } from "@/core/commands/classes";
 import { weightTotal } from "@/core/grades";
 import { CATEGORY_COLORS, type ID } from "@/core/model";
 import type { Snapshot } from "@/core/snapshot";
@@ -8,6 +8,7 @@ import { useDispatch } from "@/store/react";
 import { Button, Dialog, Divider, Field, FieldError, formStyles } from "@/ui/parts";
 import { Select } from "@/ui/pickers";
 import { ClassMark } from "./bits";
+import OwnWeights from "./OwnWeights";
 import { useReorder } from "./useReorder";
 import { decimal, nextClassColor, numberOf, titleList, weightNote } from "./view";
 import s from "./classes.module.css";
@@ -30,8 +31,11 @@ export default function ClassDialog({ open, ...rest }: Props) {
   );
 }
 
-/** One line of the "How it's graded" table, as typed. `key` tells lines apart; `id` is set for a part that already exists. */
-interface PartRow { key: string; id?: ID; name: string; weight: string; count: string; dropLowest: string }
+/**
+ * One line of the "How it's graded" table, as typed. `key` tells lines apart; `id` is set for a part that already exists.
+ * `own` has the weights typed for single assignments, by their key in slotsOf, and `open` shows the boxes for them.
+ */
+interface PartRow { key: string; id?: ID; name: string; weight: string; count: string; dropLowest: string; own: Record<string, string>; open: boolean }
 
 /** "Midterm is replaced by Final exam if higher". Both are keys of part lines. */
 interface Swap { key: string; part: string; by: string }
@@ -56,14 +60,17 @@ function ClassForm({ snap, editing, onClose, onSaved }: Omit<Props, "open">) {
   const existing = snap.classes.find((c) => c.id === editing);
   const inPart = (id: ID) => snap.assignments.filter((a) => a.partId === id);
   const nextKey = useRef(0);
-  const row = (name: string, weight: string, count: string): PartRow => ({ key: `new-${nextKey.current++}`, name, weight, count, dropLowest: "0" });
+  const row = (name: string, weight: string, count: string): PartRow => ({ key: `new-${nextKey.current++}`, name, weight, count, dropLowest: "0", own: {}, open: false });
   const [form, setForm] = useState(() => ({
     name: existing?.name ?? "",
     code: existing?.code ?? "",
     color: existing?.color ?? nextClassColor(snap),
     goal: existing ? (existing.goal === undefined ? "" : decimal(existing.goal)) : "80",
     parts: existing
-      ? existing.parts.map((p): PartRow => ({ key: p.id, id: p.id, name: p.name, weight: String(p.weight), count: String(inPart(p.id).length), dropLowest: String(p.dropLowest) }))
+      ? existing.parts.map((p): PartRow => {
+        const own = Object.fromEntries(inPart(p.id).flatMap((a) => (a.weight === undefined ? [] : [[a.id, String(a.weight)]])));
+        return { key: p.id, id: p.id, name: p.name, weight: String(p.weight), count: String(inPart(p.id).length), dropLowest: String(p.dropLowest), own, open: Object.keys(own).length > 0 };
+      })
       : [row("Assignments", "60", "5"), row("Final exam", "40", "1")],
     swaps: (existing?.parts ?? []).flatMap((p): Swap[] =>
       p.replacedBy && existing?.parts.some((x) => x.id === p.replacedBy) ? [{ key: p.id, part: p.id, by: p.replacedBy }] : []),
@@ -86,6 +93,13 @@ function ClassForm({ snap, editing, onClose, onSaved }: Omit<Props, "open">) {
   const gone = existing ? deletedBy(snap, existing, form.parts.map((p) => ({ id: p.id, count: numberOf(p.count) || inPart(p.id ?? "").length }))) : [];
   const common = COMMON.filter((name) => !form.parts.some((p) => p.name.trim().toLowerCase() === name.toLowerCase())).slice(0, COMMON_SHOWN);
 
+  /** The assignments a line stands for, when there are several to weigh. */
+  const slotsIn = (p: PartRow) => {
+    const count = numberOf(p.count);
+    return Number.isInteger(count) && count > 1 && count <= CLASS_LIMITS.perPart ? slotsOf(snap, { id: p.id, name: partName(p), count }) : [];
+  };
+  const ownOf = (p: PartRow) => Object.fromEntries(slotsIn(p).flatMap(({ key }) => (p.own[key]?.trim() ? [[key, numberOf(p.own[key])]] : [])));
+
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     const replacerAt = (key: string) => {
@@ -97,7 +111,7 @@ function ClassForm({ snap, editing, onClose, onSaved }: Omit<Props, "open">) {
       code: form.code,
       color: form.color,
       goal: form.goal.trim() === "" ? undefined : numberOf(form.goal),
-      parts: form.parts.map((p) => ({ id: p.id, name: p.name, weight: numberOf(p.weight), count: numberOf(p.count), dropLowest: p.dropLowest.trim() === "" ? 0 : numberOf(p.dropLowest), replacedBy: replacerAt(p.key) })),
+      parts: form.parts.map((p) => ({ id: p.id, name: p.name, weight: numberOf(p.weight), count: numberOf(p.count), dropLowest: p.dropLowest.trim() === "" ? 0 : numberOf(p.dropLowest), replacedBy: replacerAt(p.key), weights: ownOf(p) })),
     };
     const id = editing ?? crypto.randomUUID();
     const r = await dispatch(editing ? updateClass : createClass, { id, ...input });
@@ -130,19 +144,29 @@ function ClassForm({ snap, editing, onClose, onSaved }: Omit<Props, "open">) {
 
       <Divider label="How it’s graded" />
       <div ref={order.list} className={s.parts} role="group" aria-label="How it’s graded">
-        <div className={s.partsHead} aria-hidden="true"><span /><span>Part</span><span>Weight %</span><span>How many</span><span>Drop low</span><span /></div>
+        <div className={s.partsHead} aria-hidden="true"><span /><span>Part</span><span>Weight %</span><span>How many</span><span>Drop low</span><span /><span /></div>
         {form.parts.map((p) => {
           const name = partName(p);
           const graded = p.id !== undefined && inPart(p.id).some((a) => a.grade);
+          const slots = slotsIn(p);
+          const single = `cl-${p.key}-own`;
           return (
-            <div key={p.key} className={`${s.partRow} ${order.held === p.key ? s.heldPart : ""}`} data-line="">
-              <button type="button" className={s.grip} aria-label={`Move ${name}`} aria-describedby="cl-move-keys" title="Drag to reorder" disabled={form.parts.length === 1}
-                onPointerDown={(e) => order.start(e, p.key)} onKeyDown={(e) => order.onKey(e, p.key)} />
-              <input className={s.input} aria-label="Part" placeholder="Labs" autoComplete="off" value={p.name} onChange={(e) => setPart(p.key, { name: e.target.value })} />
-              <span data-label="Weight %"><input className={s.input} inputMode="decimal" autoComplete="off" aria-label={`${name}: weight in percent`} value={p.weight} onChange={(e) => setPart(p.key, { weight: e.target.value })} /></span>
-              <span data-label="How many"><input className={s.input} inputMode="numeric" autoComplete="off" aria-label={`${name}: how many`} value={p.count} onChange={(e) => setPart(p.key, { count: e.target.value })} /></span>
-              <span data-label="Drop lowest"><input className={s.input} inputMode="numeric" autoComplete="off" aria-label={`${name}: how many of the lowest are dropped`} value={p.dropLowest} onChange={(e) => setPart(p.key, { dropLowest: e.target.value })} /></span>
-              <Button icon="close" aria-label={`Remove ${name}`} title={graded ? "It has grades" : undefined} disabled={graded || form.parts.length === 1} onClick={() => removePart(p.key)} />
+            <div key={p.key} className={`${s.partLine} ${order.held === p.key ? s.heldPart : ""}`} data-line="">
+              <div className={s.partRow}>
+                <button type="button" className={s.grip} aria-label={`Move ${name}`} aria-describedby="cl-move-keys" title="Drag to reorder" disabled={form.parts.length === 1}
+                  onPointerDown={(e) => order.start(e, p.key)} onKeyDown={(e) => order.onKey(e, p.key)} />
+                <input className={s.input} aria-label="Part" placeholder="Labs" autoComplete="off" value={p.name} onChange={(e) => setPart(p.key, { name: e.target.value })} />
+                <span data-label="Weight %"><input className={s.input} inputMode="decimal" autoComplete="off" aria-label={`${name}: weight in percent`} value={p.weight} onChange={(e) => setPart(p.key, { weight: e.target.value })} /></span>
+                <span data-label="How many"><input className={s.input} inputMode="numeric" autoComplete="off" aria-label={`${name}: how many`} value={p.count} onChange={(e) => setPart(p.key, { count: e.target.value })} /></span>
+                <span data-label="Drop lowest"><input className={s.input} inputMode="numeric" autoComplete="off" aria-label={`${name}: how many of the lowest are dropped`} value={p.dropLowest} onChange={(e) => setPart(p.key, { dropLowest: e.target.value })} /></span>
+                {slots.length ? (
+                  <Button icon={p.open ? "up" : "down"} aria-label={`${name}: weight of each one`} title="Weight of each one" aria-expanded={p.open} aria-controls={p.open ? single : undefined} onClick={() => setPart(p.key, { open: !p.open })} />
+                ) : <span />}
+                <Button icon="close" aria-label={`Remove ${name}`} title={graded ? "It has grades" : undefined} disabled={graded || form.parts.length === 1} onClick={() => removePart(p.key)} />
+              </div>
+              {p.open && slots.length > 0 && (
+                <OwnWeights id={single} name={name} weight={numberOf(p.weight)} dropLowest={numberOf(p.dropLowest) || 0} slots={slots} own={p.own} onChange={(own) => setPart(p.key, { own })} />
+              )}
             </div>
           );
         })}

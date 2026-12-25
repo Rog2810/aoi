@@ -2,7 +2,7 @@
 import { isDateKey } from "../../lib/dates";
 import { ChangeBuilder } from "../changeset";
 import { done, fail, stamp, todayOf, touch, type Command, type Ctx } from "../command";
-import { areMarks, type Marks } from "../grades";
+import { areMarks, evenShare, type Marks } from "../grades";
 import { CATEGORY_COLORS, type Assignment, type CategoryColor, type ClassPart, type DateKey, type ID, type SchoolClass, type Task } from "../model";
 import type { Snapshot } from "../snapshot";
 
@@ -18,6 +18,8 @@ export interface PartInput {
   dropLowest: number;
   /** The part that replaces its lowest grade when higher, as a place in the list of parts: a new part has no id yet. */
   replacedBy?: number;
+  /** The assignments with a weight of their own, by their key in `slotsOf`. The others share what is left evenly. */
+  weights?: Record<string, number>;
 }
 export interface ClassInput {
   name: string;
@@ -29,6 +31,14 @@ export interface ClassInput {
 
 const inPart = (snap: Snapshot, partId: ID | undefined) => (partId ? snap.assignments.filter((a) => a.partId === partId) : []);
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/** What is wrong with the own weights in a part (undefined = none of its own), or null. They may add up to too little: grades.ts scales them. */
+function weightsProblem(partWeight: number, own: (number | undefined)[]): string | null {
+  const set = own.filter((w) => w !== undefined);
+  if (set.some((w) => !(w > 0 && w <= partWeight))) return `enter weights above 0, up to the ${partWeight}% of the whole part.`;
+  if (set.length && set.length < own.length && evenShare(partWeight, own.length, 0, set) === null) return `the weights you gave take up all ${partWeight}%, so nothing is left for the rest.`;
+  return null;
+}
 
 /** The first thing wrong with how a class is graded, or null. */
 function partsProblem(parts: PartInput[], snap: Snapshot): string | null {
@@ -47,6 +57,8 @@ function partsProblem(parts: PartInput[], snap: Snapshot): string | null {
       return p.count === 1 ? `${name}: there is only one, so none can be dropped.` : `${name}: at least one has to count, so drop ${p.count - 1} at most.`;
     }
     if (p.replacedBy !== undefined && (p.replacedBy === i || !parts[p.replacedBy])) return `${name}: choose another part to replace it.`;
+    const weights = p.weights && p.count > 1 ? weightsProblem(p.weight, slotsOf(snap, p).map((x) => p.weights?.[x.key])) : null;
+    if (weights) return `${name}: ${weights}`;
   }
   return null;
 }
@@ -93,6 +105,16 @@ export function surplus(snap: Snapshot, partId: ID, count: number): Assignment[]
   return [...open.filter(blank), ...open.filter((a) => !blank(a))].slice(0, Math.max(0, all.length - count));
 }
 
+/** The assignments a part will have once it is saved with this name and count. A new one has no id yet, so it goes by its place: "new-1". */
+export function slotsOf(snap: Snapshot, p: { id?: ID; name: string; count: number }): { key: string; title: string }[] {
+  const have = inPart(snap, p.id);
+  const gone = new Set(p.id ? surplus(snap, p.id, p.count) : []);
+  return [
+    ...have.filter((a) => !gone.has(a)).map((a) => ({ key: a.id, title: a.title })),
+    ...newTitles(p.name.trim(), Math.max(0, p.count - have.length), have.map((a) => a.title)).map((title, n) => ({ key: `new-${n + 1}`, title })),
+  ];
+}
+
 /** Everything saving these parts would delete, in the class's order: what doesn't fit any more, and what was in the removed parts. */
 export function deletedBy(snap: Snapshot, c: SchoolClass, parts: { id?: ID; count: number }[]): Assignment[] {
   return c.parts.flatMap((old) => {
@@ -108,16 +130,19 @@ function dropAssignments(ctx: Ctx, b: ChangeBuilder, ids: Set<ID>) {
   for (const t of ctx.snap.tasks) if (t.assignmentId && ids.has(t.assignmentId)) b.put("tasks", { ...touch(t, ctx), assignmentId: undefined });
 }
 
-/** The parts to save, with ids for new ones, and new assignments up to each part's count. */
+/** The parts to save, with ids for new ones, new assignments up to each part's count, and the weights assignments have of their own. */
 function saveParts(ctx: Ctx, b: ChangeBuilder, classId: ID, inputs: PartInput[]): ClassPart[] {
   const parts = inputs.map((p) => {
     const part: ClassPart = { id: p.id ?? ctx.newId(), name: p.name.trim(), weight: p.weight, dropLowest: p.dropLowest };
     const have = inPart(ctx.snap, p.id);
     const last = Math.max(0, ...have.map((a) => a.order));
-    const missing = p.count - have.length;
-    if (missing > 0) {
-      newTitles(part.name, missing, have.map((a) => a.title)).forEach((title, n) =>
-        b.put("assignments", { id: ctx.newId(), ...stamp(ctx), classId, partId: part.id, title, order: last + n + 1 }));
+    let added = 0;
+    for (const { key, title } of slotsOf(ctx.snap, p)) {
+      // The only one in a part always has the whole weight.
+      const weight = p.count > 1 ? p.weights?.[key] : undefined;
+      const old = have.find((a) => a.id === key);
+      if (!old) b.put("assignments", { id: ctx.newId(), ...stamp(ctx), classId, partId: part.id, title, weight, order: last + ++added });
+      else if (old.weight !== weight) b.put("assignments", { ...touch(old, ctx), weight });
     }
     return part;
   });
@@ -173,6 +198,8 @@ export interface AssignmentInput {
   partId: ID;
   title: string;
   dueDate?: DateKey;
+  /** Its own weight. Missing, it shares what is left of the part's weight with the others. */
+  weight?: number;
 }
 
 const NO_ASSIGNMENT = "That assignment no longer exists.";
@@ -194,6 +221,12 @@ export const saveAssignment: Command<AssignmentInput & { id?: ID }> = (ctx, { id
   if (!c.parts.some((p) => p.id === i.partId)) fields.partId = "Choose one of the class’s parts.";
   else if ((!existing || moving) && inPart(ctx.snap, i.partId).length >= CLASS_LIMITS.perPart) fields.partId = `That part already has ${CLASS_LIMITS.perPart}.`;
   else if (moving && inPart(ctx.snap, existing.partId).length === 1) fields.partId = `It’s the only one in ${c.parts.find((p) => p.id === existing.partId)?.name ?? "its part"}. Change the parts with Edit class instead.`;
+  const part = c.parts.find((p) => p.id === i.partId);
+  const others = inPart(ctx.snap, i.partId).filter((a) => a.id !== id);
+  // The only one in a part always has the whole weight.
+  const weight = others.length ? i.weight : undefined;
+  const wrong = part && weight !== undefined && weightsProblem(part.weight, [weight, ...others.map((a) => a.weight)]);
+  if (wrong) fields.weight = `${wrong[0].toUpperCase()}${wrong.slice(1)}`;
   if (Object.keys(fields).length) return fail("Check the highlighted fields.", fields);
 
   return done(new ChangeBuilder().put("assignments", {
@@ -202,6 +235,7 @@ export const saveAssignment: Command<AssignmentInput & { id?: ID }> = (ctx, { id
     partId: i.partId,
     title,
     dueDate: i.dueDate || undefined,
+    weight,
     order: existing && !moving ? existing.order : lastOrder(ctx.snap, i.partId) + 1,
   }));
 };

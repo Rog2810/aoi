@@ -4,7 +4,7 @@ import { createTask, updateTask } from "../../src/core/commands/tasks";
 import { average, gradebooks } from "../../src/core/grades";
 import { emptySnapshot, type Snapshot } from "../../src/core/snapshot";
 import { compareByTime, dayAxis, gradeAxis, gradePoints, timeAxis, type Point } from "../../src/features/classes/chart";
-import { choiceOf, classChoices, classUrl, comingUp, countChoices, decimal, fillFrom, findAssignment, goalNote, inSentence, linkFrom, nextClassColor, numberOf, roughDuration, taskNote, taskStart, titleList, waitingForGrades, weightNote } from "../../src/features/classes/view";
+import { choiceOf, classChoices, classUrl, comingUp, countChoices, decimal, fillFrom, findAssignment, goalNote, inSentence, linkFrom, nextClassColor, numberOf, ownWeightsNote, roughDuration, taskNote, taskStart, titleList, waitingForGrades, weightNote } from "../../src/features/classes/view";
 import { ok, session, task } from "../core/helpers";
 
 const today = "2026-12-01";
@@ -19,6 +19,23 @@ const start = () => {
   s = ok(s, createClass, { id: "his", name: "History", color: "clay", parts: [{ name: "Essay", weight: 100, count: 1, dropLowest: 0 }] });
   return s;
 };
+
+describe("the note under single weights", () => {
+  it("says what the typed ones leave for the others", () => {
+    expect(ownWeightsNote(70, 9, 0, [])).toMatch(/^7\.8% each/);
+    expect(ownWeightsNote(70, 9, 0, [9.8, 9.8, 8.4])).toBe("The other 6 get 7% each.");
+    expect(ownWeightsNote(70, 10, 1, [9.8, 9.8, 8.4])).toBe("The other 7 get 7% each.");
+    expect(ownWeightsNote(70, 2, 0, [30])).toBe("The other one gets 40%.");
+    expect(ownWeightsNote(70, 3, 0, [30, 40])).toBe("Nothing is left for the other one.");
+  });
+  it("says when they don't fit", () => {
+    expect(ownWeightsNote(70, 2, 0, [30, 40])).toBe("They add up to 70%.");
+    expect(ownWeightsNote(40, 3, 0, [13.3, 13.3, 13.3])).toBe("They add up to 39.9%, so they’re scaled to fit 40%.");
+    expect(ownWeightsNote(40, 3, 1, [20, 20, 20])).toBe("They add up to 40% without the dropped.");
+    for (const bad of [0, 98, NaN]) expect(ownWeightsNote(70, 9, 0, [bad])).toBe("Use weights above 0, up to 70%.");
+    expect(ownWeightsNote(NaN, 9, 0, [5])).toMatch(/whole part a weight first/);
+  });
+});
 
 describe("the lists on the Classes page", () => {
   it("sorts dated work into coming up and waiting for a grade", () => {

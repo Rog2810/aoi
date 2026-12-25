@@ -20,7 +20,7 @@ import s from "./classes.module.css";
 const LIST_GUIDE: GuideStep[] = [
   { target: "classes-cards", title: "Your classes", body: "Your average so far in each class, from graded work only: anything without a grade is left out, not counted as zero. Beside it is what you need on the biggest thing left to reach your goal. Click a card to open the class." },
   { target: "classes-aside", title: "What needs you", body: "Got these back? lists finished work that is past its due date and has no grade yet. Coming up lists what is due next in every class. Click one to add its grade or see its tasks." },
-  { target: "classes-new", title: "New class", body: "Copy how it’s graded from the syllabus: each part, its weight, and how many of its lowest grades are dropped. Drag a part by its dots to reorder it. If a final can replace a midterm, add that under the parts: it only happens when it helps you. You can change all of it later." },
+  { target: "classes-new", title: "New class", body: "Copy how it’s graded from the syllabus: each part, its weight, and how many of its lowest grades are dropped. If one lab or quiz is worth more than the others, open its part with the arrow and type its weight. Drag a part by its dots to reorder it. If a final can replace a midterm, add that under the parts: it only happens when it helps you. You can change all of it later." },
 ];
 /** The guide of one class. */
 const CLASS_GUIDE: GuideStep[] = [

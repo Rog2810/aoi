@@ -37,7 +37,7 @@ const full: Snapshot = {
   classes: [{ id: "k", ...stamp, name: "Biology", code: "BIO 101", color: "slate", goal: 85, order: 1, parts: [{ id: "kp", name: "Labs", weight: 25, dropLowest: 1, replacedBy: "kq" }, { id: "kq", name: "Final", weight: 75, dropLowest: 0 }] }],
   assignments: [
     { id: "q", ...stamp, classId: "k", partId: "kp", title: "Lab 1", dueDate: "2026-12-10", grade: { score: 18, outOf: 20, day: "2026-12-12" }, order: 1 },
-    { id: "q2", ...stamp, classId: "k", partId: "kp", title: "Lab 2", excused: true, order: 2 },
+    { id: "q2", ...stamp, classId: "k", partId: "kp", title: "Lab 2", excused: true, weight: 9.8, order: 2 },
   ],
   timer: { id: "timer", sessionId: "s1", runningSince: null, bankedSeconds: 720, lastActiveAt: "2026-12-01T11:50:00.000Z" },
   queue: { id: "queue", day: "2026-12-01", skipped: ["s3"], pinnedId: "s1" },

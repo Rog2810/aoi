@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { assignmentMinutes, assignmentTasks, assignmentType, classMinutes, isWaitingForGrade, partType, usualMinutes } from "../../src/core/classWork";
 import {
-  createClass, deleteAssignment, deleteClass, deletedBy, newTitles, restoreAssignment, saveAssignment, setExcused, setGrade, updateClass, type ClassInput, type PartInput,
+  createClass, deleteAssignment, deleteClass, deletedBy, newTitles, restoreAssignment, saveAssignment, setExcused, setGrade, slotsOf, updateClass, type ClassInput, type PartInput,
 } from "../../src/core/commands/classes";
 import { brokenLinks, clearAllData, isEmptyData, removeBrokenLinks } from "../../src/core/commands/data";
 import { createTask, deleteTask, updateTask, type TaskEdit, type TaskInput } from "../../src/core/commands/tasks";
@@ -121,6 +121,51 @@ describe("editing a class", () => {
     const s = start();
     expect(err(s, updateClass, { ...edited(s), id: "nope" }).error).toMatch(/no longer exists/);
     expect(err(s, updateClass, edited(s, (p) => [{ ...p[0], id: "nope" }, p[1]])).error).toMatch(/parts no longer exists/);
+  });
+});
+
+describe("weights of single assignments", () => {
+  const weights = (s: Snapshot, name = "Quizzes") => gradebooks(s)[0].parts.find((p) => p.name === name)!.assignments.map((a) => a.weight);
+  const withOwn = (s: Snapshot, own: Record<string, number>) => edited(s, (p) => [{ ...p[0], weights: own }, p[1]]);
+
+  it("saves them with the class, also for assignments that are still to be made", () => {
+    const s = ok(emptySnapshot(), createClass, { id: "x", ...input({ parts: [part("Labs", 70, 9, { weights: { "new-7": 9.8, "new-8": 9.8, "new-9": 8.4 } }), part("Final", 30, 1, { weights: { "new-1": 5 } })] }) });
+    expect(weights(s, "Labs")).toEqual([...Array(6).fill(undefined), 9.8, 9.8, 8.4]);
+    expect(weights(s, "Final")).toEqual([undefined]); // the only one always has it all
+  });
+  it("changes only what is different, and leaving one out makes it even again", () => {
+    const s = start();
+    const next = ok(s, updateClass, withOwn(s, { [idOf(s, "Quiz 2")]: 20 }));
+    expect(weights(next)).toEqual([undefined, 20, undefined]);
+    expect(next.assignments.filter((a) => a.title !== "Quiz 2")).toEqual(s.assignments.filter((a) => a.title !== "Quiz 2"));
+    expect(weights(ok(next, updateClass, withOwn(next, {})))).toEqual([undefined, undefined, undefined]);
+  });
+  it("lists what a part will have when it grows or shrinks", () => {
+    const s = start();
+    const quizzes = { id: s.classes[0].parts[0].id, name: "Quizzes" };
+    expect(slotsOf(s, { ...quizzes, count: 2 }).map((x) => x.title)).toEqual(["Quiz 1", "Quiz 2"]);
+    expect(slotsOf(s, { ...quizzes, count: 4 }).at(-1)).toEqual({ key: "new-1", title: "Quiz 4" });
+    const next = ok(s, updateClass, edited(s, (p) => [{ ...p[0], count: 4, weights: { "new-1": 25 } }, p[1]]));
+    expect(weights(next)).toEqual([undefined, undefined, undefined, 25]);
+  });
+  it("explains what is wrong", () => {
+    const s = start();
+    const [one, two, three] = ["Quiz 1", "Quiz 2", "Quiz 3"].map((t) => idOf(s, t));
+    for (const w of [0, -1, NaN, 41]) expect(err(s, updateClass, withOwn(s, { [one]: w })).fields?.parts).toMatch(/Quizzes: enter weights above 0, up to the 40%/);
+    expect(err(s, updateClass, withOwn(s, { [one]: 20, [two]: 20 })).fields?.parts).toMatch(/nothing is left/);
+    expect(weights(ok(s, updateClass, withOwn(s, { [one]: 13.3, [two]: 13.3, [three]: 13.3 })))).toEqual([13.3, 13.3, 13.3]);
+  });
+  it("can be set on the assignment itself, and doesn't follow it to another part by itself", () => {
+    let s = start();
+    const [quizzes, final] = s.classes[0].parts;
+    const quiz = { id: idOf(s, "Quiz 1"), classId: "bio", partId: quizzes.id, title: "Quiz 1" };
+    s = ok(s, saveAssignment, { ...quiz, weight: 25 });
+    expect(weights(s)).toEqual([25, undefined, undefined]);
+    expect(weights(ok(s, setGrade, { id: quiz.id, marks: { score: 8, outOf: 10 } }))[0]).toBe(25);
+    expect(err(s, saveAssignment, { ...quiz, weight: 40 }).fields?.weight).toMatch(/^The weights you gave take up all 40%/);
+    expect(err(s, saveAssignment, { ...quiz, weight: 0 }).fields).toHaveProperty("weight");
+    expect(weights(ok(s, saveAssignment, { ...quiz, partId: final.id }), "Final exam")).toEqual([undefined, undefined]);
+    expect(ok(s, saveAssignment, { id: idOf(s, "Final exam"), classId: "bio", partId: final.id, title: "Final exam", weight: 10 }).assignments.at(-1)!.weight).toBeUndefined();
   });
 });
 

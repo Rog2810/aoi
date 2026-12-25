@@ -4,7 +4,7 @@
  */
 import { assignmentTasks, isWaitingForGrade, linkOf, partType } from "@/core/classWork";
 import type { ClassLink } from "@/core/commands/classes";
-import { biggestLeft, gradebooks, neededOn, percentOf, placed, ungraded, worthEach, type Gradebook, type Need, type Placed } from "@/core/grades";
+import { biggestLeft, evenShare, gradebooks, neededOn, percentOf, placed, ungraded, weightTotal, worth, type Gradebook, type Need, type Placed } from "@/core/grades";
 import { CATEGORY_COLORS, type Assignment, type CategoryColor, type DateKey, type ID, type Task } from "@/core/model";
 import type { Snapshot } from "@/core/snapshot";
 import { duration } from "@/ui/format";
@@ -72,6 +72,23 @@ export function weightNote(total: number): string {
     : `That’s ${off}% too much. Until it’s fixed, grades are worked out of ${decimal(total)}.`;
 }
 
+/** Under the weights of a part's assignments in the class form: what the ones typed so far (`own`) leave for the others. */
+export function ownWeightsNote(weight: number, count: number, dropLowest: number, own: number[]): string {
+  if (!(weight > 0)) return "Give the whole part a weight first.";
+  if (own.some((w) => !(w > 0 && w <= weight))) return `Use weights above 0, up to ${decimal(weight)}%.`;
+  const share = evenShare(weight, count, dropLowest, own);
+  const others = count - own.length;
+  if (!own.length) return `${decimal(share!)}% each. Type a weight where one is different.`;
+  if (others) {
+    if (share === null) return `Nothing is left for the other ${others === 1 ? "one" : others}.`;
+    return others === 1 ? `The other one gets ${decimal(share)}%.` : `The other ${others} get ${decimal(share)}% each.`;
+  }
+  // The dropped ones come on top of the part's weight.
+  const total = weightTotal([...own].sort((a, b) => b - a).slice(0, Math.max(1, count - dropLowest)).map((w) => ({ weight: w })));
+  const sum = `They add up to ${total}%${dropLowest > 0 ? " without the dropped" : ""}`;
+  return total === weight ? `${sum}.` : `${sum}, so they’re scaled to fit ${decimal(weight)}%.`;
+}
+
 /** "Quiz 5, Quiz 6 and 2 more" */
 export function titleList(list: Assignment[]): string {
   const names = list.slice(0, list.length > 4 ? 3 : 4).map((a) => a.title);
@@ -127,7 +144,7 @@ export function countChoices(snap: Snapshot, classId: ID): Choice[] {
   const isOpen = new Set(open.map((x) => x.assignment.id));
   return [
     { value: "", label: "Not graded" },
-    ...open.map(({ assignment: a, part }) => ({ value: a.id, label: a.title, hint: `${decimal(worthEach(book, part))}%` })),
+    ...open.map(({ assignment: a, part }) => ({ value: a.id, label: a.title, hint: `${decimal(worth(book, part, a))}%` })),
     ...book.parts.map((p) => ({ value: NEW_IN + p.id, label: `New one in ${p.name}` })),
     ...placed(book).filter((x) => !isOpen.has(x.assignment.id)).map(({ assignment: a }) => ({ value: a.id, label: a.title, hint: a.excused ? "Excused" : `Graded ${decimal(percentOf(a) ?? 0)}%` })),
   ];

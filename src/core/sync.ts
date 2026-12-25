@@ -82,7 +82,7 @@ const TOGETHER: { [K in TableName]?: string[][] } = {
   slots: [["sessionId", "date", "startMinute", "endMinute"]],
   events: [["date", "startMinute", "endMinute", "recurrence", "repeatUntil"]],
   reminders: [["lastDoneDay", "previousDoneDay"]],
-  assignments: [["classId", "partId"]],
+  assignments: [["classId", "partId", "weight"]],
 };
 const STAMPS = ["id", "createdAt", "updatedAt", "rev"];
 const WORK = ["workedMinutes", "workedByDay", "closed"];

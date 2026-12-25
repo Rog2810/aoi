@@ -137,7 +137,7 @@ export interface Project extends Base {
   weeklyTargetMinutes?: number;
 }
 
-/** One part of how a class is graded: "Labs, 25%, the lowest one dropped". Its assignments share the weight evenly. */
+/** One part of how a class is graded: "Labs, 25%, the lowest one dropped". Its assignments share the weight evenly, unless some have their own. */
 export interface ClassPart {
   id: ID;
   name: string;
@@ -170,6 +170,8 @@ export interface Assignment extends Base {
   grade?: { score: number; outOf: number; day: DateKey };
   /** Left out of the grade altogether. */
   excused?: boolean;
+  /** Its own weight, in percent of the final grade like its part's. Without one it shares what is left of its part's weight. */
+  weight?: number;
   /** Its place within its part. */
   order: number;
 }

@@ -44,8 +44,14 @@ export function useReorder<T extends { key: string }>(items: T[], onChange: (ite
 
     const onMove = (ev: PointerEvent) => {
       // The line the pointer is level with. Past either end, that's the first or the last.
-      const below = lines().findIndex((el) => ev.clientY < el.getBoundingClientRect().bottom);
-      move(key, below < 0 ? latest.current.items.length - 1 : below);
+      const boxes = lines().map((el) => el.getBoundingClientRect());
+      const below = boxes.findIndex((box) => ev.clientY < box.bottom);
+      const to = below < 0 ? boxes.length - 1 : below;
+      const from = latest.current.items.findIndex((x) => x.key === key);
+      // Next to a taller line, wait until the pointer will still be on this one after they trade places. Otherwise they'd flicker.
+      const size = boxes[from]?.height ?? 0;
+      const early = to > from ? ev.clientY < boxes[to].bottom - size : to < from && ev.clientY > boxes[to].top + size;
+      move(key, early ? to - Math.sign(to - from) : to);
     };
     const finish = () => {
       window.removeEventListener("pointermove", onMove);

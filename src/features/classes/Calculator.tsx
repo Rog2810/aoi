@@ -1,6 +1,6 @@
 "use client";
 import { useState, type CSSProperties, type ReactNode } from "react";
-import { average, biggestLeft, expected, finalIfAll, finalWith, neededOn, neededOnAll, ungraded, worthEach, type Gradebook, type Tries } from "@/core/grades";
+import { average, biggestLeft, expected, finalIfAll, finalWith, neededOn, neededOnAll, ungraded, worth, type Gradebook, type Tries } from "@/core/grades";
 import { Button, Field } from "@/ui/parts";
 import { Select } from "@/ui/pickers";
 import { PercentBox } from "./bits";
@@ -56,7 +56,7 @@ export default function Calculator({ book, tries, onTries }: { book: Gradebook; 
           {(p) => <input {...p} inputMode="decimal" autoComplete="off" value={typedGoal} onChange={(e) => setGoalText(e.target.value)} />}
         </Field>
         <Field label="What do I need on" id="calc-target">
-          {(p) => <Select id={p.id} value={on.assignment.id} onChange={setTarget} options={left.map((x) => ({ value: x.assignment.id, label: x.assignment.title, hint: `${decimal(worthEach(book, x.part))}%` }))} />}
+          {(p) => <Select id={p.id} value={on.assignment.id} onChange={setTarget} options={left.map((x) => ({ value: x.assignment.id, label: x.assignment.title, hint: `${decimal(worth(book, x.part, x.assignment))}%` }))} />}
         </Field>
       </div>
       <div className={s.answers} aria-live="polite">
@@ -76,7 +76,7 @@ export default function Calculator({ book, tries, onTries }: { book: Gradebook; 
             <div key={a.id} className={s.slider}>
               <span className={s.text}>
                 <span className={s.name}><span>{a.title}</span></span>
-                <small>{tries[a.id] === undefined ? "expected" : "your number"} · worth {decimal(worthEach(book, part))}%</small>
+                <small>{tries[a.id] === undefined ? "expected" : "your number"} · worth {decimal(worth(book, part, a))}%</small>
               </span>
               <span className={s.sliderTrack}>
                 <input type="range" min={0} max={100} step={1} aria-label={`What if: ${a.title}`} aria-valuetext={`${decimal(value)}%`} value={Math.min(100, Math.round(value))}

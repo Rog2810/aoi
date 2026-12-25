@@ -52,7 +52,7 @@ Reminders are for things without a deadline that come round again, like watering
 - Your day can run past midnight. It ends at 4:00 AM unless you change that in Settings.
 
 ### Classes
-- Add a class with how it's graded: each part, its weight, and how many of the lowest grades are dropped. Drag the parts into the order you like. One grade can replace another when it’s higher, like a final replacing the midterm. Aoi works out your average from the work graded so far.
+- Add a class with how it's graded: each part, its weight, and how many of the lowest grades are dropped. When a few labs or quizzes are worth more or less than the rest, give just those a weight of their own. Drag the parts into the order you like. One grade can replace another when it’s higher, like a final replacing the midterm. Aoi works out your average from the work graded so far.
 - Set a goal and see what you need on the final to reach it. Move the sliders to try grades out without changing your real ones.
 - Make a task count for an assignment, then compare your grades with the time you put in.
 - When finished work is past its due date, Aoi lists it so you can add the grade.

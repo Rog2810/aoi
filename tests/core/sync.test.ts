@@ -126,6 +126,16 @@ describe("merging two devices", () => {
     expect([got.classes.length, got.assignments.length]).toEqual([1, 1]);
   });
 
+  it("keeps a weight set on one device and a grade entered on the other", () => {
+    const stamps = { createdAt: later.updatedAt, ...later };
+    const work = { id: "w", ...stamps, classId: "k", partId: "p", title: "Lab 1", order: 1 };
+    const parts = [{ id: "p", name: "Labs", weight: 100, dropLowest: 0 }];
+    const base = put(put(emptySnapshot(), "classes", { id: "k", ...stamps, name: "Bio", color: "sage", parts, order: 1 }), "assignments", work);
+    const grade = { score: 9, outOf: 10, day: "2026-12-01" };
+    const weighed = put(base, "assignments", { ...work, ...latest, weight: 9.8 });
+    expect(receive(base, weighed, put(base, "assignments", { ...work, ...latest, grade })).assignments[0]).toMatchObject({ weight: 9.8, grade });
+  });
+
   it("shares day end and week start, but each device keeps its own look", () => {
     const base = emptySnapshot();
     const mine = ok(base, updateSettings, { theme: "quiet", mode: "dark" });

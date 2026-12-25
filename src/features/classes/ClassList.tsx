@@ -1,5 +1,5 @@
 "use client";
-import { average, weightTotal, worthEach, type Gradebook } from "@/core/grades";
+import { average, weightTotal, worth, type Gradebook } from "@/core/grades";
 import type { DateKey, ID } from "@/core/model";
 import type { Snapshot } from "@/core/snapshot";
 import { plural, shortDate } from "@/ui/format";
@@ -53,7 +53,7 @@ export default function ClassList({ books, snap, today, selected, onOpenClass, o
           <Panel title="Coming up" id="classes-next" delay={60}>
             <div className={s.list} data-scroll="">
               {next.slice(0, NEXT_MAX).map((x) => (
-                <Row key={x.assignment.id} x={x} selected={selected} onOpen={onOpenAssignment} note={`${shortDate(x.assignment.dueDate!)} · worth ${decimal(worthEach(x.book, x.part))}%`}>
+                <Row key={x.assignment.id} x={x} selected={selected} onOpen={onOpenAssignment} note={`${shortDate(x.assignment.dueDate!)} · worth ${decimal(worth(x.book, x.part, x.assignment))}%`}>
                   <DaysLeft due={x.assignment.dueDate!} today={today} />
                 </Row>
               ))}

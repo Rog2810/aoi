@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  average, biggestLeft, countedAverage, droppedIds, expected, finalIfAll, finalWith, gradebook, marksText, neededOn, neededOnAll, parseMarks, partAverage, range, replacedGrades, ungraded, weightTotal, worthEach,
+  average, biggestLeft, countedAverage, droppedIds, expected, finalIfAll, finalWith, gradebook, marksText, neededOn, neededOnAll, parseMarks, partAverage, range, replacedGrades, ungraded, weightTotal, worth,
   type Gradebook,
 } from "../../src/core/grades";
 import type { Assignment, SchoolClass } from "../../src/core/model";
@@ -52,11 +52,11 @@ describe("the average so far", () => {
 describe("excused work", () => {
   it("shares its weight within its part, or with the other parts when the whole part is excused", () => {
     const some = book(undefined, [["Labs", 40, 0, ["80", "x", null]], ["Final", 60, 0, [null]]]);
-    expect(worthEach(some, some.parts[0])).toBeCloseTo(20);
-    expect(worthEach(some, some.parts[1])).toBeCloseTo(60);
+    expect(worth(some, some.parts[0], some.parts[0].assignments[0])).toBeCloseTo(20);
+    expect(worth(some, some.parts[1], some.parts[1].assignments[0])).toBeCloseTo(60);
     const whole = book(undefined, [["Labs", 40, 0, ["80"]], ["Midterm", 20, 0, ["x"]], ["Final", 40, 0, [null]]]);
-    expect(worthEach(whole, whole.parts[1])).toBe(0);
-    expect(worthEach(whole, whole.parts[2])).toBeCloseTo(50);
+    expect(worth(whole, whole.parts[1], whole.parts[1].assignments[0])).toBe(0);
+    expect(worth(whole, whole.parts[2], whole.parts[2].assignments[0])).toBeCloseTo(50);
     expect(finalWith(whole, { Final1: 60 })).toBeCloseTo(70);
     expect(ungraded(whole).map((x) => x.assignment.id)).toEqual(["Final1"]);
   });
@@ -66,6 +66,58 @@ describe("excused work", () => {
     expect(finalWith(b)).toBeNull();
     expect(biggestLeft(b)).toBeNull();
     expect(range(b)).toEqual({ min: 0, max: 100 });
+  });
+});
+
+describe("weights of single assignments", () => {
+  /** The class with own weights, by assignment id. */
+  const own = (b: Gradebook, weights: Record<string, number>): Gradebook => ({ ...b, parts: b.parts.map((p) => ({ ...p, assignments: p.assignments.map((a) => ({ ...a, weight: weights[a.id] })) })) });
+  const worths = (b: Gradebook, i = 0) => b.parts[i].assignments.map((a) => Math.round(worth(b, b.parts[i], a) * 100) / 100);
+  const labs = (marks: (string | null)[], drop = 0) => book(80, [["Labs", 70, drop, marks], ["Final", 30, 0, [null]]]);
+  const nine = { Labs7: 9.8, Labs8: 9.8, Labs9: 8.4 };
+
+  it("lets the others share what is left: 9 labs for 70%, two of 9.8% and one of 8.4%, leave 7% for each of the other six", () => {
+    const b = own(labs(["100", "100", "100", "100", "100", "100", "50", "50", "0"]), nine);
+    expect(worths(b)).toEqual([7, 7, 7, 7, 7, 7, 9.8, 9.8, 8.4]);
+    expect(worths(b, 1)).toEqual([30]);
+    expect(partAverage(b.parts[0])).toBeCloseTo((42 + 9.8) / 0.7);
+    expect(finalWith(b, { Final1: 100 })).toBeCloseTo(42 + 9.8 + 30);
+  });
+  it("gives the same as typing all nine", () => {
+    const marks = ["91", "72", "85", null, "60", "77", "88", "64", null];
+    const all = { Labs1: 7, Labs2: 7, Labs3: 7, Labs4: 7, Labs5: 7, Labs6: 7, ...nine };
+    expect(average(own(labs(marks), all))).toBeCloseTo(average(own(labs(marks), nine))!);
+  });
+  it("keeps the part's weight when own weights don't add up to it, or leave nothing for the others", () => {
+    expect(worths(own(book(80, [["Labs", 60, 0, [null, null]], ["Final", 40, 0, [null]]]), { Labs1: 10, Labs2: 20 }))).toEqual([20, 40]);
+    expect(worths(own(book(80, [["Labs", 60, 0, [null, null, null]], ["Final", 40, 0, [null]]]), { Labs1: 30, Labs2: 30 }))).toEqual([20, 20, 20]);
+  });
+  it("shares an excused one's weight in proportion", () => {
+    const b = own(book(80, [["Labs", 60, 0, ["x", null, null]], ["Final", 40, 0, [null]]]), { Labs3: 30 });
+    expect(worths(b)).toEqual([0, 20, 40]);
+  });
+  it("still drops the lowest grade, whatever it weighs, and shows the weights as they were typed", () => {
+    const b = own(labs(["90", "90", "90", "90", "90", "90", "90", "40", "80", "60"], 1), { Labs8: 9.8, Labs9: 9.8, Labs10: 8.4 });
+    expect(worths(b)).toEqual([7, 7, 7, 7, 7, 7, 7, 9.8, 9.8, 8.4]);
+    expect([...droppedIds(b)]).toEqual(["Labs8"]);
+    expect(partAverage(b.parts[0])).toBeCloseTo((49 * 90 + 9.8 * 80 + 8.4 * 60) / 67.2);
+  });
+  it("lets a higher grade take over the weight of the one it replaces", () => {
+    const b = own(book(80, [["Tests", 60, 0, ["50", "80"]], ["Final", 40, 0, ["90"]]]), { Tests1: 45 });
+    const swapped = { ...b, parts: b.parts.map((p) => (p.id === "Tests" ? { ...p, replacedBy: "Final" } : p)) };
+    expect(average(swapped)).toBeCloseTo(45 * 0.9 + 15 * 0.8 + 40 * 0.9);
+    expect([...replacedGrades(swapped).keys()]).toEqual(["Tests1"]);
+  });
+  it("finds a needed grade that holds for every higher one too", () => {
+    const b = own(book(80, [["Labs", 100, 1, ["60", "90", null]]]), { Labs1: 10, Labs3: 60 });
+    const need = neededOn(b, "Labs3", 75);
+    expect(need.kind).toBe("need");
+    if (need.kind !== "need") return;
+    for (let p = need.percent; p <= 100; p++) expect(finalWith(b, { Labs3: p })).toBeGreaterThanOrEqual(75);
+    expect(finalWith(b, { Labs3: need.percent - 1 })).toBeLessThan(75);
+  });
+  it("picks the heaviest one as the biggest left", () => {
+    expect(biggestLeft(own(book(80, [["Labs", 70, 0, [null, null, null]], ["Final", 30, 0, [null]]]), { Labs2: 50 }))?.assignment.id).toBe("Labs2");
   });
 });
 
