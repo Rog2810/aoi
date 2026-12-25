@@ -3,6 +3,7 @@ import type { Ctx } from "@/core/command";
 import { weekStartOf } from "@/core/day";
 import { MIN_SESSION_MINUTES } from "@/core/limits";
 import { DAY_MINUTES, dayWindow, freeMinutesFrom, MIN_PART_MINUTES, placementProblem, SNAP_MINUTES } from "@/core/commands/schedule";
+import type { DraftPlan } from "@/core/commands/draft";
 import { isDropped, lookups, sessionsFor, sessionState, type SessionState } from "@/core/derive";
 import type { DateKey, ID, Project, Session, Task } from "@/core/model";
 import type { Snapshot } from "@/core/snapshot";
@@ -10,7 +11,7 @@ import { minutesWorkedOn } from "@/core/worked";
 import { addDays } from "@/lib/dates";
 import { occursOn } from "@/lib/events";
 import { categoryColor } from "@/ui/categories";
-import { daysLeft, hm, shortDate } from "@/ui/format";
+import { dayName, daysLeft, hm, shortDate } from "@/ui/format";
 import { byDue } from "@/features/tasks/view";
 
 /** "23:30–00:30" for minutes of a day (which may run past midnight). */
@@ -126,6 +127,19 @@ export function planDrop(ctx: Ctx, day: DateKey, d: Dragged, at: number): Drop {
     if (fits >= MIN_PART_MINUTES && (d.kind === "project" || rest >= MIN_PART_MINUTES)) return { ok: true, start: at, end: at + fits, part: true, total: d.minutes };
   }
   return { ok: false, start: at, end, problem };
+}
+
+/* ---------------------------------------------------------------- the draft */
+
+export interface MisfitRow { id: ID; name: string; when: string; problem: string; waits: boolean }
+
+/** Drafted sessions that no longer fit, in words. Ones that are left out altogether have no number any more. */
+export function misfitRows(plan: DraftPlan, today: DateKey): MisfitRow[] {
+  const { numbers } = lookups(plan.snap);
+  return plan.misfits.map(({ session, slot, problem, waits }) => {
+    const number = numbers.get(session.id);
+    return { id: session.id, name: `${ownerOf(plan.snap, session).title}${number ? `, session ${number}` : ""}`, when: `${dayName(slot.date, today)} ${hm(slot.startMinute)}`, problem, waits };
+  });
 }
 
 /* ---------------------------------------------------------------- the backlog */

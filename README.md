@@ -46,6 +46,7 @@ Reminders are for things without a deadline that come round again, like watering
 - Drag sessions onto the day, move them, or drag the bottom edge to change their length.
 - If a gap is too short for a whole session, Aoi can place part of it and keep the rest for later.
 - Plan sessions for your projects, and see how much time you've put into each one this week.
+- Start a draft to rework several days without touching your real plan, then keep the whole draft or discard it. It's saved as you go, so closing Aoi doesn't lose it.
 - Your day can run past midnight. It ends at 4:00 AM unless you change that in Settings.
 
 ### Layouts

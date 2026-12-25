@@ -204,5 +204,31 @@ export interface Layout extends Base {
   widgets: PlacedWidget[];
 }
 
+/** When a slot is, without the fields a saved record has. */
+export type SlotTime = Pick<Slot, "date" | "startMinute" | "endMinute">;
+
+/** A session as a draft has it. Only its length and its place are used while the real session still exists. */
+export interface DraftSession {
+  session: Session;
+  /** Missing when the draft has it waiting. */
+  slot?: SlotTime;
+  /** Deleted (or, for a project's session, unscheduled) in the draft. */
+  removed?: boolean;
+  /** The real session when the draft last changed this one, to notice what happened to it since. Missing when it was made in the draft. */
+  base?: { workedMinutes: number; defaultMinutes?: number };
+  /** The session this one was split from in the draft. If that one turns out whole after all, this piece goes. */
+  cutFrom?: ID;
+}
+
+/**
+ * A plan being reworked on the Timebox while the real one stays as it is. It lists only the sessions it changes;
+ * all others follow the real plan. See commands/draft.ts.
+ */
+export interface Draft {
+  id: "draft";
+  startedAt: Iso;
+  sessions: DraftSession[];
+}
+
 /** One-of-a-kind records, kept together in the `meta` table. */
-export type Meta = Timer | QueueState | Settings;
+export type Meta = Timer | QueueState | Settings | Draft;

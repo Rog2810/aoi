@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import type { Ctx } from "@/core/command";
 import { dayWindow, resizeSession, scheduleProjectSession, scheduleSession, SNAP_MINUTES, unscheduleSession } from "@/core/commands/schedule";
 import { restoreProject } from "@/core/commands/projects";
@@ -9,13 +9,14 @@ import { isDateKey } from "@/lib/dates";
 import { useDeleteSession } from "@/features/tasks/useDeleteSession";
 import { useClock, useDispatch, useSnapshot } from "@/store/react";
 import { dayName, duration, hm } from "@/ui/format";
-import { useToast } from "@/ui/parts";
+import { Button, useToast } from "@/ui/parts";
 import Backlog, { type BacklogTab } from "./Backlog";
 import DayColumn, { PX } from "./DayColumn";
 import ScheduleDialog, { type ScheduleTarget } from "./ScheduleDialog";
 import NewSessionDialog from "./NewSessionDialog";
 import ProjectDialog from "./ProjectDialog";
-import { nowMinute, planDrop, range, sessionsInDay, type Drop, type Dragged, type SessionBlock } from "./view";
+import { useDraft } from "./useDraft";
+import { misfitRows, nowMinute, planDrop, range, sessionsInDay, type Drop, type Dragged, type SessionBlock } from "./view";
 import s from "./timebox.module.css";
 
 interface DragState { what: Dragged; label: string; grab: number; x0: number; y0: number; moved: boolean }
@@ -26,8 +27,12 @@ export default function TimeboxPage() {
   return snap && clock ? <Board snap={snap} now={clock.now} today={clock.today} /> : <p role="status">Loading…</p>;
 }
 
-function Board({ snap, now, today }: { snap: Snapshot; now: Date; today: DateKey }) {
+/** `real` is the data as it is. While a draft is open, `snap` is the drafted plan and `change` changes only that. */
+function Board({ snap: real, now, today }: { snap: Snapshot; now: Date; today: DateKey }) {
   const dispatch = useDispatch();
+  const { say, toast } = useToast();
+  const { plan, change, start, bar, dialogs } = useDraft(real, now, today, say);
+  const snap = plan?.snap ?? real;
   const [day, setDay] = useState<DateKey>(today);
   // "/timebox?day=<date>" (from "Open in Timebox" on the Calendar) opens that day.
   useEffect(() => {
@@ -40,8 +45,7 @@ function Board({ snap, now, today }: { snap: Snapshot; now: Date; today: DateKey
   const [tab, setTab] = useState<BacklogTab>("unscheduled");
   const [selected, setSelected] = useState<ID | null>(null);
   const [target, setTarget] = useState<ScheduleTarget | null>(null);
-  const { say, toast } = useToast();
-  const { remove: removeSession, dialog: sessionDialog } = useDeleteSession(snap, say);
+  const { remove: removeSession, dialog: sessionDialog } = useDeleteSession(snap, say, change);
   const [drop, setDropState] = useState<Drop | null>(null);
   const dropRef = useRef<Drop | null>(null); // the same value, readable when the pointer is released
   const setDrop = (d: Drop | null) => {
@@ -85,10 +89,10 @@ function Board({ snap, now, today }: { snap: Snapshot; now: Date; today: DateKey
     const minutes = d.end - d.start;
     const r =
       what.kind === "resize"
-        ? await dispatch(resizeSession, { sessionId: what.sessionId, startMinute: d.start, endMinute: d.end })
+        ? await change(resizeSession, { sessionId: what.sessionId, startMinute: d.start, endMinute: d.end })
         : what.kind === "project"
-          ? await dispatch(scheduleProjectSession, { projectId: what.projectId, date, startMinute: d.start, minutes })
-          : await dispatch(scheduleSession, { sessionId: what.sessionId, date, startMinute: d.start, minutes: d.part ? minutes : undefined });
+          ? await change(scheduleProjectSession, { projectId: what.projectId, date, startMinute: d.start, minutes })
+          : await change(scheduleSession, { sessionId: what.sessionId, date, startMinute: d.start, minutes: d.part ? minutes : undefined });
     if (!r.ok) return r.error;
     const when = `${dayName(date, live.current.today)} ${range(d.start, d.end)}`;
     say(
@@ -176,7 +180,7 @@ function Board({ snap, now, today }: { snap: Snapshot; now: Date; today: DateKey
   /* ---------------- block options ---------------- */
 
   const unschedule = async (b: SessionBlock) => {
-    const r = await dispatch(unscheduleSession, { sessionId: b.sessionId });
+    const r = await change(unscheduleSession, { sessionId: b.sessionId });
     setSelected(null);
     if (!r.ok) return say(r.error, "error");
     say(b.owner.type === "project" ? `Removed ${b.owner.title} · S${b.number}. Project sessions only exist while scheduled.` : `${b.owner.title} · S${b.number} is back in Unscheduled.`);
@@ -193,52 +197,63 @@ function Board({ snap, now, today }: { snap: Snapshot; now: Date; today: DateKey
     setSelected(sessionId);
     requestAnimationFrame(() => scrollTo(start));
   }, [scrollTo]);
+  const misfits = useMemo(() => plan ? new Map(misfitRows(plan, today).map((r) => [r.id, r.when])) : undefined, [plan, today]);
   const planDay = day < today ? today : day;
   const schedule = useCallback((what: Dragged, title: string) => setTarget({ what: what as ScheduleTarget["what"], title, date: planDay }), [planDay]);
 
   return (
     <>
-      <div className={s.toolbar} data-surface="page">
-        <h1 className={s.pageTitle}>Timebox</h1>
-        <span className={s.hint}>Drag a session onto the day. Drag a block to move it, or its bottom edge to change its length. Days run {hm(win.from)} to {hm(win.to)}.</span>
-      </div>
+      <div className={`${s.page} ${plan ? s.drafting : ""}`}>
+        <div className={s.toolbar} data-surface="page">
+          <h1 className={s.pageTitle}>Timebox</h1>
+          {!plan && (
+            <>
+              <span className={s.hint}>Drag a session onto the day. Drag a block to move it, or its bottom edge to change its length. Days run {hm(win.from)} to {hm(win.to)}.</span>
+              <Button icon="edit" title="Rework your plan without changing the real one" onClick={start}>Start a draft</Button>
+            </>
+          )}
+        </div>
+        {bar}
 
-      <div className={s.layout}>
-        <div ref={backlogRef} style={{ minHeight: 0 }}>
-          <Backlog
+        <div className={s.layout}>
+          <div ref={backlogRef} style={{ minHeight: 0 }}>
+            <Backlog
+              snap={snap}
+              today={today}
+              tab={tab}
+              onTab={setTab}
+              draggingId={dragId}
+              onDragStart={startDrag}
+              onSchedule={schedule}
+              onShow={show}
+              onNewSession={setNewFor}
+              onDeleteSession={removeSession}
+              onEditProject={setProjectFor}
+              onRestoreProject={restore}
+              unscheduleHint={overBacklog}
+              misfits={misfits}
+            />
+          </div>
+          <DayColumn
             snap={snap}
+            day={day}
             today={today}
-            tab={tab}
-            onTab={setTab}
-            draggingId={dragId}
+            now={now}
+            onDay={(d) => {
+              setSelected(null);
+              setDay(d);
+            }}
+            scrollerRef={scrollerRef}
+            colRef={colRef}
+            selected={selected}
+            onSelect={setSelected}
+            liftedId={drop && dragId ? dragId : null}
+            drop={drop}
             onDragStart={startDrag}
-            onSchedule={schedule}
-            onShow={show}
-            onNewSession={setNewFor}
-            onDeleteSession={removeSession}
-            onEditProject={setProjectFor}
-            onRestoreProject={restore}
-            unscheduleHint={overBacklog}
+            onUnschedule={(b) => void unschedule(b)}
+            changed={plan?.changed ?? null}
           />
         </div>
-        <DayColumn
-          snap={snap}
-          day={day}
-          today={today}
-          now={now}
-          onDay={(d) => {
-            setSelected(null);
-            setDay(d);
-          }}
-          scrollerRef={scrollerRef}
-          colRef={colRef}
-          selected={selected}
-          onSelect={setSelected}
-          liftedId={drop && dragId ? dragId : null}
-          drop={drop}
-          onDragStart={startDrag}
-          onUnschedule={(b) => void unschedule(b)}
-        />
       </div>
 
       {pointer && (
@@ -261,8 +276,8 @@ function Board({ snap, now, today }: { snap: Snapshot; now: Date; today: DateKey
 
       <ProjectDialog
         open={projectFor !== null}
-        project={snap.projects.find((p) => p.id === projectFor)}
-        snap={snap}
+        project={real.projects.find((p) => p.id === projectFor)}
+        snap={real}
         onClose={() => setProjectFor(null)}
         onSaved={(message) => say(message)}
       />
@@ -270,6 +285,7 @@ function Board({ snap, now, today }: { snap: Snapshot; now: Date; today: DateKey
       <NewSessionDialog
         taskId={newFor}
         snap={snap}
+        change={change}
         onClose={() => setNewFor(null)}
         onAdded={(message) => {
           setTab("unscheduled");
@@ -278,6 +294,7 @@ function Board({ snap, now, today }: { snap: Snapshot; now: Date; today: DateKey
       />
 
       {sessionDialog}
+      {dialogs}
       {toast}
     </>
   );

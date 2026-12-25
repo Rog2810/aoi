@@ -1,6 +1,6 @@
 import { TABLES, type Changeset, type TableName, type Tables } from "./changeset";
 import { DEFAULT_DAY_END_MINUTE } from "./day";
-import type { CalendarEvent, Category, Layout, MissedSession, Project, QueueState, Reminder, Session, Settings, Slot, Tag, Task, TaskType, Timer } from "./model";
+import type { CalendarEvent, Category, Draft, Layout, MissedSession, Project, QueueState, Reminder, Session, Settings, Slot, Tag, Task, TaskType, Timer } from "./model";
 import { withWorkByDay } from "./worked";
 
 /** All of the user's data at one moment. Commands read it; the screen is drawn from it. */
@@ -19,6 +19,8 @@ export interface Snapshot {
   timer: Timer;
   queue: QueueState;
   settings: Settings;
+  /** The draft schedule, if one is open. Only the Timebox shows it. */
+  draft: Draft | null;
 }
 
 export const DEFAULT_SETTINGS: Settings = { id: "settings", dayEndMinute: DEFAULT_DAY_END_MINUTE, weekStart: 1, theme: "original", mode: "system", sound: false, layoutId: null };
@@ -57,6 +59,7 @@ export function fromRecords(r: Records): Snapshot {
     timer: { ...DEFAULT_TIMER, ...(meta("timer") as Timer | undefined) },
     queue: { ...DEFAULT_QUEUE, ...(meta("queue") as QueueState | undefined) },
     settings,
+    draft: (meta("draft") as Draft | undefined) ?? null,
   };
 }
 
@@ -73,7 +76,7 @@ export function toRecords(s: Snapshot): Records {
     tags: s.tags,
     taskTypes: s.taskTypes,
     layouts: s.layouts,
-    meta: [s.timer, s.queue, s.settings],
+    meta: [s.timer, s.queue, s.settings, ...(s.draft ? [s.draft] : [])],
   };
 }
 

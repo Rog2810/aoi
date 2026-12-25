@@ -172,11 +172,14 @@ export const unscheduleSession: Command<{ sessionId: ID }> = (ctx, { sessionId }
   const b = new ChangeBuilder().del("slots", slot.id);
   if (s.ownerType === "project" && s.workedMinutes === 0 && !s.closed) b.del("sessions", s.id);
   else if (!s.closed) {
-    const original = Math.max(s.workedMinutes, s.defaultMinutes ?? s.plannedMinutes);
+    const original = lengthWhenWaiting(s);
     if (original !== s.plannedMinutes) b.put("sessions", { ...touch(s, ctx), plannedMinutes: original });
   }
   return done(b);
 };
+
+/** The length a session goes back to when it leaves the timebox: the one it was created with, but never less than its work. */
+export const lengthWhenWaiting = (s: Session): number => Math.max(s.workedMinutes, s.defaultMinutes ?? s.plannedMinutes);
 
 /** Creates a project session directly on the timebox (projects have no waiting sessions). */
 export const scheduleProjectSession: Command<{ projectId: ID; date: DateKey; startMinute: number; minutes?: number }> = (ctx, { projectId, date, startMinute, minutes = PROJECT_SESSION_MINUTES }) => {

@@ -53,7 +53,7 @@ export function lastRan(snap: Snapshot, now: Date): Date {
 export interface QueueItem { session: Session; slot?: Slot }
 
 /** Is the session's owner still open (task not closed, project active)? */
-function ownerOpen(snap: Snapshot, s: Session): boolean {
+export function ownerOpen(snap: Snapshot, s: Session): boolean {
   if (s.ownerType === "project") return snap.projects.some((p) => p.id === s.ownerId && p.status === "active");
   const t = snap.tasks.find((x) => x.id === s.ownerId);
   return Boolean(t && !t.closed);

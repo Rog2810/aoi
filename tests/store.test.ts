@@ -3,6 +3,7 @@ import Dexie from "dexie";
 import { beforeEach, describe, expect, it } from "vitest";
 import { ChangeBuilder } from "../src/core/changeset";
 import { done, type Command } from "../src/core/command";
+import { draftPlan, inDraft, keepDraft, startDraft } from "../src/core/commands/draft";
 import { resizeSession, scheduleSession } from "../src/core/commands/schedule";
 import { createTask } from "../src/core/commands/tasks";
 import { minutesWorked } from "../src/core/worked";
@@ -61,6 +62,30 @@ describe("store", () => {
     expect((await run(db, resizeSession, { sessionId: "s", startMinute: 600, endMinute: 690 }, now)).ok).toBe(true); // saves the session itself
     expect((await db.sessions.get("s"))!.workedByDay).toEqual({ "2026-12-01": 20 });
     expect(minutesWorked(await readSnapshot(db), "2026-12-02", 1)).toBe(0);
+  });
+
+  it("a draft survives closing Aoi, and keeping it swaps two sessions in one go", async () => {
+    const now = new Date(2026, 11, 1, 8);
+    const day = "2026-12-02";
+    await db.tasks.put({ id: "t", ...stamp, title: "Lab", dueDate: "2026-12-10", categoryIds: [], tagIds: [] });
+    for (const [seq, id] of ["a", "b"].entries()) {
+      await db.sessions.put({ id, ...stamp, ownerType: "task", ownerId: "t", seq: seq + 1, plannedMinutes: 60, workedMinutes: 0 });
+      await db.slots.put({ id: `slot-${id}`, ...stamp, sessionId: id, date: day, startMinute: 600 + seq * 60, endMinute: 660 + seq * 60 });
+    }
+    const starts = async (store: AoiStore) => (await store.slots.orderBy("id").toArray()).map((x) => [x.sessionId, x.startMinute]);
+    await run(db, startDraft, undefined, now);
+    for (const [sessionId, startMinute] of [["a", 900], ["b", 600], ["a", 660]] as const) {
+      expect((await run(db, inDraft(scheduleSession), { sessionId, date: day, startMinute }, now)).ok).toBe(true);
+    }
+    db.close();
+
+    const again = new AoiStore(db.name);
+    const snap = await readSnapshot(again);
+    expect(await starts(again)).toEqual([["a", 600], ["b", 660]]);
+    expect([...draftPlan({ snap, now, newId: () => "x" }).changed].sort()).toEqual(["a", "b"]);
+    expect((await run(again, keepDraft, { told: [] }, now)).ok).toBe(true);
+    expect(await starts(again)).toEqual([["a", 660], ["b", 600]]);
+    expect((await readSnapshot(again)).draft).toBeNull();
   });
 
   it("opens data saved before layouts existed, with everything still there", async () => {
