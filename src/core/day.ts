@@ -9,7 +9,7 @@ export const MAX_DAY_END_MINUTE = 12 * 60;
 /**
  * Which of the user's days a moment belongs to. Before the day-end time it is still the previous day.
  * Compares local clock time, so daylight-saving changes never shift the answer.
- * Every part of Aoi uses this for "today": Completed Today, missed sessions, the queue, completion dates.
+ * Every part of Aoi uses this for "today": Closed Today, missed sessions, the queue, completion dates.
  */
 export function dayOf(at: Date, dayEndMinute: number = DEFAULT_DAY_END_MINUTE): DateKey {
   const minute = at.getHours() * 60 + at.getMinutes();

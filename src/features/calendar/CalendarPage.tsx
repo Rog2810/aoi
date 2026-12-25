@@ -1,15 +1,15 @@
 "use client";
-import { useCallback, useDeferredValue, useState } from "react";
+import { useDeferredValue, useState } from "react";
 import type { DateKey, ID } from "@/core/model";
 import EventDetail from "@/features/events/EventDetail";
 import TaskDetail from "@/features/tasks/TaskDetail";
-import { useTaskToggle } from "@/features/tasks/useTaskToggle";
+import { useTaskActions } from "@/features/tasks/useTaskActions";
 import { monthTitle, shiftMonth } from "@/features/home/view";
 import { nowMinute } from "@/features/timebox/view";
 import { useClock, useSnapshot } from "@/store/react";
 import { plural } from "@/ui/format";
 import { usePageGuide, type GuideStep } from "@/ui/guide";
-import { Toast } from "@/ui/parts";
+import { useToast } from "@/ui/parts";
 import BigMonth from "./BigMonth";
 import DayPanel from "./DayPanel";
 import Legend from "./Legend";
@@ -32,9 +32,8 @@ export default function CalendarPage() {
   const [hover, setHover] = useState<ID | null>(null);
   // One side panel at a time: opening an event closes the task panel and the other way round.
   const [open, setOpen] = useState<{ kind: "task" | "event"; id: ID } | null>(null);
-  const [notice, setNotice] = useState<{ message: string; tone: "info" | "error" }>();
-  const clearNotice = useCallback(() => setNotice(undefined), []);
-  const { toggle, dialog } = useTaskToggle(snap, clock?.today, (message) => setNotice(message ? { message, tone: "error" } : undefined));
+  const { say, toast } = useToast();
+  const actions = useTaskActions(snap, clock?.today, say);
   usePageGuide(GUIDE);
 
   const month = shown ?? clock?.today.slice(0, 7) ?? "";
@@ -79,10 +78,10 @@ export default function CalendarPage() {
           <DayPanel snap={snap} date={selected} today={today} onOpenTask={openTask} onOpenEvent={(id) => setOpen({ kind: "event", id })} onHover={setHover} />
         </div>
       </div>
-      {task && <TaskDetail key={task.id} task={task} snap={snap} today={today} onClose={close} onOpen={openTask} onToggle={(t) => void toggle(t)} />}
-      {event && <EventDetail key={event.id} event={event} snap={snap} today={today} nowMinute={nowMinute(today, today, now) ?? 0} onClose={close} onNotice={(message, tone = "info") => setNotice({ message, tone })} />}
-      {dialog}
-      {notice && <Toast message={notice.message} tone={notice.tone} onDone={clearNotice} />}
+      {task && <TaskDetail key={task.id} task={task} snap={snap} today={today} onClose={close} onOpen={openTask} actions={actions} onNotice={say} />}
+      {event && <EventDetail key={event.id} event={event} snap={snap} today={today} nowMinute={nowMinute(today, today, now) ?? 0} onClose={close} onNotice={say} />}
+      {actions.dialog}
+      {toast}
     </div>
   );
 }

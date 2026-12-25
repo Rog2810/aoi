@@ -11,21 +11,21 @@ export const byDue = (a: Task, b: Task): number =>
 export interface Board {
   notStarted: Task[];
   inProgress: Task[];
-  /** Completed on the user's current day, in the order they were completed. */
-  completedToday: Task[];
+  /** Completed or cancelled on the user's current day, in that order of time. */
+  closedToday: Task[];
 }
 
 export function taskBoard(snap: Snapshot, today: DateKey): Board {
-  const board: Board = { notStarted: [], inProgress: [], completedToday: [] };
+  const board: Board = { notStarted: [], inProgress: [], closedToday: [] };
   for (const t of snap.tasks) {
     const state = taskState(t, sessionsFor(snap, t.id));
     if (state === "not-started") board.notStarted.push(t);
     else if (state === "in-progress") board.inProgress.push(t);
-    else if (state === "completed" && t.closed?.day === today) board.completedToday.push(t);
+    else if (t.closed?.day === today) board.closedToday.push(t);
   }
   board.notStarted.sort(byDue);
   board.inProgress.sort(byDue);
-  board.completedToday.sort((a, b) => (a.closed?.at ?? "").localeCompare(b.closed?.at ?? ""));
+  board.closedToday.sort((a, b) => (a.closed?.at ?? "").localeCompare(b.closed?.at ?? ""));
   return board;
 }
 
@@ -60,3 +60,40 @@ export function sessionItems(snap: Snapshot, taskId: ID, today: DateKey): Sessio
     })
     .sort((a, b) => a.number - b.number);
 }
+
+/** Session lengths in words, equal ones in a row counted together: "3 × 45 min, 20 min". */
+export function lengthsText(lengths: number[]): string {
+  const runs: { minutes: number; n: number }[] = [];
+  for (const minutes of lengths) {
+    const last = runs[runs.length - 1];
+    if (last?.minutes === minutes) last.n++;
+    else runs.push({ minutes, n: 1 });
+  }
+  return runs.map((r) => (r.n > 1 ? `${r.n} × ${duration(r.minutes)}` : duration(r.minutes))).join(", ");
+}
+
+/* ---------------------------------------------------------------- choices in the New and Edit forms */
+
+interface Choice { value: ID; label: string; hint?: string }
+const NONE: Choice = { value: "", label: "None" };
+
+/**
+ * Tasks that can be a parent: open and not a subtask. When editing, the task itself is left out, and the parent it
+ * has now stays in even if that one is closed. Every one shows its due date; tasks that share a title also carry it
+ * in their name, so the choice is never ambiguous.
+ */
+export function parentChoices(snap: Snapshot, task?: Task): Choice[] {
+  const list = snap.tasks
+    .filter((t) => t.id !== task?.id && ((!t.parentId && !t.closed) || t.id === task?.parentId))
+    .sort((a, b) => a.title.localeCompare(b.title) || a.dueDate.localeCompare(b.dueDate));
+  return [NONE, ...list.map((t) => {
+    const twin = list.some((o) => o.id !== t.id && o.title.toLowerCase() === t.title.toLowerCase());
+    return { value: t.id, label: twin ? `${t.title} (due ${shortDate(t.dueDate)})` : t.title, hint: `Due ${shortDate(t.dueDate)}` };
+  })];
+}
+
+/** Projects a task can belong to: not archived, except the one it is in now. Only "None" when there are none. */
+export const projectChoices = (snap: Snapshot, task?: Task): Choice[] => [
+  NONE,
+  ...snap.projects.filter((p) => p.status !== "archived" || p.id === task?.projectId).map((p) => ({ value: p.id, label: p.title })),
+];

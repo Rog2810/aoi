@@ -6,11 +6,12 @@ import { typicalMinutes } from "@/core/derive";
 import type { DateKey } from "@/core/model";
 import type { Snapshot } from "@/core/snapshot";
 import { useDispatch } from "@/store/react";
-import { duration, shortDate } from "@/ui/format";
+import { duration } from "@/ui/format";
 import { LabelFields, useLabelCreator } from "@/ui/LabelFields";
 import { Button, Dialog, Field, FieldError, formStyles } from "@/ui/parts";
 import { DateInput, Select, TimeInput } from "@/ui/pickers";
 import { parseTimeText } from "@/ui/timeText";
+import { parentChoices, projectChoices } from "./view";
 import s from "./tasks.module.css";
 
 interface Form {
@@ -50,20 +51,14 @@ function TaskForm({ onClose, snap, today }: Props) {
   const [general, setGeneral] = useState<string>();
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm((f) => ({ ...f, [k]: v }));
 
-  const parents = snap.tasks.filter((t) => !t.parentId && !t.closed).sort((a, b) => a.title.localeCompare(b.title) || a.dueDate.localeCompare(b.dueDate));
-  /** Every parent shows its due date; tasks that share a title also carry it in their name, so the choice is never ambiguous. */
-  const parentOptions = parents.map((t) => {
-    const twin = parents.some((o) => o.id !== t.id && o.title.toLowerCase() === t.title.toLowerCase());
-    return { value: t.id, label: twin ? `${t.title} (due ${shortDate(t.dueDate)})` : t.title, hint: `Due ${shortDate(t.dueDate)}` };
-  });
-  const projects = snap.projects.filter((p) => p.status !== "archived");
+  const projects = projectChoices(snap);
   const type = snap.taskTypes.find((t) => t.id === form.typeId);
   const typical = type ? typicalMinutes(type.id, snap.tasks, snap.sessions) : null;
 
   const creator = useLabelCreator(setGeneral);
   /** A subtask starts with its parent's due date, categories, tags and project. They stay independent afterwards. */
   const pickParent = (id: string) => {
-    const p = parents.find((x) => x.id === id);
+    const p = snap.tasks.find((x) => x.id === id);
     setForm((f) => (p ? { ...f, parentId: id, dueDate: p.dueDate, categoryIds: p.categoryIds, tagIds: p.tagIds, projectId: p.projectId ?? f.projectId } : { ...f, parentId: id }));
   };
   const submit = async (e: FormEvent) => {
@@ -136,16 +131,14 @@ function TaskForm({ onClose, snap, today }: Props) {
         </Field>
         <Field label="Parent task (optional)" id="nt-parent" error={errors.parentId}>
           {(p) => (
-            <Select id={p.id} invalid={p["aria-invalid"]} describedBy={p["aria-describedby"]} value={form.parentId} onChange={pickParent}
-              options={[{ value: "", label: "None" }, ...parentOptions]} />
+            <Select id={p.id} invalid={p["aria-invalid"]} describedBy={p["aria-describedby"]} value={form.parentId} onChange={pickParent} options={parentChoices(snap)} />
           )}
         </Field>
       </div>
-      {projects.length > 0 && (
+      {projects.length > 1 && (
         <Field label="Project (optional)" id="nt-project" error={errors.projectId}>
           {(p) => (
-            <Select id={p.id} invalid={p["aria-invalid"]} describedBy={p["aria-describedby"]} value={form.projectId} onChange={(v) => set("projectId", v)}
-              options={[{ value: "", label: "None" }, ...projects.map((x) => ({ value: x.id, label: x.title }))]} />
+            <Select id={p.id} invalid={p["aria-invalid"]} describedBy={p["aria-describedby"]} value={form.projectId} onChange={(v) => set("projectId", v)} options={projects} />
           )}
         </Field>
       )}

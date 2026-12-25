@@ -4,10 +4,10 @@ import type { DateKey, ID, Task } from "@/core/model";
 import type { Snapshot } from "@/core/snapshot";
 import EventDetail from "@/features/events/EventDetail";
 import TaskDetail from "@/features/tasks/TaskDetail";
-import { useTaskToggle } from "@/features/tasks/useTaskToggle";
+import { useTaskActions } from "@/features/tasks/useTaskActions";
 import { nowMinute } from "@/features/timebox/view";
 import { useClock, useSnapshot } from "@/store/react";
-import { Toast } from "@/ui/parts";
+import { useToast } from "@/ui/parts";
 
 /** What every widget gets: the data, and what is selected or hovered on the page, so widgets react to each other. */
 export interface WidgetProps {
@@ -41,14 +41,11 @@ export function useDashboard(): { props: WidgetProps | null; overlays: ReactNode
   const [hover, setHover] = useState<ID | null>(null);
   // One side panel at a time: opening an event closes the task panel and the other way round.
   const [selectedEvent, setSelectedEvent] = useState<ID | null>(null);
-  const [notice, setNotice] = useState<{ message: string; tone: "info" | "error" }>();
-  const clearNotice = useCallback(() => setNotice(undefined), []);
-  const [error, setError] = useState<string>();
-  const clearError = useCallback(() => setError(undefined), []);
-  const { toggle, dialog } = useTaskToggle(snap, clock?.today, setError);
+  const { say, toast } = useToast();
+  const onError = useCallback((message: string) => say(message, "error"), [say]);
+  const actions = useTaskActions(snap, clock?.today, say);
   const onOpen = useCallback((id: ID) => { setSelectedEvent(null); setSelected(id); }, []);
   const onOpenEvent = useCallback((id: ID) => { setSelected(null); setSelectedEvent(id); }, []);
-  const onToggle = useCallback((t: Task) => void toggle(t), [toggle]);
 
   if (!snap || !clock) return { props: null, overlays: null };
   const { today, now } = clock;
@@ -62,16 +59,15 @@ export function useDashboard(): { props: WidgetProps | null; overlays: ReactNode
       onOpen,
       onOpenEvent,
       onHover: setHover,
-      onToggle,
-      onError: setError,
+      onToggle: actions.toggle,
+      onError,
     },
     overlays: (
       <>
-        {task && <TaskDetail key={task.id} task={task} snap={snap} today={today} onClose={() => setSelected(null)} onOpen={setSelected} onToggle={onToggle} />}
-        {event && <EventDetail key={event.id} event={event} snap={snap} today={today} nowMinute={nowMinute(today, today, now) ?? 0} onClose={() => setSelectedEvent(null)} onNotice={(message, tone = "info") => setNotice({ message, tone })} />}
-        {dialog}
-        {notice && <Toast message={notice.message} tone={notice.tone} onDone={clearNotice} />}
-        {error && <Toast message={error} tone="error" onDone={clearError} />}
+        {task && <TaskDetail key={task.id} task={task} snap={snap} today={today} onClose={() => setSelected(null)} onOpen={setSelected} actions={actions} onNotice={say} />}
+        {event && <EventDetail key={event.id} event={event} snap={snap} today={today} nowMinute={nowMinute(today, today, now) ?? 0} onClose={() => setSelectedEvent(null)} onNotice={say} />}
+        {actions.dialog}
+        {toast}
       </>
     ),
   };

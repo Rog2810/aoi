@@ -3,9 +3,6 @@
 .toolbar .grow { flex: 1; }
 .create { display: flex; gap: 8px; }
 
-.notice { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; padding: 8px 12px; background: var(--panel); color: var(--red); }
-.notice span { flex: 1; }
-
 /* Leave room on the right for the side panel on wide screens, so the board stays usable behind it. */
 .board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; transition: margin-right var(--slow) var(--ease); }
 .withPanel { margin-right: 420px; }
@@ -68,8 +65,12 @@
 .figure { margin: -2px 0 2px; }
 .sn { flex: none; min-width: 74px; white-space: nowrap; font: 600 13px/1 var(--label); letter-spacing: calc(0.06em * var(--track)); text-transform: var(--caps); }
 .sw { flex: 1; font-size: 12px; color: var(--ink2); }
-.addSession { display: flex; gap: 6px; align-items: flex-end; }
-.addSession > div { flex: 1; }
+/* A session's delete button: no plate of its own, so a long list stays calm. */
+.drop { flex: none; margin: -5px -6px -5px 0; background: none; box-shadow: none; color: var(--ink2); }
+.addSession { display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; align-items: end; }
+.addSession > [role="alert"] { grid-column: 1 / -1; }
+/* The subtasks a question is about. */
+.names { margin: 0; padding: 0 0 0 18px; display: grid; gap: 4px; max-height: 180px; overflow: auto; font-size: 13.5px; }
 .kv { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; font-size: 13px; }
 .kv dt { font: 500 calc(10px * var(--ls))/1.7 var(--label); letter-spacing: calc(0.14em * var(--track)); text-transform: var(--caps); color: var(--ink2); }
 .kv dd { margin: 0; }
@@ -77,8 +78,9 @@
 .subtasks button { width: 100%; display: flex; align-items: center; gap: 8px; padding: 6px 10px; border: 0; background: var(--sunk); color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .subtasks button:hover { background: var(--hov); }
 .subtasks .doneSub { color: var(--ink2); text-decoration: line-through; }
-.panelActions { margin-top: auto; display: flex; gap: 6px; }
-.panelActions > * { flex: 1; }
+/* Two by two, with Delete always at the bottom right. */
+.panelActions { margin-top: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.panelActions > :last-child { grid-column: 2; }
 
 /* "Subtask of [Parent]": the parent is a button that opens it in the panel. */
 .parentRow { display: flex; align-items: center; gap: 8px; min-width: 0; }

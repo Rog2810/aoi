@@ -6,9 +6,10 @@ import { restoreProject } from "@/core/commands/projects";
 import type { DateKey, ID } from "@/core/model";
 import type { Snapshot } from "@/core/snapshot";
 import { isDateKey } from "@/lib/dates";
+import { useDeleteSession } from "@/features/tasks/useDeleteSession";
 import { useClock, useDispatch, useSnapshot } from "@/store/react";
 import { dayName, duration, hm } from "@/ui/format";
-import { Toast } from "@/ui/parts";
+import { useToast } from "@/ui/parts";
 import Backlog, { type BacklogTab } from "./Backlog";
 import DayColumn, { PX } from "./DayColumn";
 import ScheduleDialog, { type ScheduleTarget } from "./ScheduleDialog";
@@ -18,7 +19,6 @@ import { nowMinute, planDrop, range, sessionsInDay, type Drop, type Dragged, typ
 import s from "./timebox.module.css";
 
 interface DragState { what: Dragged; label: string; grab: number; x0: number; y0: number; moved: boolean }
-type Notice = { message: string; tone: "info" | "error" } | null;
 
 export default function TimeboxPage() {
   const snap = useSnapshot();
@@ -40,7 +40,8 @@ function Board({ snap, now, today }: { snap: Snapshot; now: Date; today: DateKey
   const [tab, setTab] = useState<BacklogTab>("unscheduled");
   const [selected, setSelected] = useState<ID | null>(null);
   const [target, setTarget] = useState<ScheduleTarget | null>(null);
-  const [notice, setNotice] = useState<Notice>(null);
+  const { say, toast } = useToast();
+  const { remove: removeSession, dialog: sessionDialog } = useDeleteSession(snap, say);
   const [drop, setDropState] = useState<Drop | null>(null);
   const dropRef = useRef<Drop | null>(null); // the same value, readable when the pointer is released
   const setDrop = (d: Drop | null) => {
@@ -68,9 +69,6 @@ function Board({ snap, now, today }: { snap: Snapshot; now: Date; today: DateKey
   live.current = { snap, now, day, today };
   const ctx = (): Ctx => ({ snap: live.current.snap, now: live.current.now, newId: () => "" });
   const win = dayWindow(snap.settings.dayEndMinute);
-
-  const say = (message: string, tone: "info" | "error" = "info") => setNotice({ message, tone });
-  const clearNotice = useCallback(() => setNotice(null), []);
 
   /** Scrolls the day so `minute` sits near the top. */
   const scrollTo = useCallback((minute: number) => {
@@ -188,8 +186,8 @@ function Board({ snap, now, today }: { snap: Snapshot; now: Date; today: DateKey
 
   const restore = useCallback(async (id: ID) => {
     const r = await dispatch(restoreProject, { id });
-    setNotice(r.ok ? { message: "Project restored.", tone: "info" } : { message: r.error, tone: "error" });
-  }, [dispatch]);
+    say(r.ok ? "Project restored." : r.error, r.ok ? "info" : "error");
+  }, [dispatch, say]);
   const show = useCallback((date: DateKey, sessionId: ID, start: number) => {
     setDay(date);
     setSelected(sessionId);
@@ -217,6 +215,7 @@ function Board({ snap, now, today }: { snap: Snapshot; now: Date; today: DateKey
             onSchedule={schedule}
             onShow={show}
             onNewSession={setNewFor}
+            onDeleteSession={removeSession}
             onEditProject={setProjectFor}
             onRestoreProject={restore}
             unscheduleHint={overBacklog}
@@ -278,7 +277,8 @@ function Board({ snap, now, today }: { snap: Snapshot; now: Date; today: DateKey
         }}
       />
 
-      {notice && <Toast message={notice.message} tone={notice.tone} onDone={clearNotice} />}
+      {sessionDialog}
+      {toast}
     </>
   );
 }

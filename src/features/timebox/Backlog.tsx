@@ -22,6 +22,7 @@ interface Props {
   onShow: (date: DateKey, sessionId: ID, start: number) => void;
   /** Opens the New session form, for a given task or with none chosen (""). */
   onNewSession: (taskId: ID | "") => void;
+  onDeleteSession: (sessionId: ID) => void;
   /** Opens the form to edit a project. New ones are created on the Tasks page. */
   onEditProject: (projectId: ID) => void;
   onRestoreProject: (projectId: ID) => void;
@@ -33,7 +34,7 @@ interface Props {
  * One panel, three tabs: sessions without a slot, sessions placed from today on (by day), and projects.
  * Memoized, because the page redraws on every mouse movement of a drag: its callbacks have to stay the same.
  */
-export default memo(function Backlog({ snap, today, tab, onTab, draggingId, onDragStart, onSchedule, onShow, onNewSession, onEditProject, onRestoreProject, unscheduleHint }: Props) {
+export default memo(function Backlog({ snap, today, tab, onTab, draggingId, onDragStart, onSchedule, onShow, onNewSession, onDeleteSession, onEditProject, onRestoreProject, unscheduleHint }: Props) {
   const waiting = waitingGroups(snap, today);
   const scheduled = scheduledDays(snap, today);
   const projects = projectCards(snap, today);
@@ -83,6 +84,7 @@ export default memo(function Backlog({ snap, today, tab, onTab, draggingId, onDr
                         <span className={s.grip} aria-hidden="true" />
                         <span className={s.rowName}>Session {r.number}</span>
                         <span className={s.rowMeta}>{duration(r.minutes)}</span>
+                        <Button size="small" icon="close" aria-label={`Delete ${title}`} title="Delete" onClick={() => onDeleteSession(r.sessionId)} />
                         <Button size="small" icon="calendar" aria-label={`Schedule ${title}`} onClick={() => onSchedule(what, title)} />
                       </div>
                     );
