@@ -3,7 +3,7 @@ import type { Ctx } from "@/core/command";
 import { weekStartOf } from "@/core/day";
 import { MIN_SESSION_MINUTES } from "@/core/limits";
 import { DAY_MINUTES, dayWindow, freeMinutesFrom, MIN_PART_MINUTES, placementProblem, SNAP_MINUTES } from "@/core/commands/schedule";
-import { displayNumbers, isDropped, sessionState, sessionsOf, slotsBySession, type SessionState } from "@/core/derive";
+import { isDropped, lookups, sessionsFor, sessionState, type SessionState } from "@/core/derive";
 import type { DateKey, ID, Project, Session, Task } from "@/core/model";
 import type { Snapshot } from "@/core/snapshot";
 import { minutesWorkedOn } from "@/core/worked";
@@ -56,8 +56,7 @@ export function eventsInDay(snap: Snapshot, day: DateKey): EventBlock[] {
 }
 
 export function sessionsInDay(snap: Snapshot, day: DateKey, today: DateKey): SessionBlock[] {
-  const slots = slotsBySession(snap.slots);
-  const numbers = displayNumbers(snap.sessions, slots);
+  const { numbers } = lookups(snap);
   const parallel = eventsInDay(snap, day).filter((e) => e.parallel);
   return snap.slots
     .filter((sl) => sl.date === day)
@@ -136,13 +135,12 @@ export interface WaitingGroup { task: Task; owner: Owner; due: ReturnType<typeof
 
 /** Open tasks that have sessions without a slot, soonest due first. */
 export function waitingGroups(snap: Snapshot, today: DateKey): WaitingGroup[] {
-  const slots = slotsBySession(snap.slots);
-  const numbers = displayNumbers(snap.sessions, slots);
+  const { slots, numbers } = lookups(snap);
   return snap.tasks
     .filter((t) => !t.closed)
     .sort(byDue)
     .flatMap((task) => {
-      const own = sessionsOf(task.id, snap.sessions).filter((s) => !isDropped(s));
+      const own = sessionsFor(snap, task.id).filter((s) => !isDropped(s));
       const rows = own.filter((s) => !s.closed && !slots.has(s.id)).map((s) => ({ sessionId: s.id, number: numbers.get(s.id) ?? s.seq, minutes: s.plannedMinutes - s.workedMinutes, s }));
       if (!rows.length) return [];
       const due = daysLeft(task.dueDate, today);
@@ -186,7 +184,7 @@ export function projectCards(snap: Snapshot, today: DateKey): ProjectCard[] {
     .filter((p) => p.status === "active")
     .sort((a, b) => a.title.localeCompare(b.title))
     .map((project) => {
-      const own = sessionsOf(project.id, snap.sessions).filter((s) => !isDropped(s));
+      const own = sessionsFor(snap, project.id).filter((s) => !isDropped(s));
       const weekMinutes = minutesWorkedOn(own.filter((s) => s.closed), from, 7, snap.settings.dayEndMinute);
       return { project, owner: { id: project.id, type: "project" as const, title: project.title, color: categoryColor(project.categoryIds, snap.categories) }, next: own.length + 1, weekMinutes, target: project.weeklyTargetMinutes, openTasks: snap.tasks.filter((t) => t.projectId === project.id && !t.closed).length };
     });

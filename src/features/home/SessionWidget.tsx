@@ -1,6 +1,6 @@
 "use client";
 import { useRouter } from "next/navigation";
-import type { ReactNode } from "react";
+import { memo, type ReactNode } from "react";
 import { EXTEND_MINUTES, PAUSE_LIMIT_MINUTES } from "@/core/timer";
 import { hm } from "@/ui/format";
 import { Button, Panel, Tag } from "@/ui/parts";
@@ -51,7 +51,7 @@ function Orbit({ mode, done, children }: { mode: Mode; done: number; children: R
 }
 
 /** The current session, larger than the strip in the top bar (which hides on Home): a ring of progress and the controls. */
-export default function SessionWidget() {
+export default memo(function SessionWidget() {
   const { view: v, extras } = useSession();
   const router = useRouter();
   const snap = useSnapshot();
@@ -125,4 +125,4 @@ export default function SessionWidget() {
       {extras}
     </Panel>
   );
-}
+});

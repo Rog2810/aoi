@@ -2,7 +2,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { hasNoWork, isEmptyData, loadDemoData } from "@/core/commands/data";
-import { sessionsOf } from "@/core/derive";
+import { sessionsFor } from "@/core/derive";
 import type { ID } from "@/core/model";
 import ProjectDialog from "@/features/timebox/ProjectDialog";
 import { useClock, useDispatch, useSnapshot } from "@/store/react";
@@ -89,7 +89,7 @@ export default function TasksPage() {
                       <TaskRow
                         key={t.id}
                         task={t}
-                        own={sessionsOf(t.id, snap.sessions)}
+                        own={sessionsFor(snap, t.id)}
                         parent={snap.tasks.find((p) => p.id === t.parentId)}
                         color={categoryColor(t.categoryIds, snap.categories)}
                         today={today}

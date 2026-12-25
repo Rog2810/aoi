@@ -9,9 +9,11 @@ import { getStore, readSnapshot, run, type AoiStore } from "./db";
 
 /**
  * How React talks to the data. Components read with useSnapshot() and change things only with useDispatch().
- * There is no copy of the data in React state: the screen is always what the database holds, in every tab.
+ * The screen is always what the database holds, in every tab: one live query reads it, and every component shares
+ * that one snapshot (each having its own meant a full copy of the data per component, on every change).
  */
 const StoreCtx = createContext<AoiStore | null>(null);
+const SnapshotCtx = createContext<Snapshot | undefined>(undefined);
 
 /** The database opens only in the browser, so the server-rendered first pass sees no store (loading). */
 export function StoreProvider({ children, store }: { children: ReactNode; store?: AoiStore }) {
@@ -19,14 +21,16 @@ export function StoreProvider({ children, store }: { children: ReactNode; store?
   useEffect(() => {
     if (!db) setDb(getStore());
   }, [db]);
-  return <StoreCtx.Provider value={db}>{children}</StoreCtx.Provider>;
+  const snap = useLiveQuery(() => (db ? readSnapshot(db) : undefined), [db]);
+  return (
+    <StoreCtx.Provider value={db}>
+      <SnapshotCtx.Provider value={snap}>{children}</SnapshotCtx.Provider>
+    </StoreCtx.Provider>
+  );
 }
 
-/** All data, kept live. Undefined while loading. */
-export function useSnapshot(): Snapshot | undefined {
-  const db = useContext(StoreCtx);
-  return useLiveQuery(() => (db ? readSnapshot(db) : undefined), [db]);
-}
+/** All data, kept live. Undefined while loading. Shared by every component, so never change it in place. */
+export const useSnapshot = (): Snapshot | undefined => useContext(SnapshotCtx);
 
 /** Sends a command. Resolves with its result, so forms can show the messages from a failed one. */
 export function useDispatch(): <A>(command: Command<A>, args: A) => Promise<Result> {

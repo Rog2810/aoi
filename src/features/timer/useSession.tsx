@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import type { Result } from "@/core/command";
 import { finishSession, keepWorking, pauseTimer, skipSession, startTimer } from "@/core/commands/timer";
-import { displayNumbers, slotsBySession } from "@/core/derive";
+import { lookups } from "@/core/derive";
 import type { Session } from "@/core/model";
 import type { Snapshot } from "@/core/snapshot";
 import { currentItem, nextOfSameOwner, PAUSE_NUDGE_MINUTES, timerFace, todaysQueue, type QueueItem } from "@/core/timer";
@@ -107,7 +107,7 @@ export function useSession(): { view: SessionView | null; extras: ReactNode } {
   const running = onTimer && face.running;
   const due = seconds >= plannedSeconds;
   const nudge = onTimer && !running && !due && (face.pausedMinutes ?? 0) >= PAUSE_NUDGE_MINUTES;
-  const numbers = displayNumbers(snap.sessions, slotsBySession(snap.slots));
+  const { numbers } = lookups(snap);
   const name = (x: Session) => `${ownerTitle(snap, x)} · Session ${numbers.get(x.id) ?? x.seq}`;
   const after = todaysQueue(snap, clock.today).find((q) => q.session.id !== sess.id);
   const sameNext = nextOfSameOwner(snap, sess);

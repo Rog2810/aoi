@@ -1,7 +1,7 @@
 "use client";
-import { useState } from "react";
+import { memo, useState } from "react";
 import { isEmptyData, loadDemoData } from "@/core/commands/data";
-import { sessionsOf } from "@/core/derive";
+import { sessionsFor } from "@/core/derive";
 import type { DateKey, ID, Task } from "@/core/model";
 import type { Snapshot } from "@/core/snapshot";
 import { useDispatch } from "@/store/react";
@@ -31,7 +31,7 @@ interface Props {
 }
 
 /** Open tasks by due date (today's completions at the bottom), or the coming week's events. */
-export default function Agenda({ snap, today, nowMinute, selected, onOpen, selectedEvent, onOpenEvent, onToggle, onHover, onError }: Props) {
+export default memo(function Agenda({ snap, today, nowMinute, selected, onOpen, selectedEvent, onOpenEvent, onToggle, onHover, onError }: Props) {
   const dispatch = useDispatch();
   const [tab, setTab] = useState<Tab>("tasks");
   const board = taskBoard(snap, today);
@@ -54,7 +54,7 @@ export default function Agenda({ snap, today, nowMinute, selected, onOpen, selec
                 <TaskRow
                   key={t.id}
                   task={t}
-                  own={sessionsOf(t.id, snap.sessions)}
+                  own={sessionsFor(snap, t.id)}
                   marks={toMarks(sessionItems(snap, t.id, today))}
                   color={categoryColor(t.categoryIds, snap.categories)}
                   today={today}
@@ -85,4 +85,4 @@ export default function Agenda({ snap, today, nowMinute, selected, onOpen, selec
       </div>
     </Panel>
   );
-}
+});

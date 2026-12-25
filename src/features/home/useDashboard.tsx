@@ -30,6 +30,9 @@ export interface WidgetProps {
  * Everything a page of widgets shares: what is selected and hovered, and the side panels, dialogs and notices the
  * widgets open. Used by Home and Layouts, so a widget works the same on both. `props` is null while loading;
  * render `overlays` after the widgets.
+ *
+ * Hovering a task redraws the page on every row the mouse passes. The callbacks here stay the same between redraws,
+ * so widgets wrapped in memo() that don't use `active` are left alone.
  */
 export function useDashboard(): { props: WidgetProps | null; overlays: ReactNode } {
   const snap = useSnapshot();
@@ -43,6 +46,9 @@ export function useDashboard(): { props: WidgetProps | null; overlays: ReactNode
   const [error, setError] = useState<string>();
   const clearError = useCallback(() => setError(undefined), []);
   const { toggle, dialog } = useTaskToggle(snap, clock?.today, setError);
+  const onOpen = useCallback((id: ID) => { setSelectedEvent(null); setSelected(id); }, []);
+  const onOpenEvent = useCallback((id: ID) => { setSelected(null); setSelectedEvent(id); }, []);
+  const onToggle = useCallback((t: Task) => void toggle(t), [toggle]);
 
   if (!snap || !clock) return { props: null, overlays: null };
   const { today, now } = clock;
@@ -53,15 +59,15 @@ export function useDashboard(): { props: WidgetProps | null; overlays: ReactNode
     props: {
       snap, today, now, selected, selectedEvent,
       active: hover ?? (task && !task.closed ? task.id : null),
-      onOpen: (id) => { setSelectedEvent(null); setSelected(id); },
-      onOpenEvent: (id) => { setSelected(null); setSelectedEvent(id); },
+      onOpen,
+      onOpenEvent,
       onHover: setHover,
-      onToggle: (t) => void toggle(t),
+      onToggle,
       onError: setError,
     },
     overlays: (
       <>
-        {task && <TaskDetail key={task.id} task={task} snap={snap} today={today} onClose={() => setSelected(null)} onOpen={setSelected} onToggle={(t) => void toggle(t)} />}
+        {task && <TaskDetail key={task.id} task={task} snap={snap} today={today} onClose={() => setSelected(null)} onOpen={setSelected} onToggle={onToggle} />}
         {event && <EventDetail key={event.id} event={event} snap={snap} today={today} nowMinute={nowMinute(today, today, now) ?? 0} onClose={() => setSelectedEvent(null)} onNotice={(message, tone = "info") => setNotice({ message, tone })} />}
         {dialog}
         {notice && <Toast message={notice.message} tone={notice.tone} onDone={clearNotice} />}
