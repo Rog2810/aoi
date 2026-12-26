@@ -98,7 +98,6 @@ The look is a calm, minimal technical display, inspired by the Arknights interfa
 ## Not built yet
 
 - **Sounds.** The `sound` setting exists but nothing uses it, and its switch is hidden. The plan is off by default, one audio file per sound chosen by the user, and silence if a file is missing. Don't synthesize sounds.
-- **Guides for Tasks and Timebox,** which show a placeholder.
 - **A real logo.** The top bar shows a placeholder.
 
 `docs/tutorials/settings-page.md` is a walkthrough of how one page was built. Its overview of the layers still holds, but the code may have moved on since.
