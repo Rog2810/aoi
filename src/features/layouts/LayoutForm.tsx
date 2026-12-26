@@ -3,7 +3,8 @@ import { useState, type CSSProperties, type FormEvent } from "react";
 import { createLayout, LAYOUT_NAME_MAX } from "@/core/commands/layouts";
 import { COLS, ROWS } from "@/core/layout";
 import type { ID, Layout, PlacedWidget } from "@/core/model";
-import { useDispatch } from "@/store/react";
+import { widgetById } from "@/features/home/widgets";
+import { useDispatch, useSnapshot } from "@/store/react";
 import { Button, Field, formStyles } from "@/ui/parts";
 import { freeName, STARTERS, type Starter } from "./starters";
 import s from "./layouts.module.css";
@@ -22,9 +23,12 @@ function MiniMap({ widgets }: { widgets: PlacedWidget[] }) {
 /** New layout: pick a starting point and a name. `current` adds "Copy of ..." as a starting point. */
 export default function LayoutForm({ layouts, current, onCreated, onCancel }: { layouts: Layout[]; current?: Layout; onCreated: (id: ID) => void; onCancel?: () => void }) {
   const dispatch = useDispatch();
+  // While Classes is hidden, a page about classes would be mostly empty.
+  const hidden = useSnapshot()?.settings.showClasses === false;
+  const ready = STARTERS.filter((x) => !hidden || !x.widgets.some((p) => widgetById(p.widget)?.classes));
   const starters: Starter[] = current
-    ? [...STARTERS, { id: "copy", name: `${current.name} copy`.slice(0, LAYOUT_NAME_MAX), about: `The same as ${current.name}.`, widgets: current.widgets }]
-    : STARTERS;
+    ? [...ready, { id: "copy", name: `${current.name} copy`.slice(0, LAYOUT_NAME_MAX), about: `The same as ${current.name}.`, widgets: current.widgets }]
+    : ready;
   const [from, setFrom] = useState(starters[0].id);
   // Until the user types a name, it follows the starting point.
   const [typed, setTyped] = useState<string | null>(null);

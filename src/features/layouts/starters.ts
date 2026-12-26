@@ -19,6 +19,25 @@ export const STARTERS: Starter[] = [
     ],
   },
   {
+    id: "study", name: "Study", about: "Your classes, and the week to plan.",
+    widgets: [
+      { widget: "grades", x: 0, y: 0, w: 9, h: 9 },
+      { widget: "graded-work", x: 9, y: 0, w: 7, h: 9 },
+      { widget: "to-schedule", x: 16, y: 0, w: 8, h: 9 },
+      { widget: "week-ahead", x: 0, y: 9, w: 14, h: 7 },
+      { widget: "projects", x: 14, y: 9, w: 10, h: 7 },
+    ],
+  },
+  {
+    id: "look-back", name: "Look back", about: "What you did today and this week.",
+    widgets: [
+      { widget: "done-today", x: 0, y: 0, w: 9, h: 16 },
+      { widget: "category-time", x: 9, y: 0, w: 8, h: 9 },
+      { widget: "quick-add", x: 17, y: 0, w: 7, h: 9 },
+      { widget: "reminders", x: 9, y: 9, w: 15, h: 7 },
+    ],
+  },
+  {
     id: "home", name: "My home", about: "The same arrangement as Home.",
     widgets: [
       { widget: "calendar", x: 0, y: 0, w: 12, h: 10 },

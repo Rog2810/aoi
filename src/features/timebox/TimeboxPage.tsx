@@ -1,14 +1,14 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import type { Ctx } from "@/core/command";
-import { dayWindow, resizeSession, scheduleProjectSession, scheduleSession, SNAP_MINUTES, unscheduleSession } from "@/core/commands/schedule";
+import { dayWindow, resizeSession, SNAP_MINUTES, unscheduleSession } from "@/core/commands/schedule";
 import { restoreProject } from "@/core/commands/projects";
 import type { DateKey, ID } from "@/core/model";
 import type { Snapshot } from "@/core/snapshot";
 import { isDateKey } from "@/lib/dates";
 import { useDeleteSession } from "@/features/tasks/useDeleteSession";
 import { useClock, useDispatch, useSnapshot } from "@/store/react";
-import { dayName, duration, hm } from "@/ui/format";
+import { duration, hm } from "@/ui/format";
 import { usePageGuide, type GuideStep } from "@/ui/guide";
 import { Button, useToast } from "@/ui/parts";
 import Backlog, { type BacklogTab } from "./Backlog";
@@ -16,8 +16,9 @@ import DayColumn, { PX } from "./DayColumn";
 import ScheduleDialog, { type ScheduleTarget } from "./ScheduleDialog";
 import NewSessionDialog from "./NewSessionDialog";
 import ProjectDialog from "./ProjectDialog";
+import { placeSession } from "./place";
 import { useDraft } from "./useDraft";
-import { misfitRows, nowMinute, planDrop, range, sessionsInDay, type Drop, type Dragged, type SessionBlock } from "./view";
+import { misfitRows, nowMinute, planDrop, sessionsInDay, type Drop, type Dragged, type SessionBlock } from "./view";
 import s from "./timebox.module.css";
 
 /** The ⓘ guide. Each `target` matches a `data-guide` or a panel's `guide` prop. */
@@ -105,22 +106,15 @@ function Board({ snap: real, now, today }: { snap: Snapshot; now: Date; today: D
   /* ---------------- placing ---------------- */
 
   const placeDrop = async (what: Dragged, date: DateKey, d: Extract<Drop, { ok: true }>): Promise<string | null> => {
-    const minutes = d.end - d.start;
-    const r =
-      what.kind === "resize"
-        ? await change(resizeSession, { sessionId: what.sessionId, startMinute: d.start, endMinute: d.end })
-        : what.kind === "project"
-          ? await change(scheduleProjectSession, { projectId: what.projectId, date, startMinute: d.start, minutes })
-          : await change(scheduleSession, { sessionId: what.sessionId, date, startMinute: d.start, minutes: d.part ? minutes : undefined });
-    if (!r.ok) return r.error;
-    const when = `${dayName(date, live.current.today)} ${range(d.start, d.end)}`;
-    say(
-      what.kind === "resize"
-        ? `Now ${duration(minutes)} long. The task's estimate follows.`
-        : d.part
-          ? `Placed ${duration(minutes)} at ${when}. The other ${duration(d.total - minutes)} stays unscheduled.`
-          : `Placed at ${when}.`,
-    );
+    if (what.kind === "resize") {
+      const r = await change(resizeSession, { sessionId: what.sessionId, startMinute: d.start, endMinute: d.end });
+      if (!r.ok) return r.error;
+      say(`Now ${duration(d.end - d.start)} long. The task's estimate follows.`);
+      return null;
+    }
+    const placed = await placeSession(change, what, date, d, live.current.today);
+    if (!placed.ok) return placed.message;
+    say(placed.message);
     return null;
   };
 

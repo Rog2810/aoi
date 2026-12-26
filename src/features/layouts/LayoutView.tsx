@@ -118,7 +118,7 @@ export default function LayoutView({ layout, props, editing, bar, onEdit, onDone
             </div>
           )}
         </div>
-        {editing && <Catalogue placed={list.map((p) => p.widget)} onAdd={a.add} onRemove={a.remove} onDragStart={narrow ? undefined : (e, id) => a.start(e, "new", id)} />}
+        {editing && <Catalogue placed={list.map((p) => p.widget)} showClasses={props.snap.settings.showClasses} onAdd={a.add} onRemove={a.remove} onDragStart={narrow ? undefined : (e, id) => a.start(e, "new", id)} />}
       </div>
 
       {editing && <p className="sr-only" id="layouts-keys">Arrow keys move it, Shift and arrow keys change its size, Delete removes it.</p>}

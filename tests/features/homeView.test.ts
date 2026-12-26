@@ -75,7 +75,7 @@ describe("agenda widget", () => {
   it("after midnight, counts the time from the start of the user's day", () => {
     const nothing = () => {};
     const props: Parameters<Widget["render"]>[0] = {
-      snap: emptySnapshot(), today, now: at("01:00", "2026-12-02"), selected: null, selectedEvent: null, active: null,
+      snap: emptySnapshot(), today, now: at("01:00", "2026-12-02"), selected: null, selectedEvent: null, selectedAssignment: null, onOpenAssignment: () => {}, onSchedule: () => {}, active: null,
       onOpen: nothing, onOpenEvent: nothing, onHover: nothing, onToggle: nothing, onError: nothing,
     };
     const agenda = widgetById("agenda")!.render(props) as ReactElement<{ nowMinute: number }>;

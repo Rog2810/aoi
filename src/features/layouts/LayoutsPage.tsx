@@ -14,7 +14,7 @@ import s from "./layouts.module.css";
 
 const GUIDE: GuideStep[] = [
   { target: "layouts-tabs", title: "Your layouts", body: "Each tab is a page you put together, like one for focusing and one for looking back at the day. Aoi remembers which one you had open." },
-  { target: "layouts-page", title: "The page", body: "The widgets work just as they do on Home: click a task or event for its details, or start the timer." },
+  { target: "layouts-page", title: "The page", body: "The widgets work just as they do on Home: click a task, event or graded work for its details, or start the timer. A clock button gives a session its time." },
   { target: "layouts-edit", title: "Changing a layout", body: "Edit opens the list of widgets. Drag one onto the page, drag widgets to move them, and pull their edges to resize them. Changes save as you go, and Undo steps back." },
 ];
 

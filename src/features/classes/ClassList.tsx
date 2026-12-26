@@ -138,7 +138,8 @@ function ClassCard({ book, today, waiting, onOpen }: { book: Gradebook; today: D
   );
 }
 
-function GoalText({ book, now }: { book: Gradebook; now: number | null }) {
+/** What the class's goal asks of the biggest thing left. */
+export function GoalText({ book, now }: { book: Gradebook; now: number | null }) {
   const note = goalNote(book, now);
   const goal = <strong>{decimal(book.goal ?? 0)}%</strong>;
   switch (note.kind) {

@@ -65,8 +65,9 @@ Reminders are for things without a deadline that come round again, like watering
 - Go back through past weeks, look at one category on its own, or read the week as a list.
 
 ### Layouts
-- Put together your own pages from the widgets on Home, plus one that charts your week: add the ones you want, drag them where you like and pull their edges to resize them.
+- Put together your own pages from fourteen widgets: add the ones you want, drag them where you like and pull their edges to resize them.
 - Keep as many as you need, such as a Focus page with only the timer and an End of day page with everything on it, and switch between them with the tabs.
+- Besides everything on Home, there are widgets for your grades and upcoming graded work, sessions that still need a time, the week ahead, project targets, what you did today, and where your week went. **Quick add** makes a task without leaving the page.
 - Start from a ready-made page, a copy of one of yours, or a blank one.
 
 ### Session timer

@@ -1,0 +1,103 @@
+/* The widgets made for the Layouts page. Each sits in a size container (see layouts.module.css), so they follow the room they were given. */
+.empty { padding: 4px 2px; color: var(--ink2); font-size: 13px; }
+
+/* ---------- Rows: plates in a scrolling list ---------- */
+.list, .lines, .groups { position: relative; flex: 1; min-height: 0; margin: 0; padding: 0 2px 0 0; list-style: none; overflow: auto; display: flex; flex-direction: column; }
+.list { gap: 6px; }
+.list > *, .group > * { flex: none; }
+.group { flex: none; margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.groups { gap: 10px; }
+.groups > * { flex: none; }
+.row {
+  position: relative; width: 100%; display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 4px 12px; border: 0;
+  background: var(--row); color: inherit; font: inherit; text-align: left; clip-path: var(--cut-md); border-radius: var(--r-md); transition: background-color var(--fast);
+}
+button.row { cursor: pointer; }
+button.row:hover, .row:has(.cover):hover, .sel { background: var(--row-hov); }
+.sel { box-shadow: inset 3px 0 0 var(--blue); }
+button.row:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--focus); }
+.text { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.text small { font-size: 12px; color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* This button covers the whole row; the row's other button sits above it. */
+.cover { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.cover::after { content: ""; position: absolute; inset: 0; }
+.cover:focus-visible { outline: none; }
+.cover:focus-visible::after { box-shadow: inset 0 0 0 2px var(--focus); }
+.rowBtn { flex: none; z-index: 1; background: var(--float); }
+.name { display: flex; align-items: center; gap: 7px; min-width: 0; font-weight: 600; }
+.name > span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.amount { flex: none; font: 600 14px/1 var(--num); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tick { flex: none; width: 22px; height: 22px; display: grid; place-items: center; background: var(--sage); color: var(--onsage); border-radius: var(--r-sm); }
+
+/* ---------- Lines: name, amount and a bar, sharing the height evenly ---------- */
+/* One or two lines keep together at the top instead of spreading over a tall widget. */
+.lines > li { flex: 1 0 auto; max-height: 104px; display: grid; align-content: center; }
+.lines > li + li { border-top: 1px solid var(--line); }
+.line { display: grid; align-content: center; gap: 7px; padding: 8px 2px; color: inherit; text-decoration: none; }
+a.line { height: 100%; transition: background-color var(--fast); }
+a.line:hover { background: color-mix(in srgb, var(--panel) 45%, var(--sunk)); }
+a.line:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--focus); }
+.lineHead { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.lineHead .name { flex: 1; }
+.big b { font: 600 24px/1 var(--display); font-variant-numeric: tabular-nums; text-shadow: var(--num-shadow); }
+.big small { margin-left: 1px; font-size: 0.6em; color: var(--ink2); }
+.note { font-size: 12.5px; line-height: 1.35; color: var(--ink2); }
+.note strong { font-weight: 600; color: var(--ink); }
+.meter { position: relative; display: block; height: 8px; margin: 3px 0; background: var(--hov); }
+.meter i { display: block; height: 100%; background: var(--blue); }
+.meter .reached { background: var(--sage); }
+.meter u { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--ink); }
+
+/* ---------- Week ahead ---------- */
+.key { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink2); white-space: nowrap; }
+.key i { width: 10px; height: 10px; }
+.key i:not(:first-child) { margin-left: 8px; }
+/* Ink, not the timebox block colour: that one is too pale for a bar in some themes. */
+.ses { background: var(--ink); }
+.ev { background: var(--hov); box-shadow: inset 0 0 0 1px var(--cat-none); }
+.dueMark { flex: none; width: 8px; height: 8px; background: var(--ink2); clip-path: var(--sign-clip); }
+.week { flex: 1; min-height: 0; margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+.week li { min-width: 0; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) 20px; gap: 4px; }
+.dayLink { min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; color: inherit; text-decoration: none; transition: background-color var(--fast); }
+.dayLink:hover { background: color-mix(in srgb, var(--panel) 45%, var(--sunk)); }
+.dayLink:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--focus); }
+/* The room above is for the tallest day's total. */
+.plot { flex: 1; min-height: 0; width: 100%; padding-top: 20px; display: flex; align-items: flex-end; justify-content: center; border-bottom: 1px solid var(--ink2); }
+.stack { position: relative; width: min(48px, 64%); display: flex; flex-direction: column; gap: 2px; }
+.stack i { flex-basis: 0; min-height: 2px; }
+.stack b { position: absolute; left: 50%; bottom: calc(100% + 5px); transform: translateX(-50%); font: 600 12.5px/1 var(--num); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.stack .none { font-weight: 500; color: var(--ink2); }
+.dayName { flex: none; padding: 4px 6px; border-radius: min(var(--today-r), 6px); font: 600 13px/1 var(--num); white-space: nowrap; }
+.today .dayName { background: var(--today-bg); color: var(--ontoday); box-shadow: var(--today-ring); }
+.due { min-width: 0; display: flex; align-items: center; justify-content: center; gap: 5px; padding: 0 2px; border: 0; background: none; color: var(--ink2); font: inherit; font-size: 12px; cursor: pointer; }
+.due:hover { color: var(--ink); }
+.due:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--focus); }
+.due span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.due b { font: 600 11px/1 var(--num); }
+
+/* ---------- Done today ---------- */
+.stats { flex: none; margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.stats > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 6px; padding: 10px 12px; background: var(--row); clip-path: var(--cut-md); border-radius: var(--r-md); }
+.stats dd { margin: 0; font: 600 24px/1 var(--display); font-variant-numeric: tabular-nums; text-shadow: var(--num-shadow); white-space: nowrap; }
+.stats dt { font-size: 12px; line-height: 1.25; color: var(--ink2); }
+
+/* ---------- Time by category ---------- */
+.total { flex: none; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.total b { font: 600 34px/1 var(--display); font-variant-numeric: tabular-nums; text-shadow: var(--num-shadow); }
+.total span { font-size: 12.5px; color: var(--ink2); }
+.share { flex: none; display: flex; gap: 2px; height: 14px; }
+.share i { flex-basis: 0; min-width: 2px; }
+.lines > .cat { display: flex; align-items: center; gap: 10px; min-height: 34px; max-height: 64px; }
+.cat .name { flex: 1; }
+.cat .amount { font-size: 16px; }
+.cat small { width: 38px; text-align: right; font: 500 13px/1 var(--num); font-variant-numeric: tabular-nums; color: var(--ink2); }
+
+/* ---------- Quick add ---------- */
+.quick { flex: none; display: grid; gap: 10px; }
+.quickRow { display: grid; grid-template-columns: minmax(0, 1fr) 72px auto; align-items: end; gap: 8px; }
+
+/* ---------- Little room ---------- */
+@container (max-width: 480px) { .key { display: none; } }
+@container (max-width: 560px) { .due span { display: none; } .dayName { font-size: 12px; padding: 4px 3px; } .week { gap: 4px; } }
+@container (max-width: 330px) { .stats dd { font-size: 19px; } .stats > div { padding: 8px; } }
+@container (max-height: 300px) { .total b { font-size: 26px; } .share { height: 8px; } }
