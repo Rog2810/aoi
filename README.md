@@ -81,6 +81,7 @@ Reminders are for things without a deadline that come round again, like watering
 - Show or hide Classes.
 - Rename, recolour, reorder, merge or delete your categories, tags and task types.
 - Back up everything to a file, and restore it on any computer.
+- Show your events in Google Calendar with a private link (see [Your events in Google Calendar](#your-events-in-google-calendar)).
 - Sign in to keep your devices in sync (see [Syncing between devices](#syncing-between-devices)).
 
 ![Aoi's Calendar page: a month with the chosen day's events and tasks beside it](docs/images/calendar.jpg)
@@ -146,9 +147,23 @@ Syncing is optional. It keeps a copy of your data in a free [Supabase](https://s
 - The theme, light or dark, the open layout and a draft plan stay separate on each device.
 - Supabase pauses a free project after about a week without use. Your devices keep their data, and you can start the project again from the Supabase website.
 
+## Your events in Google Calendar
+
+Aoi can make a private link to your events that Google Calendar, Apple Calendar and other calendar apps can subscribe to. It needs [syncing](#syncing-between-devices) to be set up, because Google can't reach the data in your browser. If you ran `sync.sql` before this existed, run it once more; your data stays as it is.
+
+1. In **Settings › Data › Calendar link**, choose **Set up**, then **Create link** and **Copy**.
+2. On a computer, open Google Calendar's [From URL](https://calendar.google.com/calendar/u/0/r/settings/addbyurl) page, paste the link and choose **Add calendar**. After that it shows on your phone too.
+
+**Good to know**
+
+- It goes one way: you see Aoi's events in Google Calendar, but change them in Aoi. Tasks and sessions aren't included.
+- Aoi updates the link while it's open. Google looks for changes on its own schedule, so they can take up to a day to show.
+- Anyone who has the link can read your events and their notes. If it gets out, choose **Replace link**. **Turn off** takes the events offline; signing out of Aoi doesn't.
+- Times are in the time zone of the device that last changed your events.
+
 ## Your data
 
-- **It's private.** Your tasks and events are saved in your browser and aren't sent anywhere, unless you turn on syncing.
+- **It's private.** Your tasks and events are saved in your browser and aren't sent anywhere, unless you turn on syncing. A calendar link also lets anyone who has it read your events.
 - **It stays in one browser** until you sign in to sync. Without that, another browser or device starts empty.
 - **Back it up now and then.** Clearing your browser's site data for Aoi deletes everything in it. In **Settings › Data**, **Back up now** saves it all to a file, and **Restore** brings it back. The file isn't locked, so anyone who has it can read it.
 

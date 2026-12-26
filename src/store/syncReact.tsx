@@ -1,8 +1,9 @@
 "use client";
 import { useLiveQuery } from "dexie-react-hooks";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { CalendarLink } from "./calendarLink";
 import { useSnapshot, useStore } from "./react";
-import { canSync, getSupabase, SignedOut, supabaseRemote } from "./supabase";
+import { canSync, getSupabase, SignedOut, supabaseCalendar, supabaseRemote } from "./supabase";
 import { forgetSync, syncOnce, SyncProblem } from "./sync";
 
 /** After a change, wait this long for the next one before sending. */
@@ -25,10 +26,22 @@ export interface Sync {
   /** The data stays on this device. */
   signOut: () => Promise<void>;
   syncNow: () => void;
+  calendar: Calendar;
+}
+
+/** The link that calendar apps read the events from. Its actions resolve to a message when they didn't work. */
+export interface Calendar {
+  /** Null when it's off; undefined while that isn't known (signed out, or not looked up yet). */
+  link: string | null | undefined;
+  turnOn: () => Promise<string | null>;
+  renew: () => Promise<string | null>;
+  turnOff: () => Promise<string | null>;
 }
 
 const nothing = async () => undefined;
-const OFF: Sync = { available: false, account: null, busy: false, offline: false, problem: null, lastSyncedAt: null, signIn: async () => "Syncing isn’t set up.", signOut: nothing, syncNow: () => undefined };
+const notSetUp = async () => "Syncing isn’t set up.";
+const NO_CALENDAR: Calendar = { link: undefined, turnOn: notSetUp, renew: notSetUp, turnOff: notSetUp };
+const OFF: Sync = { available: false, account: null, busy: false, offline: false, problem: null, lastSyncedAt: null, signIn: notSetUp, signOut: nothing, syncNow: () => undefined, calendar: NO_CALENDAR };
 const SyncCtx = createContext<Sync>(OFF);
 export const useSync = (): Sync => useContext(SyncCtx);
 
@@ -78,6 +91,9 @@ function Syncing({ children }: { children: ReactNode }) {
   const userId = user?.id;
   const current = useRef(userId);
   current.current = userId;
+  const calendarLink = useMemo(() => (db && userId ? new CalendarLink(db, supabaseCalendar(userId)) : null), [db, userId]);
+  const [found, setFound] = useState<{ userId: string; link: string | null }>();
+  const link = found && found.userId === userId ? found.link : undefined;
   const sync = useCallback(async () => {
     if (!db || !userId) return;
     if (running.current) {
@@ -90,7 +106,13 @@ function Syncing({ children }: { children: ReactNode }) {
       do {
         again.current = false;
         // One tab at a time; the others see the result, because they share the database.
-        await navigator.locks.request("aoi-sync", () => syncOnce(db, supabaseRemote, userId));
+        await navigator.locks.request("aoi-sync", async () => {
+          await syncOnce(db, supabaseRemote, userId);
+          // Only after a sync, so the calendar never gets events that another device has already changed. If this
+          // fails, syncing still worked, and the next sync tries the calendar again.
+          const address = await calendarLink?.update().catch(() => undefined);
+          if (address !== undefined) setFound({ userId, link: address });
+        });
       } while (again.current);
       setOffline(false);
       setProblem(null);
@@ -107,7 +129,7 @@ function Syncing({ children }: { children: ReactNode }) {
       running.current = false;
       setBusy(false);
     }
-  }, [db, userId]);
+  }, [db, userId, calendarLink]);
 
   // After any change here. Changes that just came in count too: that sync finds nothing to send.
   useEffect(() => {
@@ -155,11 +177,34 @@ function Syncing({ children }: { children: ReactNode }) {
     }
   }, [db]);
 
+  const calendar = useMemo<Calendar>(() => {
+    const act = async (change: (l: CalendarLink) => Promise<string | null>) => {
+      if (!calendarLink || !userId) return "Sign in to sync first.";
+      try {
+        const address = await navigator.locks.request("aoi-sync", async () => {
+          try {
+            return await change(calendarLink);
+          } catch (e) {
+            // It may have stopped halfway: show what is really there.
+            const now = await calendarLink.look().catch(() => undefined);
+            if (now !== undefined) setFound({ userId, link: now });
+            throw e;
+          }
+        });
+        setFound({ userId, link: address });
+        return null;
+      } catch (e) {
+        return e instanceof SyncProblem ? e.message : "That didn’t work. Check your connection and try again.";
+      }
+    };
+    return { link, turnOn: () => act((l) => l.turnOn()), renew: () => act((l) => l.renew()), turnOff: () => act(async (l) => (await l.turnOff(), null)) };
+  }, [calendarLink, userId, link]);
+
   // This device was syncing, but its sign-in ran out while Aoi was closed.
   const lost = asked && !user && state !== undefined;
   const value = useMemo<Sync>(
-    () => ({ available: true, account: user?.email ?? null, busy, offline, problem: problem ?? (lost ? SIGNED_OUT : null), lastSyncedAt: state?.lastSyncedAt ?? null, signIn, signOut, syncNow: () => void sync() }),
-    [user, busy, offline, problem, lost, state, signIn, signOut, sync],
+    () => ({ available: true, account: user?.email ?? null, busy, offline, problem: problem ?? (lost ? SIGNED_OUT : null), lastSyncedAt: state?.lastSyncedAt ?? null, signIn, signOut, syncNow: () => void sync(), calendar }),
+    [user, busy, offline, problem, lost, state, signIn, signOut, sync, calendar],
   );
   return <SyncCtx.Provider value={value}>{children}</SyncCtx.Provider>;
 }

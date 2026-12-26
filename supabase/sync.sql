@@ -58,3 +58,12 @@ $$;
 
 revoke all on function public.sync_pull(bigint), public.sync_push(bigint, jsonb) from anon, public;
 grant execute on function public.sync_pull(bigint), public.sync_push(bigint, jsonb) to authenticated;
+
+-- The calendar link: one file with your events, for Google Calendar and other calendar apps to read.
+-- The bucket is public, so anyone with a file's full address can read that file. The address can't be guessed, and
+-- only you can list, add, change or delete the files in your own folder.
+insert into storage.buckets (id, name, public) values ('calendar', 'calendar', true) on conflict (id) do nothing;
+drop policy if exists "own calendar" on storage.objects;
+create policy "own calendar" on storage.objects for all to authenticated
+  using (bucket_id = 'calendar' and (storage.foldername(name))[1] = (select auth.uid())::text)
+  with check (bucket_id = 'calendar' and (storage.foldername(name))[1] = (select auth.uid())::text);

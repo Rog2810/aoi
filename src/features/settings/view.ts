@@ -56,6 +56,13 @@ export function syncText(x: { available: boolean; account: string | null; offlin
   return `Signed in as ${x.account}. ${last || "Syncing for the first time…"}`;
 }
 
+/** The line under Calendar link. `link` is null when it's off and undefined while that isn't known. */
+export function calendarText(signedIn: boolean, link: string | null | undefined): string {
+  if (!signedIn) return "Shows your events in Google Calendar and other calendar apps. Sign in to sync first.";
+  if (link === undefined) return "Checking whether the link is on…";
+  return link ? "On. Your events are at a private link that calendar apps can read." : "Shows your events in Google Calendar and other calendar apps.";
+}
+
 /** One line of the "Coming up" list in the details panel. */
 export interface UpcomingItem { key: string; date: DateKey; kind: "Task" | "Event"; title: string; overdue: boolean }
 
