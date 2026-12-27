@@ -39,8 +39,8 @@ function eventLines(e: CalendarEvent, timeZone: string): string[] {
   ];
 }
 
-/** A monthly rule skips months without that day (the 31st), just as Aoi does. */
-function repeatRule(e: CalendarEvent): string | null {
+/** How an event repeats, as an RRULE. A monthly rule skips months without that day (the 31st), just as Aoi does. */
+export function repeatRule(e: CalendarEvent): string | null {
   if (e.recurrence === "never") return null;
   const rule = `RRULE:FREQ=${e.recurrence.toUpperCase()}`;
   if (!e.repeatUntil) return rule;

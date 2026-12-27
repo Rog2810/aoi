@@ -69,7 +69,7 @@ function LinkDialog({ onClose, onNotice }: { onClose: () => void; onNotice: Noti
   if (!calendar.link) {
     return (
       <div className={formStyles.form}>
-        <p>Aoi makes a private link to your events and keeps it up to date. Add it to Google Calendar once and your events show up there, repeats included.</p>
+        <p>Aoi makes a private link to your events and keeps it up to date. Add it once to a calendar app that can subscribe to links, such as Apple Calendar, and your events show up there, repeats included.</p>
         <p>Anyone who has the link can read your events and their notes, so don’t share it. You can replace it or turn it off at any time.</p>
         {error && <FieldError>{error}</FieldError>}
         <div className={formStyles.actions}>
@@ -91,7 +91,7 @@ function LinkDialog({ onClose, onNotice }: { onClose: () => void; onNotice: Noti
         <li>On a computer, open <a href={GOOGLE_ADD} target="_blank" rel="noreferrer">Google Calendar’s “From URL” page</a>.</li>
         <li>Paste the link and choose <strong>Add calendar</strong>. It then shows on your phone too.</li>
       </ol>
-      <p className={s.help}>Google looks for changes on its own schedule, so a new event can take up to a day to show there. Anyone who has the link can read your events and their notes.</p>
+      <p className={s.help}>Google looks for changes on its own schedule, so a new event can take up to a day to show there. Connecting Google Calendar in Settings is faster. Anyone who has the link can read your events and their notes.</p>
       {error && <FieldError>{error}</FieldError>}
       <div className={formStyles.actions}>
         <Button onClick={() => setAsking("renew")}>Replace link…</Button>

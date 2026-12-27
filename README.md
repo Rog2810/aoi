@@ -81,7 +81,7 @@ Reminders are for things without a deadline that come round again, like watering
 - Show or hide Classes.
 - Rename, recolour, reorder, merge or delete your categories, tags and task types.
 - Back up everything to a file, and restore it on any computer.
-- Show your events in Google Calendar with a private link (see [Your events in Google Calendar](#your-events-in-google-calendar)).
+- Send your events to Google Calendar as you change them, or show them in other calendar apps with a private link (see [Your events in Google Calendar](#your-events-in-google-calendar)).
 - Sign in to keep your devices in sync (see [Syncing between devices](#syncing-between-devices)).
 
 ![Aoi's Calendar page: a month with the chosen day's events and tasks beside it](docs/images/calendar.jpg)
@@ -149,21 +149,39 @@ Syncing is optional. It keeps a copy of your data in a free [Supabase](https://s
 
 ## Your events in Google Calendar
 
-Aoi can make a private link to your events that Google Calendar, Apple Calendar and other calendar apps can subscribe to. It needs [syncing](#syncing-between-devices) to be set up, because Google can't reach the data in your browser. If you ran `sync.sql` before this existed, run it once more; your data stays as it is.
+Aoi can send your events straight to Google Calendar, usually within seconds of a change. You connect once. It needs [syncing](#syncing-between-devices) to be set up, because the key to Google is kept in your Supabase project instead of in your browser.
 
-1. In **Settings › Data › Calendar link**, choose **Set up**, then **Create link** and **Copy**.
-2. On a computer, open Google Calendar's [From URL](https://calendar.google.com/calendar/u/0/r/settings/addbyurl) page, paste the link and choose **Add calendar**. After that it shows on your phone too.
+**Set it up (once)**
+
+1. In Supabase, open **SQL Editor**, paste everything in [`supabase/sync.sql`](supabase/sync.sql) and choose **Run**, also if you ran it before. Your data stays as it is.
+2. Open Google's [Personal app page](https://console.cloud.google.com/auth/overview/personal) with the Google account whose calendar you use. Choose **Web application**, and under **Authorized redirect URIs** add `http://localhost:3000/settings`. Leave the box about AI agents unticked.
+3. Google shows a client ID and a client secret. Keep that window open until you've done step 5: the secret is shown only once.
+4. Turn on the [Google Calendar API](https://console.cloud.google.com/apis/library/calendar-json.googleapis.com) for the same project (`personal-mode-app`, unless you named it).
+5. In Supabase, open **Edge Functions › Secrets** and add `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` with the two values.
+6. In **Edge Functions**, choose **Deploy a new function › Via Editor**. Name it `google-calendar`, replace the code with everything in [`supabase/functions/google-calendar/index.ts`](supabase/functions/google-calendar/index.ts), and deploy it. Then turn off **Verify JWT** in the function's settings: the function checks who is signed in by itself.
+7. In Aoi, go to **Settings › Data › Google Calendar** and choose **Connect**.
 
 **Good to know**
 
-- It goes one way: you see Aoi's events in Google Calendar, but change them in Aoi. Tasks and sessions aren't included.
-- Aoi updates the link while it's open. Google looks for changes on its own schedule, so they can take up to a day to show.
+- Aoi makes a calendar called “Aoi” in your Google account. It can only use calendars it made, and can't see your other calendars, email or files.
+- It goes one way: change your events in Aoi, not in Google. Tasks and sessions aren't included.
+- Changes are sent while Aoi is open and online. The rest follows the next time.
+- **Disconnect** deletes the “Aoi” calendar from Google, and your events stay in Aoi. You can also take away Aoi's access in your Google account.
+- Google ends a connection that isn't used for six months. Aoi then asks you to connect again.
+
+### Other calendar apps
+
+Apple Calendar and others can subscribe to a private link to your events. It also needs [syncing](#syncing-between-devices), and step 1 above if you set up syncing before this existed.
+
+In **Settings › Data › Calendar link**, choose **Set up**, then **Create link** and **Copy**, and add the link in the other app.
+
+- The app decides when it looks for changes. Google Calendar can take up to a day, so connect it directly instead. If you use both, your events show twice.
 - Anyone who has the link can read your events and their notes. If it gets out, choose **Replace link**. **Turn off** takes the events offline; signing out of Aoi doesn't.
 - Times are in the time zone of the device that last changed your events.
 
 ## Your data
 
-- **It's private.** Your tasks and events are saved in your browser and aren't sent anywhere, unless you turn on syncing. A calendar link also lets anyone who has it read your events.
+- **It's private.** Your tasks and events are saved in your browser and aren't sent anywhere, unless you turn on syncing. Connecting Google Calendar also sends your events to Google, and a calendar link lets anyone who has it read them.
 - **It stays in one browser** until you sign in to sync. Without that, another browser or device starts empty.
 - **Back it up now and then.** Clearing your browser's site data for Aoi deletes everything in it. In **Settings › Data**, **Back up now** saves it all to a file, and **Restore** brings it back. The file isn't locked, so anyone who has it can read it.
 

@@ -56,6 +56,7 @@ components → dispatch(command, args) → command returns a changeset → saved
 
 - **Commands don't know about syncing.** Each device compares its data with a copy of what it last synced (the `synced` table), so any change is picked up by itself. A job that two devices can both run by themselves must make fixed ids (see `splitWorked`), or it makes duplicates.
 - **The calendar link** (`core/calendarFile.ts`, `store/calendarLink.ts`) is a file of the events in Supabase Storage, sent after a sync when it changed. Whether the file exists is what says the link is on, so nothing about it is stored in Aoi. A device must never make a missing file again by itself: its link was turned off.
+- **Google Calendar** (`core/googleEvents.ts`, `store/google.ts`, `store/useGoogle.ts`): after a sync, all events go to the Edge Function in `supabase/functions/google-calendar`, which sends Google only what changed. The key to Google stays in the `google_links` table and must never reach the browser. The function is one file without imports, because people paste it into Supabase's editor; a change to it only works once they paste it again, so keep it able to work with older copies of Aoi.
 - **`tidy` in `core/sync.ts` puts right what merging can break,** such as two slots for one session. A new link between records may need a rule there.
 
 ### Adding things

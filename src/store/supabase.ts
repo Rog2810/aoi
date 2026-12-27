@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Change } from "../core/sync";
 import type { CalendarFiles } from "./calendarLink";
+import type { GoogleRemote, GoogleStatus } from "./google";
 import { SyncProblem, type Remote } from "./sync";
 
 /**
@@ -85,3 +86,27 @@ export function supabaseCalendar(userId: string): CalendarFiles {
     address: (name) => `${URL}/storage/v1/object/public/${BUCKET}/${userId}/${name}`,
   };
 }
+
+const NOT_CONNECTED: GoogleStatus = { connected: false, lost: false, lastSentAt: null, problem: null };
+
+/** Calls the google-calendar function. It answers with `error` when there is something to tell the user. */
+async function callGoogle<T>(body: Record<string, unknown>): Promise<T> {
+  const { data, error } = await (await getSupabase()).functions.invoke("google-calendar", { body });
+  if (error) throw new SyncProblem("Aoi couldn’t reach the google-calendar function. Check your connection, and that the function is set up in Supabase.");
+  if (data.error) throw new SyncProblem(data.error);
+  return data as T;
+}
+
+export const supabaseGoogle = {
+  async status(): Promise<GoogleStatus> {
+    const { data, error } = await (await getSupabase()).rpc("google_status");
+    if (error?.code === "PGRST202") return NOT_CONNECTED; // sync.sql is from before this existed
+    if (error) throw new Error(error.message);
+    return data as GoogleStatus;
+  },
+  send: async (version, timeZone, events) => (await callGoogle<{ outcome: Awaited<ReturnType<GoogleRemote["send"]>> }>({ action: "send", version, timeZone, events })).outcome,
+  /** The address of Google's page that asks for permission. It sends the user back to `redirect` with a code and `state`. */
+  start: async (redirect: string, state: string) => (await callGoogle<{ url: string }>({ action: "start", redirect, state })).url,
+  finish: (code: string, redirect: string, timeZone: string) => callGoogle<unknown>({ action: "finish", code, redirect, timeZone }),
+  disconnect: () => callGoogle<unknown>({ action: "disconnect" }),
+} satisfies GoogleRemote & Record<string, unknown>;

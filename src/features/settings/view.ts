@@ -8,6 +8,7 @@ import type { Category, DateKey, ID, Iso, Tag, Task, TaskType } from "@/core/mod
 import type { Snapshot } from "@/core/snapshot";
 import { comingUp, isCurrent } from "@/features/events/view";
 import { toDateKey } from "@/lib/dates";
+import type { GoogleStatus } from "@/store/google";
 import { longDate, plural, timeOf } from "@/ui/format";
 
 export type Label = Category | Tag | TaskType;
@@ -56,11 +57,22 @@ export function syncText(x: { available: boolean; account: string | null; offlin
   return `Signed in as ${x.account}. ${last || "Syncing for the first time…"}`;
 }
 
+/** The line under Google Calendar. `status` is undefined until it has been looked up. */
+export function googleText(signedIn: boolean, status: GoogleStatus | undefined, busy: boolean): string {
+  if (!signedIn) return "Sends your events to Google Calendar as you change them. Sign in to sync first.";
+  if (busy) return "Connecting…";
+  if (!status) return "Checking the connection…";
+  if (status.lost) return "Google ended the connection, so changes aren’t being sent. Connect again to carry on.";
+  if (!status.connected) return "Sends your events to Google Calendar as you change them.";
+  if (status.problem) return status.problem;
+  return `Connected. ${status.lastSentAt ? `Last sent: ${momentText(status.lastSentAt)}.` : "Sending your events…"}`;
+}
+
 /** The line under Calendar link. `link` is null when it's off and undefined while that isn't known. */
 export function calendarText(signedIn: boolean, link: string | null | undefined): string {
-  if (!signedIn) return "Shows your events in Google Calendar and other calendar apps. Sign in to sync first.";
+  if (!signedIn) return "Shows your events in other calendar apps, such as Apple Calendar. Sign in to sync first.";
   if (link === undefined) return "Checking whether the link is on…";
-  return link ? "On. Your events are at a private link that calendar apps can read." : "Shows your events in Google Calendar and other calendar apps.";
+  return link ? "On. Your events are at a private link that calendar apps can read." : "Shows your events in other calendar apps, such as Apple Calendar.";
 }
 
 /** One line of the "Coming up" list in the details panel. */

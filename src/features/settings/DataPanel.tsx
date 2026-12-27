@@ -7,13 +7,14 @@ import { useSync } from "@/store/syncReact";
 import { plural } from "@/ui/format";
 import { Button, Dialog, Field, Panel, formStyles } from "@/ui/parts";
 import CalendarRow from "./CalendarRow";
+import GoogleRow from "./GoogleRow";
 import SyncRow from "./SyncRow";
 import { SaveFirst, useBackup } from "./useBackup";
 import type { Notice } from "./useLabelActions";
 import { dataCounts, momentText } from "./view";
 import s from "./settings.module.css";
 
-/** Syncing, the calendar link, backing up and restoring, tidying up broken links, loading demo data into an empty Aoi, and clearing everything. */
+/** Syncing, the calendar connections, backing up and restoring, tidying up broken links, loading demo data into an empty Aoi, and clearing everything. */
 export default function DataPanel({ snap, onNotice }: { snap: Snapshot; onNotice: Notice }) {
   const dispatch = useDispatch();
   const [clearing, setClearing] = useState(false);
@@ -45,6 +46,7 @@ export default function DataPanel({ snap, onNotice }: { snap: Snapshot; onNotice
         </div>
       )}
       <SyncRow onNotice={onNotice} />
+      <GoogleRow onNotice={onNotice} />
       <CalendarRow onNotice={onNotice} />
       <div className={s.dataRow}>
         <b>Back up</b>

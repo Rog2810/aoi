@@ -5,6 +5,7 @@ import { CalendarLink } from "./calendarLink";
 import { useSnapshot, useStore } from "./react";
 import { canSync, getSupabase, SignedOut, supabaseCalendar, supabaseRemote } from "./supabase";
 import { forgetSync, syncOnce, SyncProblem } from "./sync";
+import { useGoogle, type Google } from "./useGoogle";
 
 /** After a change, wait this long for the next one before sending. */
 const SETTLE_MS = 2000;
@@ -27,6 +28,7 @@ export interface Sync {
   signOut: () => Promise<void>;
   syncNow: () => void;
   calendar: Calendar;
+  google: Google;
 }
 
 /** The link that calendar apps read the events from. Its actions resolve to a message when they didn't work. */
@@ -41,7 +43,8 @@ export interface Calendar {
 const nothing = async () => undefined;
 const notSetUp = async () => "Syncing isn’t set up.";
 const NO_CALENDAR: Calendar = { link: undefined, turnOn: notSetUp, renew: notSetUp, turnOff: notSetUp };
-const OFF: Sync = { available: false, account: null, busy: false, offline: false, problem: null, lastSyncedAt: null, signIn: notSetUp, signOut: nothing, syncNow: () => undefined, calendar: NO_CALENDAR };
+const NO_GOOGLE: Google = { status: undefined, busy: false, news: null, clearNews: () => undefined, connect: notSetUp, disconnect: notSetUp };
+const OFF: Sync = { available: false, account: null, busy: false, offline: false, problem: null, lastSyncedAt: null, signIn: notSetUp, signOut: nothing, syncNow: () => undefined, calendar: NO_CALENDAR, google: NO_GOOGLE };
 const SyncCtx = createContext<Sync>(OFF);
 export const useSync = (): Sync => useContext(SyncCtx);
 
@@ -94,6 +97,9 @@ function Syncing({ children }: { children: ReactNode }) {
   const calendarLink = useMemo(() => (db && userId ? new CalendarLink(db, supabaseCalendar(userId)) : null), [db, userId]);
   const [found, setFound] = useState<{ userId: string; link: string | null }>();
   const link = found && found.userId === userId ? found.link : undefined;
+  const { google, send } = useGoogle(db, userId, asked);
+  const sendToGoogle = useRef(send);
+  sendToGoogle.current = send;
   const sync = useCallback(async () => {
     if (!db || !userId) return;
     if (running.current) {
@@ -113,6 +119,7 @@ function Syncing({ children }: { children: ReactNode }) {
           const address = await calendarLink?.update().catch(() => undefined);
           if (address !== undefined) setFound({ userId, link: address });
         });
+        sendToGoogle.current();
       } while (again.current);
       setOffline(false);
       setProblem(null);
@@ -203,8 +210,8 @@ function Syncing({ children }: { children: ReactNode }) {
   // This device was syncing, but its sign-in ran out while Aoi was closed.
   const lost = asked && !user && state !== undefined;
   const value = useMemo<Sync>(
-    () => ({ available: true, account: user?.email ?? null, busy, offline, problem: problem ?? (lost ? SIGNED_OUT : null), lastSyncedAt: state?.lastSyncedAt ?? null, signIn, signOut, syncNow: () => void sync(), calendar }),
-    [user, busy, offline, problem, lost, state, signIn, signOut, sync, calendar],
+    () => ({ available: true, account: user?.email ?? null, busy, offline, problem: problem ?? (lost ? SIGNED_OUT : null), lastSyncedAt: state?.lastSyncedAt ?? null, signIn, signOut, syncNow: () => void sync(), calendar, google }),
+    [user, busy, offline, problem, lost, state, signIn, signOut, sync, calendar, google],
   );
   return <SyncCtx.Provider value={value}>{children}</SyncCtx.Provider>;
 }

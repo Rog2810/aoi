@@ -67,3 +67,36 @@ drop policy if exists "own calendar" on storage.objects;
 create policy "own calendar" on storage.objects for all to authenticated
   using (bucket_id = 'calendar' and (storage.foldername(name))[1] = (select auth.uid())::text)
   with check (bucket_id = 'calendar' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+-- The Google Calendar connection. Only the google-calendar function (supabase/functions) reads and writes these: the
+-- key to Google never leaves the server. Aoi itself only sees how the connection is doing, through google_status.
+create table if not exists public.google_links (
+  user_id uuid primary key references auth.users on delete cascade,
+  refresh_token text,         -- null once Google no longer accepts it
+  calendar_id text,           -- the calendar Aoi made
+  last_sent_at timestamptz,
+  problem text,
+  busy_until timestamptz      -- one send at a time
+);
+create table if not exists public.google_sent (
+  user_id uuid not null references public.google_links on delete cascade,
+  event_id text not null,
+  content text not null,      -- the event as it was last sent, to send only what changed
+  primary key (user_id, event_id)
+);
+alter table public.google_links enable row level security;
+alter table public.google_sent enable row level security;
+revoke all on public.google_links, public.google_sent from anon, authenticated, public;
+grant select, insert, update, delete on public.google_links, public.google_sent to service_role;
+grant select on public.sync_heads to service_role;
+
+create or replace function public.google_status() returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select coalesce(
+    (select jsonb_build_object('connected', g.refresh_token is not null, 'lost', g.refresh_token is null, 'lastSentAt', g.last_sent_at, 'problem', g.problem)
+     from public.google_links g where g.user_id = (select auth.uid())),
+    '{"connected": false, "lost": false, "lastSentAt": null, "problem": null}'::jsonb
+  );
+$$;
+revoke all on function public.google_status() from anon, public;
+grant execute on function public.google_status() to authenticated;
