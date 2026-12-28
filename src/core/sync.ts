@@ -13,7 +13,7 @@ import { TABLES, type Changeset, type TableName } from "./changeset";
 import { execute, touch, type Ctx } from "./command";
 import { mergeLabels, type LabelKind } from "./commands/labels";
 import type { Assignment, Base, ID, Meta, QueueState, SchoolClass, Session, Settings, Slot, Task, Timer } from "./model";
-import { DEFAULT_SETTINGS, fromRecords, toRecords, type Records, type Snapshot } from "./snapshot";
+import { DEFAULT_QUEUE, DEFAULT_REMINDER_DAYS, DEFAULT_SETTINGS, DEFAULT_TIMER, fromRecords, toRecords, type Records, type Snapshot } from "./snapshot";
 import { minutesSoFar } from "./timer";
 import { setWorked } from "./worked";
 
@@ -52,14 +52,29 @@ export function canonical(v: unknown): string {
 }
 export const same = (a: unknown, b: unknown): boolean => a === b || canonical(a) === canonical(b);
 
+/** One-of-a-kind records that older versions of Aoi left behind. They are not sent, and ignored when another device sent them. */
+const RETIRED: readonly SyncKey[] = ["meta/missions"];
+
+/** A record with what older versions didn't save filled in, the same way fromRecords does it. */
+function filledIn(key: SyncKey, r: Rec): Rec {
+  if (key.startsWith("reminders/")) return { ...r, everyDays: r.everyDays ?? DEFAULT_REMINDER_DAYS };
+  if (key === "meta/timer") return { ...DEFAULT_TIMER, ...r };
+  if (key === "meta/queue") return { ...DEFAULT_QUEUE, ...r };
+  if (key === "meta/settings") return sharedSettings(r as Partial<Settings>);
+  return r;
+}
+
+/** What came in, without what older versions of Aoi sent that means nothing any more. To be done before checking it. */
+export const readIncoming = (changes: Change[]): Change[] =>
+  changes.filter((c) => !RETIRED.includes(c.key)).map(({ key, record }) => ({ key, record: record && filledIn(key, record) }));
+
 /** Everything that is synced, by key. A draft plan stays on the device it was started on. */
 export function shared(records: Records): SyncMap {
   const out: SyncMap = new Map();
   for (const table of TABLES) {
     for (const r of records[table] as unknown as Rec[]) {
-      if (table !== "meta") out.set(keyOf(table, r.id), r);
-      else if (r.id === "settings") out.set(keyOf(table, r.id), sharedSettings(r as Partial<Settings>));
-      else if (r.id !== "draft") out.set(keyOf(table, r.id), r);
+      const key = keyOf(table, r.id);
+      if (key !== "meta/draft" && !RETIRED.includes(key)) out.set(key, filledIn(key, r));
     }
   }
   return out;

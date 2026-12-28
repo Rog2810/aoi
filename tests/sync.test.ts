@@ -114,6 +114,26 @@ describe("syncing two devices", () => {
     expect(await titles(a)).toEqual(["From A"]);
   });
 
+  it("signs out and in again with data left over from older versions of Aoi", async () => {
+    const [copy, a, b] = [new Copy(), await device(), await device()];
+    await run(a, createTask, "From A");
+    // Missions were removed from Aoi, but their record stays in the database. Reminders once had no interval.
+    await a.table("meta").put({ id: "missions", claimed: [] });
+    await a.table("reminders").put({ id: "r", createdAt: "2026-11-01T00:00:00.000Z", updatedAt: "2026-11-01T00:00:00.000Z", rev: 1, title: "Laundry", lastDoneDay: "2026-11-01" });
+    await syncOnce(a, copy);
+    // The first version of syncing sent both as they were.
+    copy.records.set("meta/missions", { record: { id: "missions", claimed: [] }, version: 1 });
+    const { everyDays: _, ...old } = copy.records.get("reminders/r")!.record!;
+    copy.records.set("reminders/r", { record: old as Change["record"], version: 1 });
+
+    await forgetSync(a);
+    await syncOnce(a, copy);
+    await syncOnce(b, copy);
+    expect(await titles(b)).toEqual(["From A"]);
+    expect((await readSnapshot(b)).reminders).toMatchObject([{ title: "Laundry", everyDays: 7 }]);
+    expect(await contents(b)).toEqual(await contents(a));
+  });
+
   it("clearing one device clears the other; disconnecting first doesn't", async () => {
     const [copy, a, b] = [new Copy(), await device(), await device()];
     await run(a, createTask, "From A");

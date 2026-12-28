@@ -1,5 +1,5 @@
 import { recordProblem } from "../core/commands/backup";
-import { canonical, changesSince, mergeIncoming, shared, splitKey, type Change, type SyncMap } from "../core/sync";
+import { canonical, changesSince, mergeIncoming, readIncoming, shared, splitKey, type Change, type SyncMap } from "../core/sync";
 import { applyChanges, readRecords, tablesOf, type AoiStore } from "./db";
 
 /**
@@ -32,6 +32,7 @@ export async function syncOnce(db: AoiStore, remote: Remote, account = "", clock
     // The copy is older than what we have seen: it was emptied or replaced. Start over and combine everything.
     const restart = pulled.version < since;
     if (restart) pulled = await remote.pull(0);
+    pulled = { ...pulled, changes: readIncoming(pulled.changes) };
     for (const { key, record } of pulled.changes) {
       const problem = record && recordProblem(splitKey(key).table, record);
       if (problem) throw new SyncProblem(`Another device sent something this version of Aoi can’t read. Update Aoi here, then sync again. (${problem})`);
