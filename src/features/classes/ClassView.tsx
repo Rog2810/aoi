@@ -84,10 +84,10 @@ export default function ClassView({ book, snap, today, selected, onOpenAssignmen
         <Panel title="Grades" id="class-grades" count={hasParts ? `${all.filter((x) => x.assignment.grade).length} of ${all.length}` : undefined} className={s.left} guide="class-grades"
           actions={hasParts && <Button size="small" icon="plus" onClick={() => setDialog("assignment")}>Add</Button>}>
           {!hasParts && (
-            <>
-              <p className={s.empty}>How this class is graded hasn’t been added yet.</p>
-              <div><Button size="small" icon="plus" onClick={() => setDialog("edit")}>Add how it’s graded</Button></div>
-            </>
+            <div className={s.warnBar}>
+              <span>How this class is graded is missing. Add it when you have the syllabus.</span>
+              <Button size="small" onClick={() => setDialog("edit")}>Add grading</Button>
+            </div>
           )}
           {hasParts && total !== 100 && (
             <div className={s.warnBar}>
