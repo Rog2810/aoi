@@ -145,13 +145,35 @@ export function surplus(snap: Snapshot, partId: ID, count: number): Assignment[]
   return [...open.filter(blank), ...open.filter((a) => !blank(a))].slice(0, Math.max(0, all.length - count));
 }
 
+/**
+ * The names a part's assignments have once it is saved with this name and count. Names Aoi gave follow the part: "Final exam"
+ * becomes "Lab 1" when the part becomes 9 labs, and "Quiz 2" becomes "Lab 2". Names typed by the user stay as they are.
+ */
+function keptTitles(kept: Assignment[], had: number, oldName: string, name: string, count: number): string[] {
+  const titles = kept.map((a) => a.title);
+  const renamed = oldName !== name;
+  if (!renamed && !(had === 1 && count > 1)) return titles;
+  kept.forEach((a, i) => {
+    const numbered = /^(.+) (\d+)$/.exec(a.title);
+    const number = same(a.title, oldName) ? i + 1 : renamed && numbered && same(numbered[1], singular(oldName)) ? Number(numbered[2]) : null;
+    if (number === null) return;
+    const title = count === 1 ? name : `${singular(name)} ${number}`;
+    if (!titles.some((t, other) => other !== i && same(t, title))) titles[i] = title;
+  });
+  return titles;
+}
+
 /** The assignments a part will have once it is saved with this name and count. A new one has no id yet, so it goes by its place: "new-1". */
 export function slotsOf(snap: Snapshot, p: { id?: ID; name: string; count: number }): { key: string; title: string }[] {
   const have = inPart(snap, p.id);
   const gone = new Set(p.id ? surplus(snap, p.id, p.count) : []);
+  const kept = have.filter((a) => !gone.has(a));
+  const name = p.name.trim();
+  const oldName = snap.classes.flatMap((c) => c.parts).find((x) => x.id === p.id)?.name ?? name;
+  const titles = keptTitles(kept, have.length, oldName, name, p.count);
   return [
-    ...have.filter((a) => !gone.has(a)).map((a) => ({ key: a.id, title: a.title })),
-    ...newTitles(p.name.trim(), Math.max(0, p.count - have.length), have.map((a) => a.title)).map((title, n) => ({ key: `new-${n + 1}`, title })),
+    ...kept.map((a, i) => ({ key: a.id, title: titles[i] })),
+    ...newTitles(name, Math.max(0, p.count - have.length), titles).map((title, n) => ({ key: `new-${n + 1}`, title })),
   ];
 }
 
@@ -170,7 +192,7 @@ function dropAssignments(ctx: Ctx, b: ChangeBuilder, ids: Set<ID>) {
   for (const t of ctx.snap.tasks) if (t.assignmentId && ids.has(t.assignmentId)) b.put("tasks", { ...touch(t, ctx), assignmentId: undefined });
 }
 
-/** The parts to save, with ids for new ones, new assignments up to each part's count, and the weights assignments have of their own. */
+/** The parts to save, with ids for new ones, new assignments up to each part's count, and the names and weights assignments have of their own. */
 function saveParts(ctx: Ctx, b: ChangeBuilder, classId: ID, inputs: PartInput[]): ClassPart[] {
   const parts = inputs.map((p) => {
     const part: ClassPart = { id: p.id ?? ctx.newId(), name: p.name.trim(), weight: p.weight, dropLowest: p.dropLowest };
@@ -182,7 +204,7 @@ function saveParts(ctx: Ctx, b: ChangeBuilder, classId: ID, inputs: PartInput[])
       const weight = p.count > 1 ? p.weights?.[key] : undefined;
       const old = have.find((a) => a.id === key);
       if (!old) b.put("assignments", { id: ctx.newId(), ...stamp(ctx), classId, partId: part.id, title, weight, order: last + ++added });
-      else if (old.weight !== weight) b.put("assignments", { ...touch(old, ctx), weight });
+      else if (old.weight !== weight || old.title !== title) b.put("assignments", { ...touch(old, ctx), title, weight });
     }
     return part;
   });

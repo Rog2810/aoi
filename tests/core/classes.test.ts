@@ -98,6 +98,27 @@ describe("editing a class", () => {
     expect(titles(next, "Quizzes")).toEqual(["Quiz 1", "Quiz 2", "Quiz 3", "Quiz 4", "Quiz 5"]);
     expect(titles(next, "Labs")).toEqual(["Lab 1", "Lab 2"]);
   });
+  it("renames the assignments Aoi named when their part gets another name or grows", () => {
+    const s = start();
+    const labs = ok(s, updateClass, edited(s, (p) => [p[0], { ...p[1], name: "Labs", count: 9 }]));
+    expect(titles(labs, "Labs")).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `Lab ${n}`));
+    expect(idOf(labs, "Lab 1")).toBe(idOf(s, "Final exam"));
+    // The same in two saves: first the name, then how many.
+    const one = ok(s, updateClass, edited(s, (p) => [p[0], { ...p[1], name: "Labs" }]));
+    expect(titles(one, "Labs")).toEqual(["Labs"]);
+    expect(titles(ok(one, updateClass, edited(one, (p) => [p[0], { ...p[1], count: 3 }])), "Labs")).toEqual(["Lab 1", "Lab 2", "Lab 3"]);
+    expect(titles(ok(s, updateClass, edited(s, (p) => [{ ...p[0], name: "Essays" }, p[1]])), "Essays")).toEqual(["Essay 1", "Essay 2", "Essay 3"]);
+    expect(titles(ok(s, updateClass, edited(s, (p) => [{ ...p[0], name: "Midterm", count: 1 }, p[1]])), "Midterm")).toEqual(["Midterm"]);
+  });
+  it("keeps names the user typed, and never makes two the same", () => {
+    let s = start();
+    const partId = s.classes[0].parts[0].id;
+    s = ok(s, saveAssignment, { id: idOf(s, "Quiz 1"), classId: "bio", partId, title: "Cells" });
+    s = ok(s, saveAssignment, { id: idOf(s, "Quiz 2"), classId: "bio", partId, title: "Lab 3" });
+    expect(titles(ok(s, updateClass, edited(s, (p) => [{ ...p[0], name: "Labs" }, p[1]])), "Labs")).toEqual(["Cells", "Lab 3", "Quiz 3"]);
+    s = ok(s, saveAssignment, { classId: "bio", partId: s.classes[0].parts[1].id, title: "Practice final" });
+    expect(titles(ok(s, updateClass, edited(s)), "Final exam")).toEqual(["Final exam", "Practice final"]);
+  });
   it("deletes blank assignments before ones with a date, and never a graded one", () => {
     let s = busy();
     s = ok(s, saveAssignment, { id: idOf(s, "Quiz 3"), classId: "bio", partId: s.classes[0].parts[0].id, title: "Quiz 3", dueDate: "2026-12-20" });
