@@ -46,12 +46,23 @@ describe("adding a class", () => {
   it("saves weights that don't add up to 100", () => {
     expect(ok(emptySnapshot(), createClass, { id: "x", ...input({ parts: [part("Essays", 95, 2)] }) }).classes).toHaveLength(1);
   });
+  it("can wait for how it's graded", () => {
+    let s = ok(emptySnapshot(), createClass, { id: "bio", ...input({ parts: [] }) });
+    expect(s.classes[0].parts).toEqual([]);
+    expect(s.assignments).toEqual([]);
+    expect(isArchived(gradebooks(s)[0])).toBe(false);
+    s = ok(s, updateClass, edited(s, () => [part("Labs", 100, 2)]));
+    expect(titles(s, "Labs")).toEqual(["Lab 1", "Lab 2"]);
+    // And back to nothing, unless something has a grade.
+    expect(ok(s, updateClass, edited(s, () => [])).assignments).toEqual([]);
+    s = ok(s, setGrade, { id: idOf(s, "Lab 1"), marks: { score: 8, outOf: 10 } });
+    expect(err(s, updateClass, edited(s, () => [])).fields?.parts).toMatch(/has grades/);
+  });
   it("explains what is wrong", () => {
     const fields = (i: Partial<ClassInput>, s = emptySnapshot()) => err(s, createClass, { id: "x", ...input(i) }).fields;
     expect(fields({ name: " " })).toHaveProperty("name");
     expect(fields({ name: "cell biology" }, start())).toHaveProperty("name");
     for (const goal of [0, 101, NaN]) expect(fields({ goal })).toHaveProperty("goal");
-    expect(fields({ parts: [] })?.parts).toMatch(/at least one part/);
     expect(fields({ parts: [part("Labs", 50, 2), part("labs ", 50, 2)] })?.parts).toMatch(/two parts called/);
     for (const weight of [0, -5, 101, NaN]) expect(fields({ parts: [part("Labs", weight, 2)] })?.parts).toMatch(/weight/);
     for (const count of [0, 1.5, 41, NaN]) expect(fields({ parts: [part("Labs", 100, count)] })?.parts).toMatch(/how many/);

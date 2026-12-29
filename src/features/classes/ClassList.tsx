@@ -130,7 +130,7 @@ function ClassCard({ book, today, waiting, onOpen }: { book: Gradebook; today: D
         <span>{book.semester && `${semesterName(book.semester)} · `}{archived ? "Everything graded" : next ? `Next: ${next.assignment.title}, ${shortDate(next.assignment.dueDate!)}` : "Nothing coming up"}</span>
         {waiting > 0 ? (
           <span className={s.needsYou}><Icon name="edit" size={14} />{plural(waiting, "grade")} to add</span>
-        ) : total !== 100 ? (
+        ) : book.parts.length > 0 && total !== 100 ? (
           <span className={s.needsYou}><Icon name="alert" size={14} />Weights: {decimal(total)}%</span>
         ) : null}
       </span>
@@ -143,6 +143,7 @@ export function GoalText({ book, now }: { book: Gradebook; now: number | null })
   const note = goalNote(book, now);
   const goal = <strong>{decimal(book.goal ?? 0)}%</strong>;
   switch (note.kind) {
+    case "no-parts": return "Not set up for grades yet";
     case "no-grades": return "No grades yet";
     case "no-goal": return "No goal set";
     case "all-graded": return <>Goal {goal}</>;

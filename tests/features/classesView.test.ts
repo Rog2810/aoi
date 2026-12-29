@@ -57,6 +57,7 @@ describe("the lists on the Classes page", () => {
     let s = start();
     const note = (n = 0) => { const b = gradebooks(s)[n]; return goalNote(b, average(b)); };
     expect(note()).toEqual({ kind: "no-grades" });
+    expect(goalNote({ ...gradebooks(s)[0], parts: [] }, null)).toEqual({ kind: "no-parts" });
     s = ok(s, setGrade, { id: idOf(s, "Lab 1"), marks: { score: 70, outOf: 100 } });
     expect(note()).toEqual({ kind: "need", percent: 90, on: "final exam" });
     s = ok(s, setGrade, { id: idOf(s, "Essay"), marks: { score: 70, outOf: 100 } });
