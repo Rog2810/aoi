@@ -61,9 +61,19 @@ export const loadDemoData: Command<void> = (ctx) => {
 
   // One class, part of the way through: some grades in, a quiz to fill in (due a week ago, no grade yet), and the final to come.
   const chemistry = "demo-c1";
+  /** The weekday this many days from today. */
+  const weekday = (days: number) => new Date(`${addDays(d0, days)}T00:00:00Z`).getUTCDay();
   const part = (id: string) => `${chemistry}-${id}`;
   b.put("classes", {
     id: chemistry, ...base(-30), name: "Chemistry", code: "CHEM 101", color: "plum", goal: 80, semester: now, order: 1,
+    // It meets today, so there is a lecture to plan around.
+    meetings: [
+      { id: `${chemistry}-lecture1`, kind: "lecture", weekday: weekday(0), startMinute: time("09:00"), endMinute: time("10:30"), place: "Science Hall 101" },
+      { id: `${chemistry}-lecture2`, kind: "lecture", weekday: weekday(2), startMinute: time("10:00"), endMinute: time("11:00"), place: "Science Hall 101" },
+      { id: `${chemistry}-lab`, kind: "lab", weekday: weekday(2), startMinute: time("14:00"), endMinute: time("17:00"), place: "Lab 3" },
+      { id: `${chemistry}-tutorial`, kind: "tutorial", weekday: weekday(3), startMinute: time("13:00"), endMinute: time("13:50") },
+    ],
+    firstDay: addDays(d0, -30), lastDay: addDays(d0, 21),
     parts: [
       { id: part("labs"), name: "Lab reports", weight: 30, dropLowest: 1 },
       { id: part("quizzes"), name: "Quizzes", weight: 20, dropLowest: 0 },
@@ -149,10 +159,9 @@ export const loadDemoData: Command<void> = (ctx) => {
 
   const event = (id: string, title: string, first: number, start: string, end: string, recurrence: CalendarEvent["recurrence"], overlapPolicy: CalendarEvent["overlapPolicy"], extra: Partial<CalendarEvent> = {}) =>
     b.put("events", { id: `demo-${id}`, ...base(first), title, date: addDays(d0, first), startMinute: time(start), endMinute: time(end), recurrence, overlapPolicy, categoryIds: [], tagIds: [], ...extra });
-  event("e1", "Chemistry lecture", -14, "09:00", "10:30", "weekly", "exclusive", { categoryIds: ["school"] });
   event("e2", "Study group", 0, "13:00", "14:00", "never", "allows-parallel-work", { categoryIds: ["school"], tagIds: ["group-work"] });
   event("e3", "Team standup", -30, "15:30", "16:00", "daily", "exclusive");
-  event("e4", "Lab session", -26, "14:00", "17:00", "weekly", "exclusive", { categoryIds: ["school"], repeatUntil: addDays(d0, 9), notes: "Last one before the winter break." });
+  event("e4", "Debate club", -26, "18:00", "19:30", "weekly", "exclusive", { categoryIds: ["school"], repeatUntil: addDays(d0, 9), notes: "Last one before the winter break." });
   event("e5", "Dentist appointment", 8, "10:00", "10:45", "never", "exclusive", { notes: "Check-up and cleaning." });
 
   const reminder = (id: string, title: string, daysAgo: number, everyDays: number) => b.put("reminders", { id: `demo-${id}`, ...base(-30), title, lastDoneDay: addDays(d0, -daysAgo), everyDays });

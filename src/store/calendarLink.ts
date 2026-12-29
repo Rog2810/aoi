@@ -1,4 +1,5 @@
 import { calendarFile } from "../core/calendarFile";
+import { allEvents } from "../core/classTimes";
 import { readSnapshot, type AoiStore } from "./db";
 
 /**
@@ -27,7 +28,7 @@ export class CalendarLink {
     private zone: () => string = () => Intl.DateTimeFormat().resolvedOptions().timeZone,
   ) {}
 
-  private text = async (): Promise<string> => calendarFile((await readSnapshot(this.db)).events, this.zone());
+  private text = async (): Promise<string> => calendarFile(allEvents(await readSnapshot(this.db)), this.zone());
 
   /** The address, or null when the link is off. */
   async look(): Promise<string | null> {

@@ -1,6 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
+import { allEvents } from "@/core/classTimes";
 import { dayWindow } from "@/core/commands/schedule";
 import type { DateKey, ID } from "@/core/model";
 import type { Snapshot } from "@/core/snapshot";
@@ -8,6 +9,7 @@ import { addDays } from "@/lib/dates";
 import { dayName, duration, hm } from "@/ui/format";
 import { Button, Panel } from "@/ui/parts";
 import { LEAVING, useExit } from "@/ui/useExit";
+import { classUrl } from "@/features/classes/view";
 import { ruleText } from "@/features/events/view";
 import { daySummary, eventsInDay, nowMinute, range, sessionsInDay, type Drop, type Dragged, type EventBlock, type SessionBlock } from "./view";
 import s from "./timebox.module.css";
@@ -62,7 +64,7 @@ export default function DayColumn({ snap, day, today, now, onDay, scrollerRef, c
   if (chosenEvent) lastEvent.current = chosenEvent;
   const eventShown = useExit(Boolean(chosenEvent));
   const evSel = chosenEvent ?? (eventShown.mounted ? lastEvent.current : undefined);
-  const evRecord = evSel && snap.events.find((x) => x.id === evSel.eventId);
+  const evRecord = evSel && allEvents(snap).find((x) => x.id === evSel.eventId);
   const evPopRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (selected) setEventKey(null); // choosing a session closes the event box
@@ -212,13 +214,15 @@ export default function DayColumn({ snap, day, today, now, onDay, scrollerRef, c
 
           {evSel && (
             <div ref={evPopRef} className={`${s.pop} ${eventShown.leaving ? LEAVING : ""}`} style={{ top: y(evSel.start) }} role="dialog" aria-label="Event details" onKeyDown={(e) => e.key === "Escape" && setEventKey(null)}>
-              <span className={s.popKind}>{evSel.parallel ? "Event · parallel work OK" : "Exclusive event"}</span>
+              <span className={s.popKind}>{evSel.parallel ? "Event · parallel work OK" : evRecord?.fromClass ? "Class" : "Exclusive event"}</span>
               <span className={s.popTitle}>{evSel.title}</span>
               <span className={s.meta}>{dayName(evSel.date, today)} {range(evSel.start, evSel.end)} · {duration(evSel.end - evSel.start)}</span>
               {evRecord && <span className={s.meta}>{ruleText(evRecord)}</span>}
               <span className={s.meta}>{evSel.parallel ? "Sessions can be placed over it." : "Sessions can't be placed over it."}</span>
               <div className={s.popActions}>
-                <Button size="small" icon="events" onClick={() => router.push(`/events?event=${evSel.eventId}`)}>Open in Events</Button>
+                {evRecord?.fromClass
+                  ? <Button size="small" icon="classes" onClick={() => router.push(classUrl(evRecord.fromClass!.id))}>Open in Classes</Button>
+                  : <Button size="small" icon="events" onClick={() => router.push(`/events?event=${evSel.eventId}`)}>Open in Events</Button>}
               </div>
             </div>
           )}

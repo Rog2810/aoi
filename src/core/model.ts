@@ -157,6 +157,21 @@ export interface Semester {
   year: number;
 }
 
+/** What a class meets for. */
+export const MEETING_KINDS = ["lecture", "lab", "tutorial"] as const;
+export type MeetingKind = (typeof MEETING_KINDS)[number];
+/** A time a class meets every week: a lecture on Monday, 10:00 to 11:20. One on another day is another record. The events for it are worked out in classTimes.ts. */
+export interface ClassMeeting {
+  id: ID;
+  kind: MeetingKind;
+  /** 0 = Sunday to 6 = Saturday. */
+  weekday: number;
+  startMinute: number;
+  endMinute: number;
+  /** The room or building. */
+  place?: string;
+}
+
 /** A class the user takes, and how it is graded. Averages and predictions are worked out in grades.ts. */
 export interface SchoolClass extends Base {
   name: string;
@@ -166,6 +181,10 @@ export interface SchoolClass extends Base {
   goal?: number;
   /** Classes from before semesters existed don't have one until the user picks it. */
   semester?: Semester;
+  /** When it meets. Missing if the user didn't say. The first and last day of class are always there with it, and never without it. */
+  meetings?: ClassMeeting[];
+  firstDay?: DateKey;
+  lastDay?: DateKey;
   parts: ClassPart[];
   order: number;
 }

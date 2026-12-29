@@ -1,4 +1,5 @@
 import { googleEvents, type GoogleEvent } from "../core/googleEvents";
+import { allEvents } from "../core/classTimes";
 import type { Iso } from "../core/model";
 import { readSnapshot, type AoiStore } from "./db";
 
@@ -43,7 +44,7 @@ export class GoogleSender {
   async update(): Promise<GoogleStatus | undefined> {
     // The version first: anything synced in between then makes this "behind", never too new.
     const version = (await this.db.syncState.get("sync"))?.version ?? 0;
-    const events = googleEvents((await readSnapshot(this.db)).events, this.zone());
+    const events = googleEvents(allEvents(await readSnapshot(this.db)), this.zone());
     const text = JSON.stringify(events);
     if (text === this.sent) return undefined;
     const status = await this.remote.status(); // another device may have connected or disconnected

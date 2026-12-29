@@ -1,5 +1,6 @@
 import { addDays, hm } from "../../lib/dates";
 import { occursOn } from "../../lib/events";
+import { allEvents } from "../classTimes";
 import { ChangeBuilder } from "../changeset";
 import { done, fail, stamp, todayOf, touch, type Command, type Ctx } from "../command";
 import { lookups, nextSeq } from "../derive";
@@ -44,7 +45,7 @@ export function slotMoment(date: DateKey, minute: number): Date {
 function blockingEvents(ctx: Ctx, date: DateKey): { title: string; start: number; end: number }[] {
   const next = addDays(date, 1);
   const out: { title: string; start: number; end: number }[] = [];
-  for (const e of ctx.snap.events) {
+  for (const e of allEvents(ctx.snap)) {
     if (e.overlapPolicy !== "exclusive") continue;
     if (occursOn(e, date)) out.push({ title: e.title, start: e.startMinute, end: e.endMinute });
     if (occursOn(e, next)) out.push({ title: e.title, start: e.startMinute + DAY_MINUTES, end: e.endMinute + DAY_MINUTES });

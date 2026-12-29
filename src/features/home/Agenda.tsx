@@ -7,7 +7,8 @@ import type { Snapshot } from "@/core/snapshot";
 import { useDispatch } from "@/store/react";
 import { categoryColor } from "@/ui/categories";
 import { dayName, hm } from "@/ui/format";
-import { Button, CatMark, Panel, Tabs, Tag } from "@/ui/parts";
+import { Button, Panel, Tabs, Tag } from "@/ui/parts";
+import { EventMark } from "@/features/events/bits";
 import TaskRow from "@/features/tasks/TaskRow";
 import { byDue, sessionItems, taskBoard } from "@/features/tasks/view";
 import { toMarks } from "@/ui/SessionMarks";
@@ -74,7 +75,7 @@ export default memo(function Agenda({ snap, today, nowMinute, selected, onOpen, 
               <li key={key}>
                 <button type="button" className={`${s.ev} ${e.id === selectedEvent ? s.evSel : ""}`} onClick={() => onOpenEvent(e.id)}
                   aria-label={`${e.title}, ${dayName(date, today)} ${hm(e.startMinute)} to ${hm(e.endMinute)}. Open details.`}>
-                  <span className={s.evTitle}><CatMark color={categoryColor(e.categoryIds, snap.categories)} />{e.title}</span>
+                  <span className={s.evTitle}><EventMark event={e} snap={snap} />{e.title}</span>
                   <span className={s.meta}>{dayName(date, today)} {hm(e.startMinute)}–{hm(e.endMinute)} · {RECURRENCE_WORDS[e.recurrence]}</span>
                   <span>{e.overlapPolicy === "exclusive" ? <Tag>Exclusive</Tag> : <Tag soft>Parallel work</Tag>}</span>
                 </button>

@@ -3,11 +3,13 @@
  * tested on their own in tests/features/classesView.test.ts. The grade maths itself is in core/grades.ts.
  */
 import { assignmentTasks, isWaitingForGrade, linkOf, partType } from "@/core/classWork";
-import type { ClassLink } from "@/core/commands/classes";
+import type { ClassLink, MeetingInput } from "@/core/commands/classes";
 import { average, biggestLeft, evenShare, gradebook, gradebooks, isArchived, neededOn, ownWeightsFit, percentOf, placed, ungraded, weightTotal, worth, type Gradebook, type Need, type Placed } from "@/core/grades";
-import { CATEGORY_COLORS, SEASONS, type Assignment, type CategoryColor, type DateKey, type ID, type Semester, type Task } from "@/core/model";
+import { CATEGORY_COLORS, SEASONS, type Assignment, type CategoryColor, type ClassMeeting, type DateKey, type ID, type MeetingKind, type Semester, type Task } from "@/core/model";
 import type { Snapshot } from "@/core/snapshot";
-import { duration } from "@/ui/format";
+import { weekdayNames } from "@/features/home/view";
+import { duration, hm } from "@/ui/format";
+import { minutesOf } from "@/ui/timeText";
 
 /** The page title. It gets the focus after going to another class. */
 export const TITLE_ID = "classes-title";
@@ -88,6 +90,34 @@ export function semesterChoices(today: DateKey, chosen?: Semester): { value: str
 }
 /** What a new class starts with: the semester of the class added last, of those still going. */
 export const nextSemester = (snap: Snapshot): Semester | undefined => gradebooks(snap).filter((b) => !isArchived(b)).at(-1)?.semester;
+
+/* ---------------------------------------------------------------- when a class meets */
+
+/** One of a class's times, as typed. `key` tells lines apart; `id` is set for one that already exists. */
+export interface MeetingRow { key: string; id?: ID; kind: MeetingKind; /** "" until chosen. */ weekday: string; start: string; end: string; place: string }
+
+export const meetingRows = (meetings: ClassMeeting[] = []): MeetingRow[] =>
+  meetings.map((m) => ({ key: m.id, id: m.id, kind: m.kind, weekday: String(m.weekday), start: hm(m.startMinute), end: hm(m.endMinute), place: m.place ?? "" }));
+
+export const meetingInput = (r: MeetingRow): MeetingInput => ({ id: r.id, kind: r.kind, weekday: numberOf(r.weekday), startMinute: minutesOf(r.start), endMinute: minutesOf(r.end), place: r.place });
+
+/** "Lecture" */
+export const kindName = (kind: MeetingKind): string => `${kind[0].toUpperCase()}${kind.slice(1)}`;
+
+/** The days to choose from, in the user's week order: 0 is Sunday. */
+export function weekdayChoices(weekStart: 0 | 1): { value: string; label: string }[] {
+  return weekdayNames(weekStart).map((label, i) => ({ value: String((i + weekStart) % 7), label }));
+}
+
+/** "Mon 10:00–11:20" */
+export const meetingText = (m: ClassMeeting): string =>
+  `${weekdayNames(0)[m.weekday]} ${hm(m.startMinute)}–${hm(m.endMinute)}`;
+
+/** The first and last day of class to start with: those of the class added last in the same semester, as they are usually the same. */
+export function termDays(snap: Snapshot, semester: string): { firstDay: DateKey | ""; lastDay: DateKey | "" } {
+  const c = semester ? [...snap.classes].reverse().find((x) => x.meetings && semesterValue(x.semester) === semester) : undefined;
+  return { firstDay: c?.firstDay ?? "", lastDay: c?.lastDay ?? "" };
+}
 
 /** What to say when a change archived a class or brought it back, or null when it did neither. */
 export function archiveNote(before: Gradebook, after: Snapshot): string | null {

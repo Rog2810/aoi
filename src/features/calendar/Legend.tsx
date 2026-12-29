@@ -1,4 +1,6 @@
+import { allEvents } from "@/core/classTimes";
 import type { Snapshot } from "@/core/snapshot";
+import { ClassMark } from "@/features/classes/bits";
 import { colorVar } from "@/ui/categories";
 import { CatMark, Panel } from "@/ui/parts";
 import s from "./calendar.module.css";
@@ -7,6 +9,9 @@ const SAMPLE = colorVar("none");
 
 /** What the marks on a day mean, and which colour belongs to which category. */
 export default function Legend({ snap }: { snap: Snapshot }) {
+  // Only classes with times are on the calendar.
+  const shown = new Set(allEvents(snap).map((e) => e.fromClass?.id));
+  const classes = snap.classes.filter((c) => shown.has(c.id));
   return (
     <Panel title="Legend" id="calendar-legend" guide="calendar-legend" className={s.legend}>
       <ul className={s.keys}>
@@ -15,9 +20,10 @@ export default function Legend({ snap }: { snap: Snapshot }) {
         <li><span className={s.key} aria-hidden="true"><span className={s.due} style={{ background: SAMPLE }} /></span><span>A task is due.</span></li>
         <li><span className={`${s.key} ${s.ev}`} aria-hidden="true"><CatMark color={SAMPLE} /><b>09:00</b></span><span>An event and its start time.</span></li>
       </ul>
-      {snap.categories.length > 0 && (
-        <ul className={s.cats} aria-label="Category colours">
+      {snap.categories.length + classes.length > 0 && (
+        <ul className={s.cats} aria-label="Category and class colours">
           {snap.categories.map((c) => <li key={c.id}><CatMark color={colorVar(c.color)} /><span>{c.name}</span></li>)}
+          {classes.map((c) => <li key={c.id}><ClassMark color={c.color} /><span>{c.name}</span></li>)}
         </ul>
       )}
     </Panel>

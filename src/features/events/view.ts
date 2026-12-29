@@ -2,14 +2,18 @@
  * What the Events page shows, worked out from the stored events. Pure functions, so they're easy to test.
  * Times: `nowMinute` counts from midnight at the start of `today` (1:00 AM after midnight, still part of today, is 1500).
  */
+import { allEvents as everyEvent, type ShownEvent } from "@/core/classTimes";
 import type { CalendarEvent, CategoryColor, DateKey, ID } from "@/core/model";
 import type { Snapshot } from "@/core/snapshot";
 import { addDays, daysBetween } from "@/lib/dates";
 import { nextOccurrences, occursOn } from "@/lib/events";
+import { namesOf } from "@/ui/categories";
 
 export const UPCOMING_DAYS = 14;
 /** The category filter value for events with no category. */
 export const NO_CATEGORY = "none";
+/** And the one for the times of classes, which have no category of their own. */
+export const FROM_CLASS = "classes";
 
 const utc = (key: DateKey) => {
   const [y, m, d] = key.split("-").map(Number);
@@ -58,14 +62,18 @@ export const isCurrent = (e: CalendarEvent, today: DateKey) => nextOccurrences(e
 export const liveCategories = (e: CalendarEvent, snap: Pick<Snapshot, "categories">): ID[] =>
   e.categoryIds.filter((id) => snap.categories.some((c) => c.id === id));
 
+/** What an event belongs to, in words: its categories, or that it is a class. */
+export const eventLabel = (e: ShownEvent, snap: Pick<Snapshot, "categories">): string => (e.fromClass ? "Class" : namesOf(e.categoryIds, snap.categories) || "No category");
+
 /** Does the event pass the category filter? An empty filter lets everything through. */
-export function passesFilter(e: CalendarEvent, filter: string[], snap: Pick<Snapshot, "categories">): boolean {
+export function passesFilter(e: ShownEvent, filter: string[], snap: Pick<Snapshot, "categories">): boolean {
   if (filter.length === 0) return true;
+  if (e.fromClass) return filter.includes(FROM_CLASS);
   const own = liveCategories(e, snap);
   return filter.some((f) => (f === NO_CATEGORY ? own.length === 0 : own.includes(f)));
 }
 
-export interface Occurrence { event: CalendarEvent; date: DateKey; ended: boolean; now: boolean }
+export interface Occurrence { event: ShownEvent; date: DateKey; ended: boolean; now: boolean }
 export interface UpcomingDay { date: DateKey; items: Occurrence[] }
 
 /**
@@ -73,7 +81,7 @@ export interface UpcomingDay { date: DateKey; items: Occurrence[] }
  * (shown dimmed); `count` leaves them out.
  */
 export function upcoming(snap: Snapshot, today: DateKey, nowMinute: number, filter: string[] = []): { days: UpcomingDay[]; count: number } {
-  const events = snap.events.filter((e) => passesFilter(e, filter, snap));
+  const events = everyEvent(snap).filter((e) => passesFilter(e, filter, snap));
   const days: UpcomingDay[] = [];
   let count = 0;
   for (let i = 0; i < UPCOMING_DAYS; i++) {
@@ -89,7 +97,7 @@ export function upcoming(snap: Snapshot, today: DateKey, nowMinute: number, filt
 }
 
 export interface ListedEvent {
-  event: CalendarEvent;
+  event: ShownEvent;
   /** The next day it happens that hasn't finished yet, or null. */
   next: DateKey | null;
   /** It happens only today, and today's has already finished. */
@@ -102,7 +110,7 @@ export interface AllEvents { repeating: ListedEvent[]; oneOff: ListedEvent[]; pa
  * Anything with a day today or later is current; only events whose days are all before today are past.
  */
 export function allEvents(snap: Snapshot, today: DateKey, nowMinute: number, filter: string[] = []): AllEvents {
-  const listed = snap.events.filter((e) => passesFilter(e, filter, snap)).map((event): ListedEvent => {
+  const listed = everyEvent(snap).filter((e) => passesFilter(e, filter, snap)).map((event): ListedEvent => {
     const soon = nextOccurrences(event, today, 2);
     const open = soon.filter((d) => !hasEnded(event, d, today, nowMinute));
     return { event, next: open[0] ?? null, endedToday: soon.length > 0 && open.length === 0 };
@@ -126,10 +134,11 @@ export function comingUp(e: CalendarEvent, today: DateKey, nowMinute: number, co
 /** The last day an event happened, for past events: its date, or its end date if it repeated. */
 export const lastDay = (e: CalendarEvent): DateKey => (e.recurrence === "never" ? e.date : e.repeatUntil ?? e.date);
 
-/** Categories to offer as filters: every category, plus "None" when some event has no category. */
+/** Categories to offer as filters: every category, plus "Classes" when some class has times and "None" when some event has no category. */
 export function filterOptions(snap: Snapshot): { id: ID; name: string; color?: CategoryColor }[] {
   return [
     ...[...snap.categories].sort((a, b) => a.order - b.order).map((c) => ({ id: c.id, name: c.name, color: c.color })),
+    ...(everyEvent(snap).some((e) => e.fromClass) ? [{ id: FROM_CLASS, name: "Classes" }] : []),
     ...(snap.events.some((e) => liveCategories(e, snap).length === 0) ? [{ id: NO_CATEGORY, name: "None" }] : []),
   ];
 }

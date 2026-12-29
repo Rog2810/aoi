@@ -1,12 +1,15 @@
 /** Commands for the Classes page: classes, the parts they are graded in, and their assignments and grades. */
 import { isDateKey } from "../../lib/dates";
 import { ChangeBuilder } from "../changeset";
+import { classEvents, type ClassTimes } from "../classTimes";
 import { done, fail, stamp, todayOf, touch, type Command, type Ctx } from "../command";
 import { areMarks, evenShare, ownWeightsFit, type Marks } from "../grades";
-import { CATEGORY_COLORS, SEASONS, type Assignment, type CategoryColor, type ClassPart, type DateKey, type ID, type SchoolClass, type Semester, type Task } from "../model";
+import { CATEGORY_COLORS, MEETING_KINDS, SEASONS, type Assignment, type CategoryColor, type ClassMeeting, type ClassPart, type DateKey, type ID, type SchoolClass, type Semester, type Task } from "../model";
 import type { Snapshot } from "../snapshot";
+import { sessionsCovered } from "./events";
+import { DAY_MINUTES } from "./schedule";
 
-export const CLASS_LIMITS = { name: 40, code: 16, parts: 20, perPart: 40, title: 80 } as const;
+export const CLASS_LIMITS = { name: 40, code: 16, parts: 20, perPart: 40, title: 80, meetings: 20, place: 60 } as const;
 
 export interface PartInput {
   /** Missing for a part being added. */
@@ -21,12 +24,18 @@ export interface PartInput {
   /** The assignments with a weight of their own, by their key in `slotsOf`. The others share what is left evenly. */
   weights?: Record<string, number>;
 }
+/** A time the class meets every week. Without an id it is a new one. */
+export type MeetingInput = Omit<ClassMeeting, "id"> & { id?: ID };
 export interface ClassInput {
   name: string;
   code?: string;
   color: CategoryColor;
   goal?: number;
   semester?: Semester;
+  /** When it meets, with the first and last day of class. The days are dropped if it has no times. */
+  meetings?: MeetingInput[];
+  firstDay?: DateKey;
+  lastDay?: DateKey;
   parts: PartInput[];
 }
 
@@ -65,6 +74,33 @@ function partsProblem(parts: PartInput[], snap: Snapshot): string | null {
   return null;
 }
 
+/** "Lecture" */
+const kindName = (kind: string) => `${kind[0].toUpperCase()}${kind.slice(1)}`;
+
+/** What is wrong with when a class meets: `meetings` covers all of the times. */
+function timesProblems(i: ClassInput): Record<string, string> {
+  const e: Record<string, string> = {};
+  const meetings = i.meetings ?? [];
+  if (!meetings.length) return e;
+  const problem = (m: MeetingInput): string | null => {
+    const isMinute = (n: number) => Number.isInteger(n) && n >= 0 && n <= DAY_MINUTES;
+    if (!MEETING_KINDS.includes(m.kind)) return "Choose lecture, lab or tutorial.";
+    const name = kindName(m.kind);
+    if (!Number.isInteger(m.weekday) || m.weekday < 0 || m.weekday > 6) return `${name}: choose a day.`;
+    if (!isMinute(m.startMinute)) return `${name}: enter a start time, like 9:30.`;
+    if (!isMinute(m.endMinute)) return `${name}: enter an end time, like 10:50.`;
+    if (m.endMinute <= m.startMinute) return `${name}: the end has to be after the start.`;
+    if ((m.place?.trim().length ?? 0) > CLASS_LIMITS.place) return `${name}: keep the room to ${CLASS_LIMITS.place} characters.`;
+    return null;
+  };
+  const first = meetings.length > CLASS_LIMITS.meetings ? `Keep it to ${CLASS_LIMITS.meetings} times.` : meetings.map(problem).find(Boolean);
+  if (first) e.meetings = first;
+  if (!i.firstDay || !isDateKey(i.firstDay)) e.firstDay = "Choose the first day of class.";
+  if (!i.lastDay || !isDateKey(i.lastDay)) e.lastDay = "Choose the last day of class.";
+  else if (!e.firstDay && i.lastDay < i.firstDay!) e.lastDay = "It has to be after the first day.";
+  return e;
+}
+
 /** Field name -> message; `parts` covers all of the parts. An empty object means the input is valid. */
 export function validateClass(i: ClassInput, snap: Snapshot, id?: ID): Record<string, string> {
   const e: Record<string, string> = {};
@@ -76,6 +112,7 @@ export function validateClass(i: ClassInput, snap: Snapshot, id?: ID): Record<st
   if (!CATEGORY_COLORS.includes(i.color)) e.color = "Choose one of the palette colours.";
   if (i.goal !== undefined && !(i.goal >= 1 && i.goal <= 100)) e.goal = "Enter 1 to 100, or leave it empty.";
   if (i.semester && !(SEASONS.includes(i.semester.season) && Number.isInteger(i.semester.year))) e.semester = "Choose a semester from the list.";
+  Object.assign(e, timesProblems(i));
   const parts = partsProblem(i.parts, snap);
   if (parts) e.parts = parts;
   return e;
@@ -154,6 +191,31 @@ function saveParts(ctx: Ctx, b: ChangeBuilder, classId: ID, inputs: PartInput[])
   return parts;
 }
 
+/** When it meets, as it is saved. */
+function saveTimes(ctx: Ctx, i: ClassInput): Pick<SchoolClass, "meetings" | "firstDay" | "lastDay"> {
+  if (!i.meetings?.length) return { meetings: undefined, firstDay: undefined, lastDay: undefined };
+  const meetings = i.meetings.map((m): ClassMeeting => ({
+    id: m.id ?? ctx.newId(), kind: m.kind, weekday: m.weekday, startMinute: m.startMinute, endMinute: m.endMinute, place: m.place?.trim() || undefined,
+  }));
+  return { meetings, firstDay: i.firstDay, lastDay: i.lastDay };
+}
+
+/**
+ * Why a class can't meet at these times, or null. Like an exclusive event, it may not cover sessions that are already
+ * placed. Times that were there before aren't looked at again, so they never stop another change to the class.
+ */
+function coversSessions(ctx: Ctx, c: ClassTimes, before?: ClassTimes): string | null {
+  // While Classes is hidden, so are its times.
+  if (!ctx.snap.settings.showClasses) return null;
+  const old = new Map((before ? classEvents(before) : []).map((e) => [e.id, e]));
+  const when = (e: ReturnType<typeof classEvents>[number]) => [e.date, e.startMinute, e.endMinute, e.repeatUntil].join();
+  const changed = classEvents(c).filter((e) => !old.has(e.id) || when(e) !== when(old.get(e.id)!));
+  const covered = new Map(changed.flatMap((e) => sessionsCovered(ctx, e)).map((s) => [s.id, s]));
+  if (!covered.size) return null;
+  const first = [...covered.values()].map((s) => s.date).sort()[0];
+  return covered.size === 1 ? `These times cover a session you placed on ${first}. Move it first.` : `These times cover ${covered.size} sessions you placed, the first on ${first}. Move them first.`;
+}
+
 const details = (i: ClassInput) => ({ name: i.name.trim(), code: i.code?.trim() || undefined, color: i.color, goal: i.goal, semester: i.semester });
 
 /** Adds a class, with its assignments ready to get dates and grades. The caller passes the id, so it can open the class. */
@@ -164,7 +226,10 @@ export const createClass: Command<ClassInput & { id: ID }> = (ctx, { id, ...i })
   if (i.parts.some((p) => p.id)) return fail("A new class can’t use another class’s parts.");
   const b = new ChangeBuilder();
   const order = Math.max(0, ...ctx.snap.classes.map((c) => c.order)) + 1;
-  b.put("classes", { id, ...stamp(ctx), ...details(i), parts: saveParts(ctx, b, id, i.parts), order });
+  const saved = { id, ...stamp(ctx), ...details(i), ...saveTimes(ctx, i) };
+  const covers = coversSessions(ctx, saved);
+  if (covers) return fail("Check the highlighted fields.", { meetings: covers });
+  b.put("classes", { ...saved, parts: saveParts(ctx, b, id, i.parts), order });
   return done(b);
 };
 
@@ -179,9 +244,14 @@ export const updateClass: Command<ClassInput & { id: ID }> = (ctx, { id, ...i })
   if (graded) fields.parts = `${graded.name} has grades, so it can’t be removed.`;
   if (Object.keys(fields).length) return fail("Check the highlighted fields.", fields);
 
+  if (i.meetings?.some((m) => m.id && !existing.meetings?.some((x) => x.id === m.id))) return fail("One of the times no longer exists. Close this and try again.");
+  const saved = { ...touch(existing, ctx), ...details(i), ...saveTimes(ctx, i) };
+  const covers = coversSessions(ctx, saved, existing);
+  if (covers) return fail("Check the highlighted fields.", { meetings: covers });
+
   const b = new ChangeBuilder();
   dropAssignments(ctx, b, new Set(deletedBy(ctx.snap, existing, i.parts).map((a) => a.id)));
-  b.put("classes", { ...touch(existing, ctx), ...details(i), parts: saveParts(ctx, b, id, i.parts) });
+  b.put("classes", { ...saved, parts: saveParts(ctx, b, id, i.parts) });
   return done(b);
 };
 

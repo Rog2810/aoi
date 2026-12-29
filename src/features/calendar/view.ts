@@ -1,28 +1,27 @@
 /** What the Calendar page shows, worked out from the snapshot. Pure functions, so they are easy to test. */
-import type { CalendarEvent, DateKey, Task } from "@/core/model";
+import { allEvents, type ShownEvent } from "@/core/classTimes";
+import type { DateKey, Task } from "@/core/model";
 import type { Snapshot } from "@/core/snapshot";
 import { calendarMonth, monthStart, shiftMonth, taskSpan, type CalendarCell } from "@/features/home/view";
 import { byDue } from "@/features/tasks/view";
 import { addDays } from "@/lib/dates";
 import { occursOn } from "@/lib/events";
-import { categoryColor } from "@/ui/categories";
 
-export interface DayEvent { event: CalendarEvent; color: string }
 /** A Home calendar day plus its events. */
-export interface CalendarDay extends CalendarCell { events: DayEvent[] }
+export interface CalendarDay extends CalendarCell { events: ShownEvent[] }
 
 export interface DayDetail {
   /** Only filled in for today. */
   overdue: Task[];
-  events: CalendarEvent[];
+  events: ShownEvent[];
   due: Task[];
   /** Running through the day, but not due on it. */
   running: Task[];
 }
 
 /** The events that happen on this date, earliest first. */
-export function eventsOn(snap: Snapshot, date: DateKey): CalendarEvent[] {
-  return snap.events
+export function eventsOn(snap: Snapshot, date: DateKey): ShownEvent[] {
+  return allEvents(snap)
     .filter((e) => occursOn(e, date))
     .sort((a, b) => a.startMinute - b.startMinute);
 }
@@ -32,7 +31,7 @@ export function calendarPage(snap: Snapshot, month: string, today: DateKey): Cal
   return calendarMonth(snap, month, today).map((week) =>
     week.map((cell) => ({
       ...cell,
-      events: eventsOn(snap, cell.date).map((event) => ({ event, color: categoryColor(event.categoryIds, snap.categories) })),
+      events: eventsOn(snap, cell.date),
     }))
   );
 }
@@ -58,7 +57,7 @@ export function dayDetail(snap: Snapshot, date: DateKey, today: DateKey): DayDet
 /** Open tasks due in the month, and how many times an event happens in it. */
 export function monthCounts(snap: Snapshot, month: string): { due: number; events: number } {
   let events = 0;
-  for (let d = monthStart(month); d.slice(0, 7) === month; d = addDays(d, 1)) events += snap.events.filter((e) => occursOn(e, d)).length;
+  for (let d = monthStart(month); d.slice(0, 7) === month; d = addDays(d, 1)) events += allEvents(snap).filter((e) => occursOn(e, d)).length;
   return { due: snap.tasks.filter((t) => !t.closed && t.dueDate.slice(0, 7) === month).length, events };
 }
 

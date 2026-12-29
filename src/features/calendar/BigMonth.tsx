@@ -2,9 +2,10 @@
 import { useEffect, useMemo, useRef, type CSSProperties, type KeyboardEvent } from "react";
 import type { DateKey, ID } from "@/core/model";
 import type { Snapshot } from "@/core/snapshot";
+import { EventMark } from "@/features/events/bits";
 import { monthTitle, weekdayNames } from "@/features/home/view";
 import { hm, longDate, plural } from "@/ui/format";
-import { Button, CatMark, Panel } from "@/ui/parts";
+import { Button, Panel } from "@/ui/parts";
 import { calendarPage, moveDay, type CalendarDay } from "./view";
 import s from "./calendar.module.css";
 
@@ -75,14 +76,14 @@ export default function BigMonth({ snap, today, month, gridMonth, selected, acti
       </div>
       <div ref={grid} className={s.grid} role="group" aria-label={`${title}. Choose a day to see it.`} onKeyDown={onKeyDown}>
         {days.map((d) => (
-          <DayCell key={d.date} day={d} selected={d.date === selected} tabStop={d.date === tabStop} active={active} onPick={onPick} />
+          <DayCell key={d.date} snap={snap} day={d} selected={d.date === selected} tabStop={d.date === tabStop} active={active} onPick={onPick} />
         ))}
       </div>
     </Panel>
   );
 }
 
-function DayCell({ day: d, selected, tabStop, active, onPick }: { day: CalendarDay; selected: boolean; tabStop: boolean; active: ID | null; onPick: (date: DateKey) => void }) {
+function DayCell({ snap, day: d, selected, tabStop, active, onPick }: { snap: Snapshot; day: CalendarDay; selected: boolean; tabStop: boolean; active: ID | null; onPick: (date: DateKey) => void }) {
   const lit = active ? d.spans.find((x) => x.taskId === active) : undefined;
   const dim = (id: ID) => (active && id !== active ? s.dim : "");
   const label = [
@@ -113,8 +114,8 @@ function DayCell({ day: d, selected, tabStop, active, onPick }: { day: CalendarD
           </span>
         </span>
       </span>
-      {d.events.slice(0, MAX_EVENTS).map(({ event, color }) => (
-        <span key={event.id} className={s.ev}><CatMark color={color} /><b>{hm(event.startMinute)}</b><span>{event.title}</span></span>
+      {d.events.slice(0, MAX_EVENTS).map((event) => (
+        <span key={event.id} className={s.ev}><EventMark event={event} snap={snap} /><b>{hm(event.startMinute)}</b><span>{event.title}</span></span>
       ))}
       <span className={s.cellEnd}>
         {d.dues.slice(0, MAX_DUES).map((x) => <span key={x.taskId} className={`${s.due} ${dim(x.taskId)}`} style={{ background: x.color }} />)}

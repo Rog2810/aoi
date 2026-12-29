@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useState, type ReactNode } from "react";
+import { allEvents } from "@/core/classTimes";
 import type { DateKey, ID, Task } from "@/core/model";
 import type { Snapshot } from "@/core/snapshot";
 import AssignmentDetail from "@/features/classes/AssignmentDetail";
@@ -66,7 +67,7 @@ export function useDashboard(): { props: WidgetProps | null; overlays: ReactNode
   const selectedEvent = idOf("event");
   const selectedAssignment = idOf("assignment");
   const task = snap.tasks.find((t) => t.id === selected);
-  const event = snap.events.find((e) => e.id === selectedEvent);
+  const event = allEvents(snap).find((e) => e.id === selectedEvent);
   const assignment = selectedAssignment ? findAssignment(snap, selectedAssignment) : undefined;
 
   return {

@@ -1,5 +1,6 @@
 /** What the Home page shows, worked out from the snapshot. Pure functions, so they are easy to test. */
 import { dayOf } from "@/core/day";
+import { allEvents, type ShownEvent } from "@/core/classTimes";
 import type { CalendarEvent, DateKey, ID, Reminder, Task } from "@/core/model";
 import { minutesWorked, sessionsFinished } from "@/core/worked";
 import type { Snapshot } from "@/core/snapshot";
@@ -82,14 +83,14 @@ export function weekdayNames(weekStart: 0 | 1): string[] {
 
 /* ---------------------------------------------------------------- agenda: events */
 
-export interface AgendaEvent { key: string; event: CalendarEvent; date: DateKey }
+export interface AgendaEvent { key: string; event: ShownEvent; date: DateKey }
 
 /** Event occurrences from today for `days` days, in time order. Today's that have already ended are left out. */
 export function upcomingEvents(snap: Snapshot, today: DateKey, nowMin: number, days = 7): AgendaEvent[] {
   const out: AgendaEvent[] = [];
   for (let i = 0; i < days; i++) {
     const date = addDays(today, i);
-    for (const e of snap.events) {
+    for (const e of allEvents(snap)) {
       if (!occursOn(e, date)) continue;
       if (i === 0 && e.endMinute <= nowMin) continue;
       out.push({ key: `${e.id}@${date}`, event: e, date });

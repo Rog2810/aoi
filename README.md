@@ -9,7 +9,7 @@ It runs in your web browser. You don't need an account, and your data stays on y
 ## How it works
 
 1. **Add a task** with a due date and a guess at how long it will take. Aoi splits that time into sessions.
-2. **Add your events**, such as lectures, shifts and appointments, so Aoi knows when you're busy.
+2. **Add your classes and events**, such as lectures, shifts and appointments, so Aoi knows when you're busy.
 3. **Plan your day** by dragging sessions into the free time between events.
 4. **Start the timer** when you sit down to work. When you finish, confirm how long you really worked.
 
@@ -38,7 +38,7 @@ Reminders are for things without a deadline that come round again, like watering
 ### Events
 - Add one-off events, or ones that repeat daily, weekly or monthly, with an end date if you need one.
 - Choose whether an event blocks your time or lets you work alongside it.
-- Filter the list by category.
+- Filter the list by category, or see only your classes.
 
 ### Calendar
 - See a whole month. Darker days have more open work, lines show the tasks you have on the go, and diamonds mark due dates.
@@ -53,11 +53,12 @@ Reminders are for things without a deadline that come round again, like watering
 
 ### Classes
 - Add a class with how it's graded: each part, its weight, and how many of the lowest grades are dropped. When a few labs or quizzes are worth more or less than the rest, give just those a weight of their own. Drag the parts into the order you like. One grade can replace another when it’s higher, like a final replacing the midterm. Aoi works out your average from the work graded so far.
+- Add when a class meets: its lectures, labs and tutorials, each with its day, time and room. They show on the calendar, on Events and in the Timebox, where sessions can't be placed over them, from the first day of class to the last. They also go to Google Calendar if you connected it.
 - Set a goal and see what you need on the final to reach it. Move the sliders to try grades out without changing your real ones.
 - Make a task count for an assignment, then compare your grades with the time you put in.
 - Give each class a semester, and see your classes by semester or year. Once everything in a class is graded it’s archived: it leaves the Active list and stays under Semester and Year. It comes back by itself if you remove a grade or add more work.
 - When finished work is past its due date, Aoi lists it so you can add the grade.
-- Not a student? Hide Classes in Settings. Nothing is deleted.
+- Not a student? Hide Classes in Settings. Class times leave the calendar too, and nothing is deleted.
 
 ### Report
 - See the time you worked each day of a week as a bar chart, with one coloured block for each session. Point at a block or tap it to see what it was.

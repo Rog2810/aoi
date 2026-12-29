@@ -8,7 +8,7 @@ import { hm, longDate } from "@/ui/format";
 import { LabelFields } from "@/ui/LabelFields";
 import { Button, Dialog, Field, FieldError, formStyles } from "@/ui/parts";
 import { DateInput, TimeInput } from "@/ui/pickers";
-import { parseTimeText } from "@/ui/timeText";
+import { minutesOf } from "@/ui/timeText";
 import { ruleBase } from "./view";
 import s from "./events.module.css";
 
@@ -44,14 +44,6 @@ const formOf = (e: CalendarEvent | undefined, today: DateKey, snap: Snapshot): F
         categoryIds: e.categoryIds.filter((id) => snap.categories.some((c) => c.id === id)), tagIds: e.tagIds.filter((id) => snap.tags.some((t) => t.id === id)), notes: e.notes ?? "",
       }
     : { title: "", date: today, start: "09:00", end: "10:00", recurrence: "never", repeatUntil: "", overlapPolicy: "exclusive", categoryIds: [], tagIds: [], notes: "" };
-
-/** "17:30" (or anything parseTimeText understands) to minutes; NaN when it isn't a time, so the command explains. */
-function minutesOf(text: string): number {
-  const t = parseTimeText(text);
-  if (t === null) return NaN;
-  const [h, m] = t.split(":").map(Number);
-  return h * 60 + m;
-}
 
 interface Props { open: boolean; event?: CalendarEvent; snap: Snapshot; today: DateKey; onClose: () => void; onSaved: (message: string) => void }
 

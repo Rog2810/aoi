@@ -2,9 +2,12 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { deleteEvent } from "@/core/commands/events";
-import type { CalendarEvent, DateKey } from "@/core/model";
+import type { ShownEvent } from "@/core/classTimes";
+import type { DateKey } from "@/core/model";
 import type { Snapshot } from "@/core/snapshot";
 import { useDispatch } from "@/store/react";
+import { ClassMark } from "@/features/classes/bits";
+import { classUrl } from "@/features/classes/view";
 import { categoryColor, namesOf } from "@/ui/categories";
 import { dayName, hm, longDate, shortDate } from "@/ui/format";
 import { Button, CatMark, Dialog, Divider, RemainingBadge, SidePanel, Tag, formStyles } from "@/ui/parts";
@@ -13,7 +16,7 @@ import { comingUp, isCurrent, isNow, lastDay, ruleText } from "./view";
 import s from "./events.module.css";
 
 interface Props {
-  event: CalendarEvent;
+  event: ShownEvent;
   snap: Snapshot;
   today: DateKey;
   nowMinute: number;
@@ -44,6 +47,7 @@ export default function EventDetail({ event: e, snap, today, nowMinute, onClose,
   const repeating = e.recurrence !== "never";
   const categories = namesOf(e.categoryIds, snap.categories);
   const tags = namesOf(e.tagIds, snap.tags);
+  const fromClass = e.fromClass && snap.classes.find((c) => c.id === e.fromClass!.id);
   const time = `${hm(e.startMinute)}–${hm(e.endMinute)}`;
 
   const remove = async () => {
@@ -73,8 +77,14 @@ export default function EventDetail({ event: e, snap, today, nowMinute, onClose,
           <Tag soft={e.overlapPolicy !== "exclusive"}>{e.overlapPolicy === "exclusive" ? "Exclusive" : "Parallel work"}</Tag>
           {e.overlapPolicy === "exclusive" ? "Sessions can't be placed over it" : "Sessions can run alongside it"}
         </dd>
-        <dt>Category</dt><dd className={s.policy}>{categories && <CatMark color={categoryColor(e.categoryIds, snap.categories)} />}{categories || "None"}</dd>
-        <dt>Tags</dt><dd>{tags || "None"}</dd>
+        {fromClass ? (
+          <><dt>Class</dt><dd className={s.policy}><ClassMark color={fromClass.color} />{fromClass.name}</dd></>
+        ) : (
+          <>
+            <dt>Category</dt><dd className={s.policy}>{categories && <CatMark color={categoryColor(e.categoryIds, snap.categories)} />}{categories || "None"}</dd>
+            <dt>Tags</dt><dd>{tags || "None"}</dd>
+          </>
+        )}
       </dl>
 
       <Divider label={repeating ? "Coming up" : "Date"} />
@@ -88,10 +98,15 @@ export default function EventDetail({ event: e, snap, today, nowMinute, onClose,
         </ul>
       )}
 
-      <div className={s.panelActions}>
-        {onEventsPage ? <Button onClick={() => setEditing(true)}>Edit</Button> : <Button icon="events" onClick={() => router.push(`/events?event=${e.id}`)}>Open in Events</Button>}
-        <Button variant="danger" onClick={() => setRemoving(true)}>Delete</Button>
-      </div>
+      {/* The times of a class are changed or removed with the class. */}
+      {fromClass ? (
+        <div className={s.panelActions}><Button icon="classes" onClick={() => router.push(classUrl(fromClass.id))}>Open in Classes</Button></div>
+      ) : (
+        <div className={s.panelActions}>
+          {onEventsPage ? <Button onClick={() => setEditing(true)}>Edit</Button> : <Button icon="events" onClick={() => router.push(`/events?event=${e.id}`)}>Open in Events</Button>}
+          <Button variant="danger" onClick={() => setRemoving(true)}>Delete</Button>
+        </div>
+      )}
 
       <EventDialog open={editing} event={e} snap={snap} today={today} onClose={() => setEditing(false)} onSaved={(m) => onNotice(m)} />
       <Dialog open={removing} title="Delete this event?" onClose={() => setRemoving(false)}>

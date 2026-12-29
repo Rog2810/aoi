@@ -1,5 +1,6 @@
 "use client";
 import { useDeferredValue, useState } from "react";
+import { allEvents } from "@/core/classTimes";
 import type { DateKey, ID } from "@/core/model";
 import EventDetail from "@/features/events/EventDetail";
 import TaskDetail from "@/features/tasks/TaskDetail";
@@ -45,7 +46,7 @@ export default function CalendarPage() {
   const selected = picked ?? today;
   const counts = monthCounts(snap, month);
   const task = open?.kind === "task" ? snap.tasks.find((t) => t.id === open.id) : undefined;
-  const event = open?.kind === "event" ? snap.events.find((e) => e.id === open.id) : undefined;
+  const event = open?.kind === "event" ? allEvents(snap).find((e) => e.id === open.id) : undefined;
   const openTask = (id: ID) => setOpen({ kind: "task", id });
   const close = () => setOpen(null);
   const pick = (date: DateKey) => setPicked(date === today ? null : date);

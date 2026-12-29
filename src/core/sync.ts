@@ -96,6 +96,7 @@ const TOGETHER: { [K in TableName]?: string[][] } = {
   sessions: [["plannedMinutes", "defaultMinutes"]],
   slots: [["sessionId", "date", "startMinute", "endMinute"]],
   events: [["date", "startMinute", "endMinute", "recurrence", "repeatUntil"]],
+  classes: [["meetings", "firstDay", "lastDay"]],
   reminders: [["lastDoneDay", "previousDoneDay"]],
   assignments: [["classId", "partId", "weight"]],
 };

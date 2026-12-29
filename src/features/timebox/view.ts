@@ -1,4 +1,5 @@
 /** What the Timebox page shows, worked out from the snapshot. Pure functions, so they are easy to test. */
+import { allEvents } from "@/core/classTimes";
 import type { Ctx } from "@/core/command";
 import { weekStartOf } from "@/core/day";
 import { MIN_SESSION_MINUTES } from "@/core/limits";
@@ -48,7 +49,7 @@ export function eventsInDay(snap: Snapshot, day: DateKey): EventBlock[] {
   const win = dayWindow(snap.settings.dayEndMinute);
   const next = addDays(day, 1);
   const out: EventBlock[] = [];
-  for (const e of snap.events) {
+  for (const e of allEvents(snap)) {
     const parallel = e.overlapPolicy !== "exclusive";
     if (occursOn(e, day)) out.push({ id: `${e.id}@${day}`, eventId: e.id, date: day, title: e.title, start: e.startMinute, end: e.endMinute, parallel });
     if (occursOn(e, next)) out.push({ id: `${e.id}@${next}`, eventId: e.id, date: next, title: e.title, start: e.startMinute + DAY_MINUTES, end: e.endMinute + DAY_MINUTES, parallel });

@@ -2,15 +2,16 @@
 import { useRef, useState, type FormEvent } from "react";
 import { CLASS_LIMITS, createClass, deletedBy, slotsOf, updateClass, type ClassInput } from "@/core/commands/classes";
 import { weightTotal } from "@/core/grades";
-import { CATEGORY_COLORS, type ID } from "@/core/model";
+import { CATEGORY_COLORS, type DateKey, type ID } from "@/core/model";
 import type { Snapshot } from "@/core/snapshot";
 import { useClock, useDispatch } from "@/store/react";
 import { Button, Dialog, Divider, Field, FieldError, formStyles } from "@/ui/parts";
 import { Select } from "@/ui/pickers";
 import { ClassMark } from "./bits";
+import MeetingFields from "./MeetingFields";
 import OwnWeights from "./OwnWeights";
 import { useReorder } from "./useReorder";
-import { decimal, nextClassColor, nextSemester, numberOf, semesterChoices, semesterFrom, semesterValue, titleList, weightNote } from "./view";
+import { decimal, meetingInput, meetingRows, nextClassColor, nextSemester, numberOf, semesterChoices, semesterFrom, semesterValue, termDays, titleList, weightNote } from "./view";
 import s from "./classes.module.css";
 
 interface Props {
@@ -22,7 +23,7 @@ interface Props {
   onSaved: (id: ID, name: string) => void;
 }
 
-/** Add a class, or change its name, goal and how it is graded. */
+/** Add a class, or change its name, goal, times and how it is graded. */
 export default function ClassDialog({ open, ...rest }: Props) {
   return (
     <Dialog open={open} title={rest.editing ? "Edit class" : "New class"} onClose={rest.onClose}>
@@ -68,6 +69,10 @@ function ClassForm({ snap, editing, onClose, onSaved }: Omit<Props, "open">) {
     color: existing?.color ?? nextClassColor(snap),
     goal: existing ? (existing.goal === undefined ? "" : decimal(existing.goal)) : "80",
     semester: semesterValue(existing ? existing.semester : nextSemester(snap)),
+    meetings: meetingRows(existing?.meetings),
+    // Undefined until chosen here, so they can follow the semester.
+    firstDay: existing?.firstDay as DateKey | "" | undefined,
+    lastDay: existing?.lastDay as DateKey | "" | undefined,
     parts: existing
       ? existing.parts.map((p): PartRow => {
         const own = Object.fromEntries(inPart(p.id).flatMap((a) => (a.weight === undefined ? [] : [[a.id, String(a.weight)]])));
@@ -91,6 +96,8 @@ function ClassForm({ snap, editing, onClose, onSaved }: Omit<Props, "open">) {
   const nextSwap = suggestSwap(form.parts, replaceable());
   const addSwap = () => nextSwap && set("swaps", [...form.swaps, { key: `swap-${nextKey.current++}`, ...nextSwap }]);
   const setSwap = (key: string, change: Partial<Swap>) => set("swaps", form.swaps.map((x) => (x.key === key ? { ...x, ...change } : x)));
+  const term = termDays(snap, form.semester);
+  const days = { firstDay: form.firstDay ?? term.firstDay, lastDay: form.lastDay ?? term.lastDay };
   const total = weightTotal(form.parts.map((p) => ({ weight: numberOf(p.weight) || 0 })));
   const gone = existing ? deletedBy(snap, existing, form.parts.map((p) => ({ id: p.id, count: numberOf(p.count) || inPart(p.id ?? "").length }))) : [];
   const common = COMMON.filter((name) => !form.parts.some((p) => p.name.trim().toLowerCase() === name.toLowerCase())).slice(0, COMMON_SHOWN);
@@ -114,6 +121,9 @@ function ClassForm({ snap, editing, onClose, onSaved }: Omit<Props, "open">) {
       color: form.color,
       goal: form.goal.trim() === "" ? undefined : numberOf(form.goal),
       semester: semesterFrom(form.semester),
+      meetings: form.meetings.map(meetingInput),
+      firstDay: days.firstDay || undefined,
+      lastDay: days.lastDay || undefined,
       parts: form.parts.map((p) => ({ id: p.id, name: p.name, weight: numberOf(p.weight), count: numberOf(p.count), dropLowest: p.dropLowest.trim() === "" ? 0 : numberOf(p.dropLowest), replacedBy: replacerAt(p.key), weights: ownOf(p) })),
     };
     const id = editing ?? crypto.randomUUID();
@@ -150,6 +160,12 @@ function ClassForm({ snap, editing, onClose, onSaved }: Omit<Props, "open">) {
           {CATEGORY_COLORS.map((c) => <button key={c} type="button" aria-label={c} aria-pressed={form.color === c} onClick={() => set("color", c)}><ClassMark color={c} /></button>)}
         </div>
       </div>
+
+      <Divider label="When it meets" />
+      {clock && (
+        <MeetingFields rows={form.meetings} {...days} today={clock.today} weekStart={snap.settings.weekStart} errors={errors} newKey={() => `new-${nextKey.current++}`}
+          onRows={(meetings) => set("meetings", meetings)} onDays={(change) => { setForm((f) => ({ ...f, ...change })); setErrors({}); }} />
+      )}
 
       <Divider label="How it’s graded" />
       <div ref={order.list} className={s.parts} role="group" aria-label="How it’s graded">

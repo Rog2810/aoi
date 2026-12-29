@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { deleteClass } from "@/core/commands/classes";
 import { assignmentMinutes, classMinutes, classTasks, isWaitingForGrade } from "@/core/classWork";
 import { sessionsFor, spentMinutes, estimateMinutes } from "@/core/derive";
@@ -15,7 +15,7 @@ import Calculator from "./Calculator";
 import ClassDialog from "./ClassDialog";
 import { AddGrade } from "./ClassList";
 import GradeChart from "./GradeChart";
-import { comingUp, decimal, inSentence, roughDuration, semesterName, taskNote, TITLE_ID } from "./view";
+import { comingUp, decimal, inSentence, kindName, meetingText, roughDuration, semesterName, taskNote, TITLE_ID } from "./view";
 import s from "./classes.module.css";
 
 type TabId = "grades" | "calc" | "chart" | "next";
@@ -161,12 +161,20 @@ function GradeCell({ a, snap, today }: { a: Assignment; snap: Snapshot; today: D
   return a.dueDate && !a.excused ? <DaysLeft due={a.dueDate} today={today} quiet /> : null;
 }
 
-/** The class's open tasks, and its ungraded work with a date. */
+/** When the class meets, its open tasks, and its ungraded work with a date. */
 function Next({ book, snap, today, selected, onOpenAssignment, onOpenTask }: Pick<Props, "book" | "snap" | "today" | "selected" | "onOpenAssignment" | "onOpenTask">) {
   const tasks = classTasks(snap, book.id).filter((t) => !t.closed).sort((a, b) => a.dueDate.localeCompare(b.dueDate));
   const next = comingUp([book], today);
   return (
     <div className={s.list} data-scroll="">
+      {book.meetings && (
+        <>
+          <Divider label="Class times" right={<Label>{shortDate(book.firstDay!)} – {shortDate(book.lastDay!)}</Label>} />
+          <dl className={s.kv}>
+            {book.meetings.map((m) => <Fragment key={m.id}><dt>{kindName(m.kind)}</dt><dd>{meetingText(m)}{m.place && ` · ${m.place}`}</dd></Fragment>)}
+          </dl>
+        </>
+      )}
       <Divider label="Open tasks" right={<Label>{tasks.length}</Label>} />
       {tasks.map((t) => {
         const own = sessionsFor(snap, t.id);

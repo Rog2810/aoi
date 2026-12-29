@@ -47,6 +47,7 @@ components → dispatch(command, args) → command returns a changeset → saved
 ### Rules that keep it correct
 
 - **Store facts, derive the rest.** A task's status, estimate and totals, a session's state and number, and class averages are never saved. Only completing or cancelling a task is stored.
+- **Class times aren't stored events.** A class stores its `meetings`, and `allEvents(snap)` in `core/classTimes.ts` adds the events they stand for. Use it instead of `snap.events` for anything about when the user is busy. The ids of those events must stay the same, because Google Calendar knows them by id.
 - **One command per user action.** Never chain several dispatches to make one change; put it all in one command.
 - **Never change a snapshot in place.** Every component shares it, and `lookups` caches by it.
 - **"Today" is the user's day, not the calendar date.** It ends at 4:00 AM by default (a setting). Use `dayOf` or `todayOf` in core and `useClock().today` in components.

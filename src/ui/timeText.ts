@@ -22,3 +22,11 @@ export function parseTimeText(raw: string): string | null {
 }
 
 export const TIME_HINT = "Enter a time like 17:30 or 5:30pm.";
+
+/** "17:30" (or anything parseTimeText understands) to minutes; NaN when it isn't a time, so the command explains. */
+export function minutesOf(text: string): number {
+  const t = parseTimeText(text);
+  if (t === null) return NaN;
+  const [h, m] = t.split(":").map(Number);
+  return h * 60 + m;
+}
