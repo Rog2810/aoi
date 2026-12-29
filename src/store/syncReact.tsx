@@ -2,9 +2,10 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { CalendarLink } from "./calendarLink";
+import type { AoiStore } from "./db";
 import { useSnapshot, useStore } from "./react";
-import { canSync, getSupabase, SignedOut, supabaseCalendar, supabaseRemote } from "./supabase";
-import { forgetSync, syncOnce, SyncProblem } from "./sync";
+import { canSync, deleteSupabaseAccount, getSupabase, SignedOut, supabaseCalendar, supabaseGoogle, supabaseRemote } from "./supabase";
+import { disown, emptyDevice, forgetSync, OtherOwner, syncOnce, SyncProblem, type Account } from "./sync";
 import { useGoogle, type Google } from "./useGoogle";
 
 /** After a change, wait this long for the next one before sending. */
@@ -15,7 +16,7 @@ const LOOK_MS = 30_000;
 export interface Sync {
   /** False when this copy of Aoi has no sync database set up. */
   available: boolean;
-  /** The email signed in with, or null. */
+  /** The email signed in with, or null. Also null while `other` is waiting for an answer. */
   account: string | null;
   busy: boolean;
   offline: boolean;
@@ -24,8 +25,16 @@ export interface Sync {
   lastSyncedAt: string | null;
   /** Resolves to a message when it didn't work. */
   signIn: (email: string, password: string) => Promise<string | null>;
+  /** `token` is Google's proof of who signed in, and `nonce` what it was asked for with. Makes the account if there is none. */
+  signInWithGoogle: (token: string, nonce: string) => Promise<string | null>;
   /** The data stays on this device. */
   signOut: () => Promise<void>;
+  /** Syncs first, and does nothing if that fails, so nothing is lost. */
+  signOutAndRemove: () => Promise<string | null>;
+  /** Deletes the account with everything online. The data stays on this device. */
+  deleteAccount: () => Promise<string | null>;
+  /** Someone signed in where another account's data still is. Nothing syncs until they replace it or sign out. */
+  other: { email: string; previous: string; replace: () => Promise<string | null> } | null;
   syncNow: () => void;
   calendar: Calendar;
   google: Google;
@@ -44,10 +53,12 @@ const nothing = async () => undefined;
 const notSetUp = async () => "Syncing isn’t set up.";
 const NO_CALENDAR: Calendar = { link: undefined, turnOn: notSetUp, renew: notSetUp, turnOff: notSetUp };
 const NO_GOOGLE: Google = { status: undefined, busy: false, news: null, clearNews: () => undefined, connect: notSetUp, disconnect: notSetUp };
-const OFF: Sync = { available: false, account: null, busy: false, offline: false, problem: null, lastSyncedAt: null, signIn: notSetUp, signOut: nothing, syncNow: () => undefined, calendar: NO_CALENDAR, google: NO_GOOGLE };
+const OFF: Sync = { available: false, account: null, busy: false, offline: false, problem: null, lastSyncedAt: null, signIn: notSetUp, signInWithGoogle: notSetUp, signOut: nothing, signOutAndRemove: notSetUp, deleteAccount: notSetUp, other: null, syncNow: () => undefined, calendar: NO_CALENDAR, google: NO_GOOGLE };
 const SyncCtx = createContext<Sync>(OFF);
 export const useSync = (): Sync => useContext(SyncCtx);
 
+const UNREACHABLE = "Aoi couldn’t reach the sync service. Check your connection and try again.";
+const OTHER_OWNER = "This browser has someone else’s data, so nothing is syncing.";
 const SIGNED_OUT = "You’ve been signed out. Sign in again to carry on syncing.";
 
 /** Keeps this device in sync while Aoi is open: after changes, when it comes back into view or online, and every 30 seconds. */
@@ -59,12 +70,14 @@ function Syncing({ children }: { children: ReactNode }) {
   const db = useStore();
   const snap = useSnapshot();
   const state = useLiveQuery(() => db?.syncState.get("sync"), [db]);
-  const [user, setUser] = useState<{ id: string; email: string } | null>(null);
+  const [user, setUser] = useState<Account | null>(null);
   /** False until the remembered sign-in has been looked up. */
   const [asked, setAsked] = useState(false);
   const [busy, setBusy] = useState(false);
   const [offline, setOffline] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  /** Whose data is in the way: the account it was found for, and the email it belongs to. */
+  const [clash, setClash] = useState<{ userId: string; previous: string } | null>(null);
   /** Set while the user signs out themselves, so that isn't reported as a problem. */
   const leaving = useRef(false);
   const running = useRef(false);
@@ -92,12 +105,16 @@ function Syncing({ children }: { children: ReactNode }) {
   }, []);
 
   const userId = user?.id;
+  const email = user?.email ?? "";
+  const previous = clash && clash.userId === userId ? clash.previous : null;
+  /** Undefined too while someone else's data is here, so none of it goes to this account's calendars. */
+  const calendarUser = previous === null ? userId : undefined;
   const current = useRef(userId);
   current.current = userId;
-  const calendarLink = useMemo(() => (db && userId ? new CalendarLink(db, supabaseCalendar(userId)) : null), [db, userId]);
+  const calendarLink = useMemo(() => (db && calendarUser ? new CalendarLink(db, supabaseCalendar(calendarUser)) : null), [db, calendarUser]);
   const [found, setFound] = useState<{ userId: string; link: string | null }>();
   const link = found && found.userId === userId ? found.link : undefined;
-  const { google, send } = useGoogle(db, userId, asked);
+  const { google, send } = useGoogle(db, calendarUser, asked);
   const sendToGoogle = useRef(send);
   sendToGoogle.current = send;
   const sync = useCallback(async () => {
@@ -113,7 +130,8 @@ function Syncing({ children }: { children: ReactNode }) {
         again.current = false;
         // One tab at a time; the others see the result, because they share the database.
         await navigator.locks.request("aoi-sync", async () => {
-          await syncOnce(db, supabaseRemote, userId);
+          await syncOnce(db, supabaseRemote, { id: userId, email });
+          setClash(null);
           // Only after a sync, so the calendar never gets events that another device has already changed. If this
           // fails, syncing still worked, and the next sync tries the calendar again.
           const address = await calendarLink?.update().catch(() => undefined);
@@ -126,7 +144,11 @@ function Syncing({ children }: { children: ReactNode }) {
     } catch (e) {
       again.current = false;
       if (current.current !== userId) return; // signed out while this was going on
-      if (e instanceof SyncProblem) setProblem(e.message);
+      if (e instanceof OtherOwner) {
+        setClash({ userId, previous: e.email });
+        setProblem(OTHER_OWNER);
+      }
+      else if (e instanceof SyncProblem) setProblem(e.message);
       else if (e instanceof SignedOut) {
         setUser(null);
         setProblem(SIGNED_OUT);
@@ -136,7 +158,7 @@ function Syncing({ children }: { children: ReactNode }) {
       running.current = false;
       setBusy(false);
     }
-  }, [db, userId, calendarLink]);
+  }, [db, userId, email, calendarLink]);
 
   // After any change here. Changes that just came in count too: that sync finds nothing to send.
   useEffect(() => {
@@ -168,21 +190,82 @@ function Syncing({ children }: { children: ReactNode }) {
     } catch {
       /* no connection: said below */
     }
-    return "Aoi couldn’t reach the sync service. Check your connection and try again.";
+    return UNREACHABLE;
   }, []);
 
-  const signOut = useCallback(async () => {
+  const signInWithGoogle = useCallback(async (token: string, nonce: string) => {
+    try {
+      const { error } = await (await getSupabase()).auth.signInWithIdToken({ provider: "google", token, nonce });
+      if (!error) return null;
+      if (error.code === "signup_disabled") return "New accounts are turned off on this copy of Aoi.";
+      if (error.status) return error.message;
+    } catch {
+      /* no connection: said below */
+    }
+    return UNREACHABLE;
+  }, []);
+
+  /**
+   * Runs `before`, signs out here (the other devices stay signed in) and runs `after`. No tab can sync in between:
+   * the ones that are waiting find themselves signed out.
+   */
+  const leave = useCallback(async (before: (() => Promise<unknown>) | null, after: (db: AoiStore) => Promise<void>) => {
     leaving.current = true;
     try {
-      // Only this device; the others stay signed in.
-      await (await getSupabase()).auth.signOut({ scope: "local" });
-      if (db) await navigator.locks.request("aoi-sync", () => forgetSync(db));
+      await navigator.locks.request("aoi-sync", async () => {
+        await before?.();
+        await (await getSupabase()).auth.signOut({ scope: "local" });
+        if (db) await after(db);
+      });
       setProblem(null);
       setOffline(false);
     } finally {
       leaving.current = false;
     }
   }, [db]);
+  const signOut = useCallback(() => leave(null, forgetSync), [leave]);
+
+  const signOutAndRemove = useCallback(async () => {
+    if (!db || !userId) return SIGNED_OUT;
+    try {
+      await leave(() => syncOnce(db, supabaseRemote, { id: userId, email }), emptyDevice);
+      return null;
+    } catch {
+      return "Your latest changes couldn’t be synced, so nothing was removed. Check your connection and try again.";
+    }
+  }, [db, userId, email, leave]);
+
+  const { disconnect } = google;
+  const deleteAccount = useCallback(async () => {
+    if (!userId) return SIGNED_OUT;
+    try {
+      // What the account made elsewhere goes first: afterwards nobody could remove it.
+      const status = await supabaseGoogle.status();
+      const problem = status.connected || status.lost ? await disconnect() : null;
+      if (problem) return problem;
+      await leave(async () => {
+        await supabaseCalendar(userId).clear();
+        await deleteSupabaseAccount();
+      }, disown);
+      return null;
+    } catch (e) {
+      return e instanceof SyncProblem ? e.message : "Your account couldn’t be deleted. Check your connection and try again.";
+    }
+  }, [userId, disconnect, leave]);
+
+  const replace = useCallback(async () => {
+    if (!db) return UNREACHABLE;
+    try {
+      await navigator.locks.request("aoi-sync", () => emptyDevice(db));
+      setClash(null);
+      setProblem(null);
+      void sync();
+      return null;
+    } catch {
+      return "That didn’t work, so nothing was removed.";
+    }
+  }, [db, sync]);
+  const other = useMemo(() => (previous === null ? null : { email, previous, replace }), [email, previous, replace]);
 
   const calendar = useMemo<Calendar>(() => {
     const act = async (change: (l: CalendarLink) => Promise<string | null>) => {
@@ -210,8 +293,8 @@ function Syncing({ children }: { children: ReactNode }) {
   // This device was syncing, but its sign-in ran out while Aoi was closed.
   const lost = asked && !user && state !== undefined;
   const value = useMemo<Sync>(
-    () => ({ available: true, account: user?.email ?? null, busy, offline, problem: problem ?? (lost ? SIGNED_OUT : null), lastSyncedAt: state?.lastSyncedAt ?? null, signIn, signOut, syncNow: () => void sync(), calendar, google }),
-    [user, busy, offline, problem, lost, state, signIn, signOut, sync, calendar, google],
+    () => ({ available: true, account: other ? null : user?.email ?? null, other, busy, offline, problem: problem ?? (lost ? SIGNED_OUT : null), lastSyncedAt: state?.lastSyncedAt ?? null, signIn, signInWithGoogle, signOut, signOutAndRemove, deleteAccount, syncNow: () => void sync(), calendar, google }),
+    [user, busy, offline, problem, lost, state, other, signIn, signInWithGoogle, signOut, signOutAndRemove, deleteAccount, sync, calendar, google],
   );
   return <SyncCtx.Provider value={value}>{children}</SyncCtx.Provider>;
 }

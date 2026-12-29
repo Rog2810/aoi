@@ -59,6 +59,14 @@ $$;
 revoke all on function public.sync_pull(bigint), public.sync_push(bigint, jsonb) from anon, public;
 grant execute on function public.sync_pull(bigint), public.sync_push(bigint, jsonb) to authenticated;
 
+-- Deletes the account of whoever calls it, and with it every row above and below that belongs to it.
+create or replace function public.delete_account() returns void
+language sql volatile security definer set search_path = '' as $$
+  delete from auth.users where id = (select auth.uid());
+$$;
+revoke all on function public.delete_account() from anon, public;
+grant execute on function public.delete_account() to authenticated;
+
 -- The calendar link: one file with your events, for Google Calendar and other calendar apps to read.
 -- The bucket is public, so anyone with a file's full address can read that file. The address can't be guessed, and
 -- only you can list, add, change or delete the files in your own folder.
