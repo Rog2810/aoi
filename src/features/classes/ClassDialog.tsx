@@ -20,7 +20,8 @@ interface Props {
   /** The class to change. Missing means a new one. */
   editing?: ID;
   onClose: () => void;
-  onSaved: (id: ID, name: string) => void;
+  /** `hasParts` is false for a class saved without how it is graded. */
+  onSaved: (id: ID, name: string, hasParts: boolean) => void;
 }
 
 /** Add a class, or change its name, goal, times and how it is graded. */
@@ -128,7 +129,7 @@ function ClassForm({ snap, editing, onClose, onSaved }: Omit<Props, "open">) {
     };
     const id = editing ?? crypto.randomUUID();
     const r = await dispatch(editing ? updateClass : createClass, { id, ...input });
-    if (r.ok) return onSaved(id, form.name.trim());
+    if (r.ok) return onSaved(id, form.name.trim(), form.parts.length > 0);
     setErrors(r.fields ?? {});
     setGeneral(r.fields ? undefined : r.error);
   };
@@ -169,7 +170,7 @@ function ClassForm({ snap, editing, onClose, onSaved }: Omit<Props, "open">) {
 
       <Divider label="How it’s graded" />
       <div ref={order.list} className={s.parts} role="group" aria-label="How it’s graded">
-        <div className={s.partsHead} aria-hidden="true"><span /><span>Part</span><span>Weight %</span><span>How many</span><span>Drop low</span><span /><span /></div>
+        {form.parts.length > 0 && <div className={s.partsHead} aria-hidden="true"><span /><span>Part</span><span>Weight %</span><span>How many</span><span>Drop low</span><span /><span /></div>}
         {form.parts.map((p) => {
           const name = partName(p);
           const graded = p.id !== undefined && inPart(p.id).some((a) => a.grade);
@@ -187,7 +188,7 @@ function ClassForm({ snap, editing, onClose, onSaved }: Omit<Props, "open">) {
                 {slots.length ? (
                   <Button icon={p.open ? "up" : "down"} aria-label={`${name}: weight of each one`} title="Weight of each one" aria-expanded={p.open} aria-controls={p.open ? single : undefined} onClick={() => setPart(p.key, { open: !p.open })} />
                 ) : <span />}
-                <Button icon="close" aria-label={`Remove ${name}`} title={graded ? "It has grades" : undefined} disabled={graded || form.parts.length === 1} onClick={() => removePart(p.key)} />
+                <Button icon="close" aria-label={`Remove ${name}`} title={graded ? "It has grades" : undefined} disabled={graded} onClick={() => removePart(p.key)} />
               </div>
               {p.open && slots.length > 0 && (
                 <OwnWeights id={single} name={name} weight={numberOf(p.weight)} dropLowest={numberOf(p.dropLowest) || 0} slots={slots} own={p.own} onChange={(own) => setPart(p.key, { own })} />
@@ -219,9 +220,9 @@ function ClassForm({ snap, editing, onClose, onSaved }: Omit<Props, "open">) {
       })}
       {nextSwap && <div className={s.chips}><Button size="small" icon="plus" onClick={addSwap}>Let one grade replace another</Button></div>}
       {/* One strip that always has room for the warning, so the window doesn't move while the user types. */}
-      <p className={s.total} data-ok={total === 100 && gone.length === 0} role="status">
-        <b>{decimal(total)}%</b>
-        <span>{weightNote(total)}{gone.length > 0 && <strong>Saving deletes {titleList(gone)}, not graded yet.</strong>}</span>
+      <p className={s.total} data-ok={total === 100 && gone.length === 0} data-none={form.parts.length === 0 && gone.length === 0} role="status">
+        {form.parts.length > 0 && <b>{decimal(total)}%</b>}
+        <span>{form.parts.length ? weightNote(total) : "Nothing here yet. You can add it later with Edit class."}{gone.length > 0 && <strong>Saving deletes {titleList(gone)}, not graded yet.</strong>}</span>
       </p>
       {errors.parts && <FieldError>{errors.parts}</FieldError>}
       {general && <FieldError>{general}</FieldError>}

@@ -238,6 +238,7 @@
 .swap { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto 36px; gap: 6px 8px; align-items: center; font-size: 13px; color: var(--ink2); }
 .total { display: flex; align-items: center; gap: 10px; min-height: 58px; padding: 9px 12px; line-height: 1.45; border-radius: var(--r-sm); background: var(--sunk); box-shadow: inset 2px 0 0 var(--orange); font-size: 13px; }
 .total[data-ok="true"] { box-shadow: inset 2px 0 0 var(--sage); }
+.total[data-none="true"] { box-shadow: none; }
 .total b { font: 600 20px/1 var(--num); }
 .total strong { display: block; font-weight: 600; }
 

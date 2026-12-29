@@ -51,9 +51,8 @@ function weightsProblem(partWeight: number, own: (number | undefined)[], dropLow
   return null;
 }
 
-/** The first thing wrong with how a class is graded, or null. */
+/** The first thing wrong with how a class is graded, or null. No parts is fine: the syllabus may not be out yet. */
 function partsProblem(parts: PartInput[], snap: Snapshot): string | null {
-  if (!parts.length) return "Add at least one part.";
   if (parts.length > CLASS_LIMITS.parts) return `Keep it to ${CLASS_LIMITS.parts} parts.`;
   for (const [i, p] of parts.entries()) {
     const name = p.name.trim();

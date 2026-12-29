@@ -21,7 +21,7 @@ const LIST_GUIDE: GuideStep[] = [
   { target: "classes-cards", title: "Your classes", body: "The classes you’re taking, with your average so far in each, from graded work only: anything without a grade is left out, not counted as zero. Beside it is what you need on the biggest thing left to reach your goal. Click a card to open the class." },
   { target: "classes-views", title: "Active, Semester and Year", body: "Active shows the classes you’re still taking. A class is archived by itself once everything in it has a grade or is excused, and then leaves Active. Semester and Year show every class, archived ones too. A class comes back to Active if you remove a grade or add more work. Choose its semester with Edit class." },
   { target: "classes-aside", title: "What needs you", body: "Got these back? lists finished work that is past its due date and has no grade yet. Coming up lists what is due next in every class. Click one to add its grade or see its tasks." },
-  { target: "classes-new", title: "New class", body: "Add its lectures, labs and tutorials under When it meets: they show on the calendar and block the timebox, from the first day of class to the last. Then copy how it’s graded from the syllabus: each part, its weight, and how many of its lowest grades are dropped (the ones that lower your grade the most). If one lab or quiz is worth more than the others, open its part with the arrow and type its weight. Drag a part by its dots to reorder it. If a final can replace a midterm, add that under the parts: it only happens when it helps you. You can change all of it later." },
+  { target: "classes-new", title: "New class", body: "Add its lectures, labs and tutorials under When it meets: they show on the calendar and block the timebox, from the first day of class to the last. Then copy how it’s graded from the syllabus: each part, its weight, and how many of its lowest grades are dropped (the ones that lower your grade the most). If one lab or quiz is worth more than the others, open its part with the arrow and type its weight. Drag a part by its dots to reorder it. If a final can replace a midterm, add that under the parts: it only happens when it helps you. No syllabus yet? Remove every part and add them later. You can change all of it later." },
 ];
 /** The guide of one class. */
 const CLASS_GUIDE: GuideStep[] = [
@@ -113,7 +113,7 @@ export default function ClassesPage() {
       {task && <TaskDetail key={task.id} task={task} snap={snap} today={today} onClose={() => setOpen(null)} onOpen={openTask} actions={actions} onNotice={say}
         onOpenClass={(id, assignmentId) => (assignmentId ? openAssignment(assignmentId) : goTo(id))} />}
       <ClassDialog open={adding} snap={snap} onClose={() => setAdding(false)}
-        onSaved={(id, name) => { setAdding(false); goTo(id); say(`${name} added. Fill in due dates and grades as they come.`); }} />
+        onSaved={(id, name, hasParts) => { setAdding(false); goTo(id); say(hasParts ? `${name} added. Fill in due dates and grades as they come.` : `${name} added. Add how it’s graded when you know it.`); }} />
       {actions.dialog}
       {toast}
     </>

@@ -43,6 +43,8 @@ export default function ClassView({ book, snap, today, selected, onOpenAssignmen
   const all = placed(book);
   const archived = isArchived(book);
   const total = weightTotal(book.parts);
+  // A class can be added before its syllabus is out.
+  const hasParts = book.parts.length > 0;
   const dropped = droppedIds(book);
   const replaced = replacedGrades(book);
   const right = tab === "grades" ? "calc" : tab;
@@ -79,15 +81,21 @@ export default function ClassView({ book, snap, today, selected, onOpenAssignmen
           tabs={[{ id: "grades", label: "Grades" }, { id: "calc", label: "Calculator" }, { id: "chart", label: "Time" }, { id: "next", label: "Next" }]} />
       </div>
       <div className={s.halves} data-tab={tab} id="class-narrow-panel">
-        <Panel title="Grades" id="class-grades" count={`${all.filter((x) => x.assignment.grade).length} of ${all.length}`} className={s.left} guide="class-grades"
-          actions={<Button size="small" icon="plus" onClick={() => setDialog("assignment")}>Add</Button>}>
-          {total !== 100 && (
+        <Panel title="Grades" id="class-grades" count={hasParts ? `${all.filter((x) => x.assignment.grade).length} of ${all.length}` : undefined} className={s.left} guide="class-grades"
+          actions={hasParts && <Button size="small" icon="plus" onClick={() => setDialog("assignment")}>Add</Button>}>
+          {!hasParts && (
+            <>
+              <p className={s.empty}>How this class is graded hasn’t been added yet.</p>
+              <div><Button size="small" icon="plus" onClick={() => setDialog("edit")}>Add how it’s graded</Button></div>
+            </>
+          )}
+          {hasParts && total !== 100 && (
             <div className={s.warnBar}>
               <span>The weights add up to {decimal(total)}%, not 100%. Grades are worked out of {decimal(total)} for now.</span>
               <Button size="small" onClick={() => setDialog("edit")}>Fix weights</Button>
             </div>
           )}
-          <div className={s.colHead} aria-hidden="true"><span /><span className={s.label}>Time</span><span className={s.label}>Grade</span></div>
+          {hasParts && <div className={s.colHead} aria-hidden="true"><span /><span className={s.label}>Time</span><span className={s.label}>Grade</span></div>}
           <div className={s.list} data-scroll="">
             {book.parts.map((p) => <PartGrades key={p.id} book={book} part={p} snap={snap} today={today} dropped={dropped} replaced={replaced} selected={selected} onOpen={onOpenAssignment} />)}
           </div>
