@@ -6,7 +6,9 @@ Aoi is a planner that runs entirely in the browser: Next.js 15 (App Router), Rea
 
 ## Working agreement
 
-- **Leave changes uncommitted.** Commit, merge or push only when the user says so. A yes covers only that change, and a yes to commit is not a yes to push.
+- **Deliver changes as pull requests.** Once a change is built and tested, commit it to a new branch from the latest `main`, push the branch and open a pull request into `main`. No need to ask first.
+- **Never push to `main` and never merge a pull request.** The user reviews and merges on GitHub, and the merge is their approval.
+- **Say how to get the update.** When a pull request is ready, give its link and the commands to run in the Aoi folder after merging: `git pull`, `npm install` (only if packages changed), `npm run build`, `npm start`.
 - Build complete, tested pages. Keep explanations short and in plain words.
 - For a new page or a big visual change, show a mockup before building it. Suggestions and second opinions on design are welcome.
 
