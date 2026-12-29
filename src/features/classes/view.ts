@@ -128,10 +128,9 @@ export function archiveNote(before: Gradebook, after: Snapshot): string | null {
 }
 
 /** What a class's goal asks of the biggest thing left, for its card. */
-export type GoalNote = { kind: "no-parts" | "no-grades" | "no-goal" | "all-graded" } | (Need & { on: string });
+export type GoalNote = { kind: "no-grades" | "no-goal" | "all-graded" } | (Need & { on: string });
 export function goalNote(book: Gradebook, average: number | null): GoalNote {
   const big = biggestLeft(book);
-  if (!book.parts.length) return { kind: "no-parts" };
   if (average === null) return { kind: "no-grades" };
   if (book.goal === undefined) return { kind: "no-goal" };
   if (!big) return { kind: "all-graded" };

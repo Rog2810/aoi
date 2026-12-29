@@ -220,9 +220,9 @@ function ClassForm({ snap, editing, onClose, onSaved }: Omit<Props, "open">) {
       })}
       {nextSwap && <div className={s.chips}><Button size="small" icon="plus" onClick={addSwap}>Let one grade replace another</Button></div>}
       {/* One strip that always has room for the warning, so the window doesn't move while the user types. */}
-      <p className={s.total} data-ok={total === 100 && gone.length === 0} data-none={form.parts.length === 0 && gone.length === 0} role="status">
-        {form.parts.length > 0 && <b>{decimal(total)}%</b>}
-        <span>{form.parts.length ? weightNote(total) : "Nothing here yet. You can add it later with Edit class."}{gone.length > 0 && <strong>Saving deletes {titleList(gone)}, not graded yet.</strong>}</span>
+      <p className={s.total} data-ok={total === 100 && gone.length === 0} role="status">
+        <b>{decimal(total)}%</b>
+        <span>{form.parts.length ? weightNote(total) : "How it’s graded is missing. You can save now and add it later with Edit class."}{gone.length > 0 && <strong>Saving deletes {titleList(gone)}, not graded yet.</strong>}</span>
       </p>
       {errors.parts && <FieldError>{errors.parts}</FieldError>}
       {general && <FieldError>{general}</FieldError>}
