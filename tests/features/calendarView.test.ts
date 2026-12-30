@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type {CalendarEvent } from "../../src/core/model";
 import {emptySnapshot, type Snapshot } from "../../src/core/snapshot";
-import { calendarPage, dayDetail, eventsOn, monthCounts, moveDay } from "../../src/features/calendar/view";
+import { calendarPage, calendarWeek, dayDetail, eventsOn, lanesOf, monthCounts, moveDay, weekCounts } from "../../src/features/calendar/view";
 import { isDateKey } from "../../src/lib/dates";
 import { task } from "../core/helpers";
 
@@ -91,5 +91,60 @@ describe("dates from a web address", () => {
   it("accepts real dates only", () => {
     expect(isDateKey("2026-12-08")).toBe(true);
     for (const bad of ["2026-02-30", "2026-13-01", "tomorrow", ""]) expect(isDateKey(bad)).toBe(false);
+  });
+});
+
+describe("seven days", () => {
+  it("covers the week holding the day, from the user's week start", () => {
+    const s = snap({});
+    const dates = (weekStart: 0 | 1, date: string) => calendarWeek({ ...s, settings: { ...s.settings, weekStart } }, date, today).days.map((d) => d.date);
+    expect(dates(1, "2026-12-13")).toEqual(["2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11", "2026-12-12", "2026-12-13"]);
+    expect(dates(0, "2026-12-13")[0]).toBe("2026-12-13");
+  });
+
+  it("puts events and open due tasks on their days", () => {
+    const s = snap({
+      events: [event("daily", { recurrence: "daily", repeatUntil: "2026-12-09" })],
+      tasks: [task("due", { dueDate: "2026-12-10" }), task("done", { dueDate: "2026-12-10", closed: { at: "", day: today, kind: "completed" } })],
+    });
+    const { days } = calendarWeek(s, today, today);
+    expect(days.filter((d) => d.events.length).map((d) => d.date)).toEqual(["2026-12-08", "2026-12-09"]);
+    expect(days.flatMap((d) => d.dues.map((x) => [d.date, x.task.id]))).toEqual([["2026-12-10", "due"]]);
+  });
+
+  it("shows placed sessions, beside an event they overlap", () => {
+    const s = snap({
+      events: [event("study", { overlapPolicy: "allows-parallel-work" })],
+      tasks: [task("t", { dueDate: "2026-12-12" })],
+      sessions: [{ id: "s1", ...stamp, ownerType: "task", ownerId: "t", seq: 1, plannedMinutes: 30, workedMinutes: 0 }],
+      slots: [{ id: "sl1", ...stamp, sessionId: "s1", date: today, startMinute: 570, endMinute: 600 }],
+    });
+    const day = calendarWeek(s, today, today).days[1];
+    expect(day.events[0]).toMatchObject({ lane: 0, lanes: 2 });
+    expect(day.sessions[0]).toMatchObject({ sessionId: "s1", lane: 1, lanes: 2 });
+  });
+
+  it("draws 08:00 to 20:00, stretched to whole hours around earlier and later events", () => {
+    const hours = (...events: CalendarEvent[]) => { const w = calendarWeek(snap({ events }), today, today); return [w.from, w.to]; };
+    expect(hours(event("e"))).toEqual([480, 1200]);
+    expect(hours(event("early", { startMinute: 390, endMinute: 420 }), event("late", { startMinute: 1230, endMinute: 1290 }))).toEqual([360, 1320]);
+  });
+
+  it("keeps an event after midnight with the day before, and cuts one that crosses the day's end", () => {
+    const s = snap({ events: [event("night", { startMinute: 60, endMinute: 120 }), event("dawn", { date: "2026-12-10", startMinute: 210, endMinute: 300 })] });
+    const { days } = calendarWeek(s, today, today);
+    expect(days.flatMap((d) => d.events.map((e) => [d.date, e.eventId, e.start, e.end]))).toEqual([
+      ["2026-12-07", "night", 1500, 1560], ["2026-12-09", "dawn", 1650, 1680], ["2026-12-10", "dawn", 240, 300],
+    ]);
+  });
+
+  it("shares the width only between blocks that overlap", () => {
+    const lanes = lanesOf([{ id: "a", start: 0, end: 60 }, { id: "b", start: 30, end: 90 }, { id: "c", start: 60, end: 100 }, { id: "d", start: 100, end: 120 }]);
+    expect(Object.fromEntries(lanes)).toEqual({ a: { lane: 0, lanes: 2 }, b: { lane: 1, lanes: 2 }, c: { lane: 0, lanes: 2 }, d: { lane: 0, lanes: 1 } });
+  });
+
+  it("counts the week across a change of month", () => {
+    const s = snap({ tasks: [task("in", { dueDate: "2027-01-03" }), task("after", { dueDate: "2027-01-04" })], events: [event("daily", { recurrence: "daily" })] });
+    expect(weekCounts(s, "2026-12-28")).toEqual({ due: 1, events: 7 });
   });
 });

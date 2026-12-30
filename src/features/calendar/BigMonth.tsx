@@ -1,12 +1,13 @@
 "use client";
-import { useEffect, useMemo, useRef, type CSSProperties, type KeyboardEvent } from "react";
+import { useMemo, useRef, type CSSProperties } from "react";
 import type { DateKey, ID } from "@/core/model";
 import type { Snapshot } from "@/core/snapshot";
 import { EventMark } from "@/features/events/bits";
 import { monthTitle, weekdayNames } from "@/features/home/view";
 import { hm, longDate, plural } from "@/ui/format";
 import { Button, Panel } from "@/ui/parts";
-import { calendarPage, moveDay, type CalendarDay } from "./view";
+import { useDayKeys } from "./useDayKeys";
+import { calendarPage, type CalendarDay } from "./view";
 import s from "./calendar.module.css";
 
 const MAX_LINES = 4;
@@ -33,28 +34,13 @@ interface Props {
 export default function BigMonth({ snap, today, month, gridMonth, selected, active, onMonth, onStep, onPick, onToday }: Props) {
   const days = useMemo(() => calendarPage(snap, gridMonth, today).flat(), [snap, gridMonth, today]);
   const grid = useRef<HTMLDivElement>(null);
-  const followFocus = useRef(false);
   const title = monthTitle(month);
   const tabStop = days.some((d) => d.date === selected) ? selected : `${gridMonth}-01`;
 
-  // After a key press, focus follows the chosen day, once the grid has caught up with its month.
-  useEffect(() => {
-    if (!followFocus.current || gridMonth !== month) return;
-    followFocus.current = false;
-    grid.current?.querySelector<HTMLElement>(`[data-date="${selected}"]`)?.focus();
-  }, [selected, month, gridMonth]);
-
-  const onKeyDown = (e: KeyboardEvent) => {
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
-    // Start from the focused day: after changing month with the buttons, the chosen day may be out of sight.
-    const from = (e.target as HTMLElement).dataset.date ?? selected;
-    const to = moveDay(from, e.key);
-    if (!to) return;
-    e.preventDefault();
-    followFocus.current = true;
+  const onKeyDown = useDayKeys(grid, selected, gridMonth === month, (to) => {
     onPick(to);
     onMonth(to.slice(0, 7));
-  };
+  });
 
   return (
     <Panel

@@ -42,6 +42,7 @@ Reminders are for things without a deadline that come round again, like watering
 
 ### Calendar
 - See a whole month. Darker days have more open work, lines show the tasks you have on the go, and diamonds mark due dates.
+- Switch to **7 days** to see one week hour by hour: your events, classes and Timebox sessions at their times, with the tasks due under each date.
 - Click a day to see its events, what's due and what's in progress, then open that day in the Timebox to plan it.
 
 ### Timebox
