@@ -20,13 +20,16 @@ let client: Promise<SupabaseClient> | undefined;
 export const getSupabase = (): Promise<SupabaseClient> =>
   (client ??= import("@supabase/supabase-js").then(({ createClient }) => createClient(URL, KEY, { auth: { storageKey: "aoi-sign-in", detectSessionInUrl: false } })));
 
+/** Set when people can sign in, and make an account, with Google. It is meant to be public too. */
+export const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? "";
+
 /** The sign-in is no longer accepted. */
 export class SignedOut extends Error {}
 
 async function call<T>(name: string, args: Record<string, unknown>): Promise<T> {
   const { data, error, status } = await (await getSupabase()).rpc(name, args);
   if (!error) return data as T;
-  if (status === 401 || error.code === "42501") throw new SignedOut(error.message); // not signed in, or no longer
+  if (status === 401 || error.code === "42501" || error.code === "23503") throw new SignedOut(error.message); // not signed in, no longer, or the account was deleted
   if (error.code === "PGRST202") throw new SyncProblem("The sync database isn’t set up yet. Run supabase/sync.sql in Supabase.");
   throw new Error(error.message);
 }
@@ -34,6 +37,13 @@ async function call<T>(name: string, args: Record<string, unknown>): Promise<T> 
 export const supabaseRemote: Remote = {
   pull: (since) => call<{ version: number; changes: Change[] }>("sync_pull", { since }),
   push: (since, changes) => call<number | null>("sync_push", { since, changes }),
+};
+
+/** Deletes the account and all its synced records. The calendar file isn't one: clear that first. */
+export const deleteSupabaseAccount = async (): Promise<void> => {
+  const { error } = await (await getSupabase()).rpc("delete_account");
+  if (error?.code === "PGRST202") throw new SyncProblem("Deleting accounts isn’t set up in Supabase yet. Run supabase/sync.sql there again.");
+  if (error) throw new Error(error.message);
 };
 
 const BUCKET = "calendar";

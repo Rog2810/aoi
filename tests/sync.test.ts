@@ -5,7 +5,7 @@ import { createTask as create, deleteTask } from "../src/core/commands/tasks";
 import type { Command } from "../src/core/command";
 import { shared, canonical, type Change } from "../src/core/sync";
 import { AoiStore, readRecords, readSnapshot, run } from "../src/store/db";
-import { forgetSync, SyncProblem, syncOnce, type Remote } from "../src/store/sync";
+import { disown, emptyDevice, forgetSync, OtherOwner, SyncProblem, syncOnce, type Remote } from "../src/store/sync";
 
 const createTask: Command<string> = (ctx, title) => create(ctx, { title, dueDate: "2030-12-10", estimateMinutes: 60, categoryIds: [], tagIds: [] });
 
@@ -145,5 +145,73 @@ describe("syncing two devices", () => {
     await run(a, clearAllData, undefined);
     for (const db of [a, b]) await syncOnce(db, copy);
     expect(await titles(b)).toEqual([]);
+  });
+});
+
+describe("two people on one browser", () => {
+  const ro = { id: "1", email: "ro@example.com" };
+  const sam = { id: "2", email: "sam@example.com" };
+  const keysOf = (copy: Copy) => [...copy.records.keys()].filter((k) => k.startsWith("tasks/"));
+
+  it("never combines them, also after signing out", async () => {
+    const [ros, sams, a] = [new Copy(), new Copy(), await device()];
+    await run(a, createTask, "Ro's");
+    await syncOnce(a, ros, ro);
+    await expect(syncOnce(a, sams, sam)).rejects.toMatchObject({ email: "ro@example.com" });
+    await forgetSync(a);
+    await expect(syncOnce(a, sams, sam)).rejects.toThrow(OtherOwner);
+    expect(sams.version).toBe(0);
+    expect(await titles(a)).toEqual(["Ro's"]);
+    await syncOnce(a, ros, ro);
+    expect(await titles(a)).toEqual(["Ro's"]);
+  });
+
+  it("knows a device that synced before owners were kept", async () => {
+    const [ros, a] = [new Copy(), await device()];
+    await run(a, createTask, "Ro's");
+    await syncOnce(a, ros, ro);
+    await a.owner.clear();
+    await expect(syncOnce(a, new Copy(), sam)).rejects.toMatchObject({ email: "" });
+    await syncOnce(a, ros, ro);
+    expect(await a.owner.get("owner")).toMatchObject({ account: "1", email: "ro@example.com" });
+  });
+
+  it("loads the second person's data once the first's is removed, which deletes nothing online", async () => {
+    const [ros, sams, a, b] = [new Copy(), new Copy(), await device(), await device()];
+    await run(a, createTask, "Ro's");
+    await syncOnce(a, ros, ro);
+    await run(b, createTask, "Sam's");
+    await syncOnce(b, sams, sam);
+    await emptyDevice(a);
+    await syncOnce(a, sams, sam);
+    expect(await titles(a)).toEqual(["Sam's"]);
+    expect(keysOf(sams)).toHaveLength(1);
+    await emptyDevice(a);
+    await syncOnce(a, ros, ro);
+    expect(await titles(a)).toEqual(["Ro's"]);
+  });
+
+  it("takes in data from before any account, and lets anyone use an empty device", async () => {
+    const [copy, a, b] = [new Copy(), await device(), await device()];
+    await run(a, createTask, "Before");
+    await syncOnce(a, copy, sam);
+    expect(keysOf(copy)).toHaveLength(1);
+    await syncOnce(b, new Copy(), ro);
+    await syncOnce(b, copy, sam);
+    expect(await titles(b)).toEqual(["Before"]);
+  });
+
+  it("keeps the data for a new account after the old one was deleted", async () => {
+    const [a, b, fresh] = [await device(), await device(), new Copy()];
+    const old = new Copy();
+    await run(a, createTask, "Mine");
+    for (const db of [a, b]) await syncOnce(db, old, sam);
+    await disown(a);
+    await syncOnce(a, fresh, { id: "3", email: "other@example.com" });
+    expect(keysOf(fresh)).toHaveLength(1);
+    // Another device still knows the old account, but the email is the same.
+    const again = new Copy();
+    await syncOnce(b, again, { id: "4", email: sam.email });
+    expect(keysOf(again)).toHaveLength(1);
   });
 });

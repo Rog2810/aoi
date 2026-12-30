@@ -27,6 +27,7 @@ export class AoiStore extends Dexie {
   /** Not the user's data but this device's notes for syncing (see store/sync.ts), so they are not in TABLES. */
   synced!: Table<{ key: string; record: Rec }, string>;
   syncState!: Table<SyncState, string>;
+  owner!: Table<Owner, string>;
 
   constructor(name = "aoi2") {
     super(name);
@@ -48,6 +49,8 @@ export class AoiStore extends Dexie {
     this.version(4).stores({ classes: "id", assignments: "id, classId" });
     // v5: what this device last synced.
     this.version(5).stores({ synced: "key", syncState: "id" });
+    // v6: whose data this is.
+    this.version(6).stores({ owner: "id" });
   }
 }
 
@@ -58,6 +61,13 @@ export interface SyncState {
   /** Whose copy that was. Signing in as someone else starts over. */
   account: string;
   lastSyncedAt: string | null;
+}
+
+/** The account this device's data was last synced with. Unlike SyncState, it stays after signing out, because the data does too. */
+export interface Owner {
+  id: "owner";
+  account: string;
+  email: string;
 }
 
 export const tablesOf = (db: AoiStore) => TABLES.map((t) => db.table(t));

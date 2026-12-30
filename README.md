@@ -126,7 +126,7 @@ Syncing is optional. It keeps a copy of your data in a free [Supabase](https://s
 1. Create a Supabase account and a new project. Any name and region will do.
 2. Open **SQL Editor**, paste everything in [`supabase/sync.sql`](supabase/sync.sql) and choose **Run**.
 3. Under **Authentication › Users**, add a user with your email and a strong password, and tick the box that confirms the user automatically. This is what you sign in to Aoi with.
-4. In the **Authentication** sign-in settings, turn off new sign-ups, so nobody else can make an account.
+4. In the **Authentication** sign-in settings, turn off new sign-ups, so nobody else can make an account. (To share Aoi, see [Letting friends sign up](#letting-friends-sign-up).)
 5. Copy the project's URL and its **publishable** key. Never use the secret key here.
 6. In Aoi's folder, make a file called `.env.local` with these two lines, then build and start Aoi again:
 
@@ -142,12 +142,32 @@ Syncing is optional. It keeps a copy of your data in a free [Supabase](https://s
 
 **On each device:** open Aoi, go to **Settings › Data › Sync** and sign in. Whatever is already on the device is combined with what's synced.
 
+**On a shared computer:** choose **Sign out**, then **Sign out and remove**, so the next person doesn't see your data. If someone signs in where another person's data still is, Aoi never combines the two: it asks before removing what's there.
+
 **Good to know**
 
 - If you change the same thing on two devices, the latest edit is kept. Something you delete on one device but change on another stays.
 - Clearing all data or restoring a backup changes your other synced devices too.
 - The theme, light or dark, the open layout and a draft plan stay separate on each device.
 - Supabase pauses a free project after about a week without use. Your devices keep their data, and you can start the project again from the Supabase website.
+
+### Letting friends sign up
+
+Friends can make their own account with a **Continue with Google** button. Aoi has to be online first (see above).
+
+Their data is kept in your Supabase project. They can't see each other's or yours, but as its owner you could open theirs, and the sign-in window says so. People can also use Aoi without an account; their data then stays in their own browser.
+
+1. In Supabase, open **SQL Editor**, paste everything in [`supabase/sync.sql`](supabase/sync.sql) and choose **Run**, also if you ran it before. This adds **Delete account**.
+2. In the [Google Auth Platform](https://console.cloud.google.com/auth/overview), make a new project and set it up with the audience **External**. Then publish it under **Audience**. A **Personal** app only lets you in.
+3. Under **Clients**, create a client of the type **Web application**. As **Authorized JavaScript origins**, add Aoi's web address, `http://localhost` and `http://localhost:3000`.
+4. In Supabase's **Authentication** settings, turn on **Google** under the sign-in providers and paste in the client ID and secret. Turn on new sign-ups, and leave **Confirm email** on.
+5. Add this line to `.env.local`, and as an environment variable in Vercel, then build or deploy again:
+
+   ```
+   NEXT_PUBLIC_GOOGLE_CLIENT_ID=your client ID
+   ```
+
+Anyone who finds Aoi's address can then make an account. Turning sign-ups off again keeps the accounts there are.
 
 ## Your events in Google Calendar
 

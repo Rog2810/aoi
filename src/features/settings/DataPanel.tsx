@@ -8,13 +8,13 @@ import { plural } from "@/ui/format";
 import { Button, Dialog, Field, Panel, formStyles } from "@/ui/parts";
 import CalendarRow from "./CalendarRow";
 import GoogleRow from "./GoogleRow";
-import SyncRow from "./SyncRow";
+import SyncRow, { DeleteAccountRow } from "./SyncRow";
 import { SaveFirst, useBackup } from "./useBackup";
 import type { Notice } from "./useLabelActions";
 import { dataCounts, momentText } from "./view";
 import s from "./settings.module.css";
 
-/** Syncing, the calendar connections, backing up and restoring, tidying up broken links, loading demo data into an empty Aoi, and clearing everything. */
+/** Syncing, the calendar connections, backing up and restoring, tidying up broken links, loading demo data into an empty Aoi, clearing everything, and deleting the account. */
 export default function DataPanel({ snap, onNotice }: { snap: Snapshot; onNotice: Notice }) {
   const dispatch = useDispatch();
   const [clearing, setClearing] = useState(false);
@@ -45,7 +45,7 @@ export default function DataPanel({ snap, onNotice }: { snap: Snapshot; onNotice
           <p className={s.help}>{brokenWords} {brokenTotal === 1 ? "points" : "point"} at categories, tags, task types or classes that no longer exist. They already show as having none; this tidies them up for good.</p>
         </div>
       )}
-      <SyncRow onNotice={onNotice} />
+      <SyncRow onNotice={onNotice} onSave={backup.save} />
       <GoogleRow onNotice={onNotice} />
       <CalendarRow onNotice={onNotice} />
       <div className={s.dataRow}>
@@ -68,6 +68,7 @@ export default function DataPanel({ snap, onNotice }: { snap: Snapshot; onNotice
         <Button size="small" variant="danger" disabled={empty} onClick={() => setClearing(true)}>Clear…</Button>
         <p className={s.help}>Deletes every task, event, session, class and label. Settings and layouts stay.</p>
       </div>
+      <DeleteAccountRow onNotice={onNotice} />
 
       <ClearDialog open={clearing} snap={snap} onClose={() => setClearing(false)} onNotice={onNotice} onSave={backup.save} />
       {backup.parts}
