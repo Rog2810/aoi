@@ -19,7 +19,7 @@ const firstOn = (weekday: number, from: DateKey): DateKey => addDays(from, (week
 export const meetingTitle = (className: string, m: Pick<ClassMeeting, "kind">): string => `${className} ${m.kind}`;
 
 /** What decides when a class meets, saved or still being typed. */
-export type ClassTimes = Pick<SchoolClass, "id" | "name" | "color" | "createdAt" | "updatedAt" | "rev" | "meetings" | "firstDay" | "lastDay" | "cancelled">;
+export type ClassTimes = Pick<SchoolClass, "id" | "name" | "color" | "createdAt" | "updatedAt" | "rev" | "meetings" | "firstDay" | "lastDay" | "cancelled" | "attendance">;
 
 /** A class's meetings as events that repeat weekly, from its first day to its last. Sessions can't be placed over them. */
 export function classEvents(c: ClassTimes): ShownEvent[] {
@@ -29,11 +29,12 @@ export function classEvents(c: ClassTimes): ShownEvent[] {
     const date = firstOn(m.weekday, firstDay);
     if (date > lastDay) return [];
     const cancelled = c.cancelled?.filter((x) => x.meetingId === m.id).map((x) => x.date);
+    const attendance = c.attendance?.filter((x) => x.meetingId === m.id).map(({ date, how }) => ({ date, how }));
     return [{
       // The same id every time, on every device: Google Calendar knows an event by it.
       id: `${c.id}.${m.id}`, createdAt: c.createdAt, updatedAt: c.updatedAt, rev: c.rev,
       title: meetingTitle(c.name, m), place: m.place, date, startMinute: m.startMinute, endMinute: m.endMinute,
-      recurrence: "weekly", repeatUntil: lastDay, cancelled, overlapPolicy: "exclusive", categoryIds: [], tagIds: [], fromClass: { id: c.id, color: c.color, meetingId: m.id },
+      recurrence: "weekly", repeatUntil: lastDay, cancelled, attendance, overlapPolicy: "exclusive", categoryIds: [], tagIds: [], fromClass: { id: c.id, color: c.color, meetingId: m.id },
     }];
   });
 }

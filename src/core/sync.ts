@@ -100,8 +100,8 @@ const TOGETHER: { [K in TableName]?: string[][] } = {
   reminders: [["lastDoneDay", "previousDoneDay"]],
   assignments: [["classId", "partId", "weight"]],
 };
-/** Lists of separate marks, where each side's additions and removals both count. */
-const MARKS: { [K in TableName]?: string } = { events: "cancelled", classes: "cancelled" };
+/** Lists of separate marks on single days, where each side's changes both count. */
+const MARKS: { [K in TableName]?: string[] } = { events: ["cancelled", "attendance"], classes: ["cancelled", "attendance"] };
 const STAMPS = ["id", "createdAt", "updatedAt", "rev"];
 const WORK = ["workedMinutes", "workedByDay", "closed"];
 
@@ -123,12 +123,20 @@ function mergeWork(mine: Session, theirs: Session): Pick<Session, "workedMinutes
   return { workedMinutes: most.workedMinutes, workedByDay: most.workedByDay, closed: closed && { ...closed, minutes: Math.max(closed.minutes, minutes(most)) } };
 }
 
-/** What is in a list after both sides changed it: everything either added, without what either removed. */
-function mergeMarks(was: unknown, mine: unknown, theirs: unknown): unknown[] | undefined {
-  const marks = (v: unknown) => new Map((Array.isArray(v) ? v : []).map((x) => [canonical(x), x]));
+/** What a mark is on: itself, apart from how the user made it there. A day never gets two of those. */
+const markKey = (x: unknown) => canonical(typeof x === "object" && x ? { ...x, how: undefined } : x);
+
+/** What is in a list after both sides changed it: what either added, changed or removed. `mineWins` settles a mark both changed. */
+function mergeMarks(was: unknown, mine: unknown, theirs: unknown, mineWins: boolean): unknown[] | undefined {
+  const marks = (v: unknown) => new Map<string, unknown>((Array.isArray(v) ? v : []).map((x) => [markKey(x), x]));
   const [b, m, t] = [marks(was), marks(mine), marks(theirs)];
-  const kept = [...new Map([...m, ...t])].filter(([k]) => (m.has(k) && t.has(k)) || !b.has(k));
-  return kept.length ? kept.sort(([x], [y]) => (x < y ? -1 : 1)).map(([, x]) => x) : undefined;
+  const day = (x: unknown) => String((x as { date?: unknown }).date ?? x);
+  const kept = [...new Set([...m.keys(), ...t.keys()])].sort().flatMap((k) => {
+    const [x, y] = [m.get(k), t.get(k)];
+    const mark = same(x, b.get(k)) ? y : same(y, b.get(k)) ? x : mineWins ? x : y;
+    return mark === undefined ? [] : [mark];
+  });
+  return kept.length ? kept.sort((x, y) => day(x).localeCompare(day(y))) : undefined;
 }
 
 /** Later wins as a whole: half of one timer and half of another would be nonsense. */
@@ -158,8 +166,7 @@ function mergeRecord(table: TableName, base: Rec | undefined, mine: Rec, theirs:
       const side = same(pick(mine, fields), was) ? theirs : same(pick(theirs, fields), was) ? mine : winner;
       for (const f of fields) out[f] = side[f];
     }
-    const list = MARKS[table];
-    if (list) out[list] = mergeMarks(base[list], mine[list], theirs[list]);
+    for (const list of MARKS[table] ?? []) out[list] = mergeMarks(base[list], mine[list], theirs[list], mineWins);
   }
   if (table === "sessions") {
     const was = pick(base, WORK);

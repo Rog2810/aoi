@@ -3,7 +3,7 @@
  * Times: `nowMinute` counts from midnight at the start of `today` (1:00 AM after midnight, still part of today, is 1500).
  */
 import { allEvents as everyEvent, type ShownEvent } from "@/core/classTimes";
-import type { CalendarEvent, CategoryColor, DateKey, ID } from "@/core/model";
+import { ARRIVALS, type Arrival, type CalendarEvent, type CategoryColor, type DateKey, type ID } from "@/core/model";
 import type { Snapshot } from "@/core/snapshot";
 import { addDays, daysBetween } from "@/lib/dates";
 import { earlierDates, fallsOn, isCancelled, nextOccurrences } from "@/lib/events";
@@ -148,6 +148,28 @@ export function panelDates(e: CalendarEvent, today: DateKey, earlier: number, la
   const before = earlierDates(e, today, earlier + 1);
   const after = nextOccurrences({ ...e, cancelled: undefined }, today, later + 1);
   return { dates: [...before.slice(0, earlier).reverse(), ...after.slice(0, later)], more: { earlier: before.length > earlier, later: after.length > later } };
+}
+
+/** How the user made it to this day, if they marked it. */
+export const arrivalOn = (e: CalendarEvent, date: DateKey): Arrival | undefined => e.attendance?.find((x) => x.date === date)?.how;
+
+/** Can it be marked early, late or missed on this day? From the day itself on, so arriving early can be marked before it starts. */
+export const canMark = (date: DateKey, today: DateKey, nowMinute: number): boolean => date <= addDays(today, Math.floor(nowMinute / 1440));
+
+export interface AttendanceShare { how: Arrival; count: number; percent: number }
+
+/**
+ * How often the user was early, late or missed it, out of the days they marked. Cancelled days don't count, and days
+ * from before the event was moved still do. Null when nothing is marked.
+ */
+export function attendanceShares(e: Pick<CalendarEvent, "attendance" | "cancelled">): { total: number; shares: AttendanceShare[] } | null {
+  const marked = (e.attendance ?? []).filter((x) => !e.cancelled?.includes(x.date));
+  if (!marked.length) return null;
+  const shares = ARRIVALS.map((how) => {
+    const count = marked.filter((x) => x.how === how).length;
+    return { how, count, percent: Math.round((count / marked.length) * 100) };
+  });
+  return { total: marked.length, shares };
 }
 
 /** The last day an event happened, for past events: its date, or its end date if it repeated. */

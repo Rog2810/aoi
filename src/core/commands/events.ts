@@ -1,9 +1,9 @@
-import { addDays, isDateKey } from "../../lib/dates";
+import { addDays, isDateKey, toDateKey } from "../../lib/dates";
 import { fallsOn, isCancelled, occursOn } from "../../lib/events";
 import { ChangeBuilder } from "../changeset";
 import { allEvents } from "../classTimes";
 import { done, fail, stamp, todayOf, touch, type Command, type Ctx } from "../command";
-import type { CalendarEvent, DateKey, ID, Recurrence, Slot } from "../model";
+import type { Arrival, CalendarEvent, DateKey, ID, Recurrence, Slot } from "../model";
 import { DAY_MINUTES } from "./schedule";
 import { labelErrors } from "./tasks";
 
@@ -120,4 +120,30 @@ export const setCancelled: Command<{ id: ID; date: DateKey; cancelled: boolean }
   const rest = (e.cancelled ?? []).filter((d) => d !== date);
   const next = cancelled ? [...rest, date].sort() : rest;
   return done(b.put("events", { ...touch(e, ctx), cancelled: next.length ? next : undefined }));
+};
+
+/**
+ * Marks how the user made it to one day of an event or class (`id` as allEvents gives it): early, late or not at all.
+ * `how: null` takes the mark away. Only days that have begun can be marked.
+ */
+export const setAttendance: Command<{ id: ID; date: DateKey; how: Arrival | null }> = (ctx, { id, date, how }) => {
+  const event = allEvents(ctx.snap).find((e) => e.id === id);
+  if (!event) return fail("That event no longer exists.");
+  if (!isDateKey(date) || !fallsOn(event, date)) return fail("That event isn’t on that day.");
+  if (isCancelled(event, date)) return fail("It was cancelled that day. Restore it first.");
+  // By the calendar date: after midnight, an event of the early morning is already on the next one.
+  if (date > toDateKey(ctx.now)) return fail("That day hasn’t come yet.");
+  const b = new ChangeBuilder();
+  if ((event.attendance?.find((x) => x.date === date)?.how ?? null) === how) return done(b);
+  if (event.fromClass) {
+    const { id: classId, meetingId } = event.fromClass;
+    const c = ctx.snap.classes.find((x) => x.id === classId)!;
+    const rest = (c.attendance ?? []).filter((x) => x.meetingId !== meetingId || x.date !== date);
+    const next = how ? [...rest, { meetingId, date, how }].sort((x, y) => x.date.localeCompare(y.date) || x.meetingId.localeCompare(y.meetingId)) : rest;
+    return done(b.put("classes", { ...touch(c, ctx), attendance: next.length ? next : undefined }));
+  }
+  const e = ctx.snap.events.find((x) => x.id === id)!;
+  const rest = (e.attendance ?? []).filter((x) => x.date !== date);
+  const next = how ? [...rest, { date, how }].sort((x, y) => x.date.localeCompare(y.date)) : rest;
+  return done(b.put("events", { ...touch(e, ctx), attendance: next.length ? next : undefined }));
 };
