@@ -10,7 +10,7 @@ import { done, execute, type Command } from "../command";
 import { MAX_DAY_END_MINUTE } from "../day";
 import { areMarks, type Marks } from "../grades";
 import { layoutProblem } from "../layout";
-import { CATEGORY_COLORS, MEETING_KINDS, SEASONS, type Assignment, type Base, type ClassMeeting, type ClassPart, type DraftSession, type Iso, type Meta, type PlacedWidget, type Semester, type Session, type SlotTime } from "../model";
+import { CATEGORY_COLORS, MEETING_KINDS, SEASONS, type Assignment, type Base, type CancelledMeeting, type ClassMeeting, type ClassPart, type DraftSession, type Iso, type Meta, type PlacedWidget, type Semester, type Session, type SlotTime } from "../model";
 import { DEFAULT_SETTINGS, fromRecords, toRecords, type Records, type Snapshot } from "../snapshot";
 import { pauseTimer } from "./timer";
 
@@ -80,7 +80,7 @@ const CHECKS: { [K in Exclude<TableName, "meta">]: Checks<Tables[K]> } = {
   slots: { ...base, sessionId: id, date: day, startMinute: number, endMinute: number },
   events: {
     ...base, ...labels, title: text, notes: maybe(text), place: maybe(text), date: day, startMinute: number, endMinute: number, recurrence: oneOf("never", "daily", "weekly", "monthly"),
-    repeatUntil: maybe(day), overlapPolicy: oneOf("exclusive", "allows-parallel-work"),
+    repeatUntil: maybe(day), cancelled: maybe(listOf(day)), overlapPolicy: oneOf("exclusive", "allows-parallel-work"),
   },
   projects: { ...base, ...labels, title: text, notes: maybe(text), status: oneOf("active", "paused", "archived"), weeklyTargetMinutes: maybe(number) },
   reminders: { ...base, title: text, lastDoneDay: day, everyDays: number, previousDoneDay: maybe(day) },
@@ -96,7 +96,7 @@ const CHECKS: { [K in Exclude<TableName, "meta">]: Checks<Tables[K]> } = {
     ...base, name: text, code: maybe(text), color: oneOf(...CATEGORY_COLORS), goal: maybe(number), order: number,
     semester: maybe(shape<Semester>({ season: oneOf(...SEASONS), year: number })),
     meetings: maybe(listOf(shape<ClassMeeting>({ id, kind: oneOf(...MEETING_KINDS), weekday: oneOf(0, 1, 2, 3, 4, 5, 6), startMinute: number, endMinute: number, place: maybe(text) }))),
-    firstDay: maybe(day), lastDay: maybe(day),
+    firstDay: maybe(day), lastDay: maybe(day), cancelled: maybe(listOf(shape<CancelledMeeting>({ meetingId: id, date: day }))),
     parts: listOf(shape<ClassPart>({ id, name: text, weight: number, dropLowest: number, replacedBy: maybe(id) })),
   },
   assignments: {

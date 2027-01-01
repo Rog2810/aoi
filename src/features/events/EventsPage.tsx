@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { allEvents as everyEvent, type ShownEvent } from "@/core/classTimes";
-import type { ID } from "@/core/model";
+import type { DateKey, ID } from "@/core/model";
 import type { Snapshot } from "@/core/snapshot";
 import { nowMinute } from "@/features/timebox/view";
 import { useClock, useSnapshot } from "@/store/react";
@@ -18,9 +18,9 @@ import s from "./events.module.css";
 type TabId = "upcoming" | "all";
 
 const GUIDE: GuideStep[] = [
-  { target: "events-tabs", title: "Upcoming or all", body: `Upcoming lists every event in the next ${UPCOMING_DAYS} days by day; today's finished ones stay, dimmed. All events lists each event once: repeating, then one-off, and past ones with Show past.` },
+  { target: "events-tabs", title: "Upcoming or all", body: `Upcoming lists every event in the next ${UPCOMING_DAYS} days by day; today's finished ones stay, dimmed, and cancelled ones are crossed out. All events lists each event once: repeating, then one-off, and past ones with Show past.` },
   { target: "events-filter", title: "Filter by category", body: "Pick one or more categories to show only their events. Classes shows the times of your classes, and None the events without a category." },
-  { target: "events-list", title: "Details", body: "Click an event to see its rule, timebox setting and next dates, and to edit or delete it. Lectures, labs and tutorials come from your classes, so those you change with Edit class." },
+  { target: "events-list", title: "Details", body: "Click an event to see its rule, timebox setting and dates, and to edit or delete it. Mark a date as cancelled when it was or will be called off: that frees its time in the Timebox. Restore brings it back. Lectures, labs and tutorials come from your classes, so those you change with Edit class." },
   { target: "events-new", title: "New event", body: "Exclusive events block the timebox; events that allow parallel work let sessions sit on top of them. Repeating events can stop on a date." },
 ];
 
@@ -31,16 +31,18 @@ export default function EventsPage() {
   const [tab, setTab] = useState<TabId>("upcoming");
   const [filter, setFilter] = useState<string[]>([]);
   const [showPast, setShowPast] = useState(false);
-  const [selected, setSelected] = useState<ID | null>(null);
+  /** The open event, and the day it was opened from if there was one. */
+  const [opened, setOpened] = useState<{ id: ID; date?: DateKey } | null>(null);
   const [adding, setAdding] = useState(false);
   const [notice, setNotice] = useState<{ message: string; tone: "info" | "error" }>();
   const say = useCallback((message: string, tone: "info" | "error" = "info") => setNotice({ message, tone }), []);
   const clearNotice = useCallback(() => setNotice(undefined), []);
   usePageGuide(GUIDE);
-  // "/events?event=<id>" (from "Open in Events" on Home or the Timebox) opens that event's panel.
+  // "/events?event=<id>" (from "Open in Events" on Home or the Timebox) opens that event's panel, with "&date=" on that day.
   useEffect(() => {
-    const id = new URLSearchParams(window.location.search).get("event");
-    if (id) setSelected(id);
+    const query = new URLSearchParams(window.location.search);
+    const id = query.get("event");
+    if (id) setOpened({ id, date: query.get("date") ?? undefined });
   }, []);
 
   if (!snap || !clock) return <p role="status">Loading…</p>;
@@ -49,6 +51,7 @@ export default function EventsPage() {
   const events = everyEvent(snap);
   const up = upcoming(snap, today, nowMin, filter);
   const all = allEvents(snap, today, nowMin, filter);
+  const selected = opened?.id ?? null;
   const event = events.find((e) => e.id === selected);
   const current = events.filter((e) => isCurrent(e, today)).length;
   const allCount = all.repeating.length + all.oneOff.length + (showPast ? all.past.length : 0);
@@ -104,16 +107,16 @@ export default function EventsPage() {
                   <div className={s.dayHead}>
                     <span className={`${s.dayChip} ${d.date === today ? s.dayToday : ""}`}>{dayName(d.date, today)}</span>
                     <span className={s.rule} aria-hidden="true" />
-                    <span className={s.code}>{plural(d.items.length, "event")}</span>
+                    <span className={s.code}>{plural(d.items.filter((o) => !o.cancelled).length, "event")}</span>
                   </div>
                   {d.items.map((o) => (
-                    <button key={`${o.event.id}@${o.date}`} type="button" className={`${s.row} ${o.ended ? s.ended : ""} ${o.event.id === selected ? s.sel : ""}`} onClick={() => setSelected(o.event.id)}
-                      aria-label={`${o.event.title}, ${dayName(o.date, today)} ${hm(o.event.startMinute)} to ${hm(o.event.endMinute)}${o.event.place ? `, ${o.event.place}` : ""}${o.ended ? ", ended" : o.now ? ", happening now" : ""}. Open details.`}>
+                    <button key={`${o.event.id}@${o.date}`} type="button" className={`${s.row} ${o.ended || o.cancelled ? s.ended : ""} ${o.cancelled ? s.off : ""} ${o.event.id === selected && (!opened?.date || opened.date === o.date) ? s.sel : ""}`} onClick={() => setOpened({ id: o.event.id, date: o.date })}
+                      aria-label={`${o.event.title}, ${dayName(o.date, today)} ${hm(o.event.startMinute)} to ${hm(o.event.endMinute)}${o.event.place ? `, ${o.event.place}` : ""}${o.cancelled ? ", cancelled" : o.ended ? ", ended" : o.now ? ", happening now" : ""}. Open details.`}>
                       <span className={s.tm}>{hm(o.event.startMinute)}–{hm(o.event.endMinute)}</span>
                       <TitleCell event={o.event} snap={snap} sub={withPlace(ruleText(o.event), o.event)} />
                       <span className={s.meta}>{eventLabel(o.event, snap)}</span>
                       <PolicyTag event={o.event} />
-                      <span>{o.ended ? <span className={s.endTag}>Ended</span> : o.now ? <Tag>Now</Tag> : null}</span>
+                      <span>{o.cancelled ? <span className={s.endTag}>Cancelled</span> : o.ended ? <span className={s.endTag}>Ended</span> : o.now ? <Tag>Now</Tag> : null}</span>
                     </button>
                   ))}
                 </section>
@@ -129,14 +132,14 @@ export default function EventsPage() {
                   <span className={s.rule} aria-hidden="true" />
                   <span className={s.code}>{plural(g.items.length, "event")}</span>
                 </div>
-                {g.items.map((x) => <AllRow key={x.event.id} x={x} snap={snap} today={today} selected={x.event.id === selected} onOpen={() => setSelected(x.event.id)} />)}
+                {g.items.map((x) => <AllRow key={x.event.id} x={x} snap={snap} today={today} selected={x.event.id === selected} onOpen={() => setOpened({ id: x.event.id })} />)}
               </section>
             ))
           )}
         </div>
       </Panel>
 
-      {event && <EventDetail key={event.id} event={event} snap={snap} today={today} nowMinute={nowMin} onClose={() => setSelected(null)} onNotice={say} />}
+      {event && <EventDetail key={`${event.id}@${opened?.date}`} event={event} date={opened?.date} snap={snap} today={today} nowMinute={nowMin} onClose={() => setOpened(null)} onNotice={say} />}
       <EventDialog open={adding} snap={snap} today={today} onClose={() => setAdding(false)} onSaved={(m) => say(m)} />
       {notice && <Toast message={notice.message} tone={notice.tone} onDone={clearNotice} />}
     </div>
@@ -159,9 +162,9 @@ const PolicyTag = ({ event }: { event: ShownEvent }) => (
 /** A row in All events: the rule and time, then when it next happens (or when it was). */
 function AllRow({ x, snap, today, selected, onOpen }: { x: ListedEvent; snap: Snapshot; today: string; selected: boolean; onOpen: () => void }) {
   const e = x.event;
-  const [label, value] = x.next ? ["Next", dayName(x.next, today)] : x.endedToday ? ["Ended", "Today"] : ["Was on", shortDate(lastDay(e))];
+  const [label, value] = x.next ? ["Next", dayName(x.next, today)] : x.endedToday ? ["Ended", "Today"] : x.cancelled ? ["Cancelled", dayName(x.cancelled, today)] : ["Was on", shortDate(lastDay(e))];
   return (
-    <button type="button" className={`${s.row} ${s.all} ${x.next ? "" : s.ended} ${selected ? s.sel : ""}`} onClick={onOpen} aria-label={`${e.title}, ${ruleText(e)}${e.place ? `, ${e.place}` : ""}, ${label} ${value}. Open details.`}>
+    <button type="button" className={`${s.row} ${s.all} ${x.next ? "" : s.ended} ${x.cancelled ? s.off : ""} ${selected ? s.sel : ""}`} onClick={onOpen} aria-label={`${e.title}, ${ruleText(e)}${e.place ? `, ${e.place}` : ""}, ${label} ${value}. Open details.`}>
       <TitleCell event={e} snap={snap} sub={withPlace(`${ruleText(e)} · ${hm(e.startMinute)}–${hm(e.endMinute)}`, e)} />
       <span className={s.nx}><span className={s.fl}>{label}</span><b>{value}</b></span>
       <span className={s.meta}>{eventLabel(e, snap)}</span>

@@ -100,6 +100,8 @@ const TOGETHER: { [K in TableName]?: string[][] } = {
   reminders: [["lastDoneDay", "previousDoneDay"]],
   assignments: [["classId", "partId", "weight"]],
 };
+/** Lists of separate marks, where each side's additions and removals both count. */
+const MARKS: { [K in TableName]?: string } = { events: "cancelled", classes: "cancelled" };
 const STAMPS = ["id", "createdAt", "updatedAt", "rev"];
 const WORK = ["workedMinutes", "workedByDay", "closed"];
 
@@ -119,6 +121,14 @@ function mergeWork(mine: Session, theirs: Session): Pick<Session, "workedMinutes
   // One the user finished says more than one closed along with its task.
   const closed = [most.closed, other.closed].find((c) => c?.by === "user") ?? most.closed ?? other.closed;
   return { workedMinutes: most.workedMinutes, workedByDay: most.workedByDay, closed: closed && { ...closed, minutes: Math.max(closed.minutes, minutes(most)) } };
+}
+
+/** What is in a list after both sides changed it: everything either added, without what either removed. */
+function mergeMarks(was: unknown, mine: unknown, theirs: unknown): unknown[] | undefined {
+  const marks = (v: unknown) => new Map((Array.isArray(v) ? v : []).map((x) => [canonical(x), x]));
+  const [b, m, t] = [marks(was), marks(mine), marks(theirs)];
+  const kept = [...new Map([...m, ...t])].filter(([k]) => (m.has(k) && t.has(k)) || !b.has(k));
+  return kept.length ? kept.sort(([x], [y]) => (x < y ? -1 : 1)).map(([, x]) => x) : undefined;
 }
 
 /** Later wins as a whole: half of one timer and half of another would be nonsense. */
@@ -148,6 +158,8 @@ function mergeRecord(table: TableName, base: Rec | undefined, mine: Rec, theirs:
       const side = same(pick(mine, fields), was) ? theirs : same(pick(theirs, fields), was) ? mine : winner;
       for (const f of fields) out[f] = side[f];
     }
+    const list = MARKS[table];
+    if (list) out[list] = mergeMarks(base[list], mine[list], theirs[list]);
   }
   if (table === "sessions") {
     const was = pick(base, WORK);

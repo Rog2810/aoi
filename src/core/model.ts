@@ -123,6 +123,8 @@ export interface CalendarEvent extends Base {
   recurrence: Recurrence;
   /** Last day a repeating event may fall on (inclusive). Missing means it repeats forever. Never set on one-off events. */
   repeatUntil?: DateKey;
+  /** The days it was or will be called off, sorted. It still falls on them, but doesn't happen (see lib/events.ts). */
+  cancelled?: DateKey[];
   /** Always chosen by the user. Exclusive events block sessions; the other kind allows parallel work. */
   overlapPolicy: "exclusive" | "allows-parallel-work";
   categoryIds: string[];
@@ -174,6 +176,12 @@ export interface ClassMeeting {
   place?: string;
 }
 
+/** One day a class doesn't meet at one of its times. */
+export interface CancelledMeeting {
+  meetingId: ID;
+  date: DateKey;
+}
+
 /** A class the user takes, and how it is graded. Averages and predictions are worked out in grades.ts. */
 export interface SchoolClass extends Base {
   name: string;
@@ -187,6 +195,8 @@ export interface SchoolClass extends Base {
   meetings?: ClassMeeting[];
   firstDay?: DateKey;
   lastDay?: DateKey;
+  /** The single lectures, labs and tutorials that were or will be called off. Ones of a time that is gone mean nothing. */
+  cancelled?: CancelledMeeting[];
   parts: ClassPart[];
   order: number;
 }
