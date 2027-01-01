@@ -32,18 +32,19 @@ const cells = (b: Box) => ({ "--x": b.x, "--y": b.y, "--w": b.w, "--h": b.h }) a
 
 /**
  * One layout: its widgets on the grid, live. While editing, each widget is covered by a handle that moves it, with
- * edges to resize it, and the catalogue sits beside the page. `bar` is the toolbar with the tabs, shown when not editing;
- * Home leaves it out.
+ * edges to resize it, and the catalogue sits beside the page. `bar` is the toolbar shown when not editing.
  */
-export default function LayoutView({ layout, props, editing, bar, onEdit, onDone, onDelete, onError }: {
+export default function LayoutView({ layout, props, editing, bar, onEdit, onDone, onDelete, onError, asHome }: {
   layout: Layout;
   props: WidgetProps;
   editing: boolean;
-  bar?: (edit: () => void) => ReactNode;
+  bar: (edit: () => void) => ReactNode;
   onEdit: () => void;
   onDone: () => void;
   onDelete: () => void;
   onError: (message: string) => void;
+  /** Shown in place of Home, where there are no tabs. */
+  asHome?: boolean;
 }) {
   const a = useArrange(layout, editing, onError);
   const narrow = useNarrow();
@@ -73,16 +74,16 @@ export default function LayoutView({ layout, props, editing, bar, onEdit, onDone
           <Button icon="undo" disabled={!a.canUndo} onClick={a.undo}>Undo</Button>
           <Button variant="primary" icon="check" onClick={onDone}>Done</Button>
         </div>
-      ) : bar?.(edit)}
+      ) : bar(edit)}
 
       <div className={s.body} data-editing={editing || undefined}>
         <div
           ref={a.canvas}
           className={s.canvas}
           id="layouts-panel"
-          role={editing ? "group" : bar ? "tabpanel" : undefined}
+          role={editing ? "group" : asHome ? undefined : "tabpanel"}
           aria-label={editing ? `${layout.name}, editing` : undefined}
-          aria-labelledby={editing || !bar ? undefined : `layouts-tab-${layout.id}`}
+          aria-labelledby={editing || asHome ? undefined : `layouts-tab-${layout.id}`}
           tabIndex={-1}
           data-guide="layouts-page"
           style={{ "--cols": COLS, "--rows": ROWS } as CSSProperties}

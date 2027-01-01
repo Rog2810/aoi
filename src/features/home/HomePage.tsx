@@ -41,6 +41,8 @@ export default function HomePage() {
           layout={layout}
           props={props}
           editing={false}
+          asHome
+          bar={() => null}
           onEdit={async () => {
             await dispatch(openLayout, { id: layout.id });
             router.push("/layouts");
