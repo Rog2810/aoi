@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { createClass, saveAssignment, setExcused, setGrade } from "../../src/core/commands/classes";
+import { createClass, saveAssignment, setCompleted, setExcused, setGrade } from "../../src/core/commands/classes";
 import { createTask, updateTask } from "../../src/core/commands/tasks";
 import { average, gradebooks } from "../../src/core/grades";
 import { emptySnapshot, type Snapshot } from "../../src/core/snapshot";
 import { compareByTime, dayAxis, gradeAxis, gradePoints, timeAxis, type Point } from "../../src/features/classes/chart";
-import { archiveNote, choiceOf, classChoices, classGroups, classUrl, comingUp, countChoices, decimal, fillFrom, findAssignment, goalNote, inSentence, linkFrom, nextClassColor, nextSemester, numberOf, ownWeightsNote, roughDuration, semesterChoices, semesterFrom, semesterValue, taskNote, taskStart, titleList, waitingForGrades, weightNote } from "../../src/features/classes/view";
+import { activeGroups, choiceOf, classChoices, classGroups, classUrl, comingUp, countChoices, decimal, fillFrom, findAssignment, goalNote, inSentence, linkFrom, nextClassColor, nextSemester, numberOf, ownWeightsNote, roughDuration, semesterChoices, semesterFrom, semesterValue, standingNote, taskNote, taskStart, titleList, waitingForGrades, weightNote } from "../../src/features/classes/view";
 import { ok, session, task } from "../core/helpers";
 
 const today = "2026-12-01";
@@ -41,12 +41,15 @@ describe("the note under single weights", () => {
 describe("the lists on the Classes page", () => {
   it("sorts dated work into coming up and waiting for a grade", () => {
     let s = due(due(due(start(), "Lab 1", "2026-11-20"), "Final exam", "2026-12-15"), "Essay", today);
-    expect(comingUp(gradebooks(s), today).map((x) => x.assignment.title)).toEqual(["Essay", "Final exam"]); // Lab 2 has no date
-    expect(waitingForGrades(s, gradebooks(s), today).map((x) => x.assignment.title)).toEqual(["Lab 1"]);
+    expect(comingUp(gradebooks(s)).map((x) => x.assignment.title)).toEqual(["Lab 1", "Essay", "Final exam"]); // Lab 2 has no date
+    expect(waitingForGrades(gradebooks(s))).toEqual([]);
+    s = ok(s, setCompleted, { id: idOf(s, "Lab 1"), completed: true });
+    expect(comingUp(gradebooks(s)).map((x) => x.assignment.title)).toEqual(["Essay", "Final exam"]);
+    expect(waitingForGrades(gradebooks(s)).map((x) => x.assignment.title)).toEqual(["Lab 1"]);
     s = ok(s, setGrade, { id: idOf(s, "Lab 1"), marks: { score: 9, outOf: 10 } });
     s = ok(s, setExcused, { id: idOf(s, "Essay"), excused: true });
-    expect(waitingForGrades(s, gradebooks(s), today)).toEqual([]);
-    expect(comingUp(gradebooks(s), today).map((x) => x.assignment.title)).toEqual(["Final exam"]);
+    expect(waitingForGrades(gradebooks(s))).toEqual([]);
+    expect(comingUp(gradebooks(s)).map((x) => x.assignment.title)).toEqual(["Final exam"]);
   });
   it("finds an assignment with its part and class", () => {
     const s = start();
@@ -100,9 +103,21 @@ describe("semesters and the archive", () => {
   it("says when a grade archives a class, and when it comes back", () => {
     const [before, after] = [start(), graded()];
     const his = (s: Snapshot) => gradebooks(s).find((b) => b.id === "his")!;
-    expect(archiveNote(his(before), after)).toBe("That was the last grade, so History is archived with 70%.");
-    expect(archiveNote(his(after), before)).toBe("History is active again.");
-    expect(archiveNote(his(after), after)).toBeNull();
+    expect(standingNote(his(before), after)).toBe("That was the last grade, so History is archived with 70%.");
+    expect(standingNote(his(after), before)).toBe("History is active again.");
+    expect(standingNote(his(after), after)).toBeNull();
+  });
+  it("lists the classes that only wait for grades under their own heading", () => {
+    const before = start();
+    const after = ok(before, setCompleted, { id: idOf(before, "Essay"), completed: true });
+    const shown = (s: Snapshot) => activeGroups(gradebooks(s)).map((g) => [g.label, ...g.books.map((b) => b.name)]);
+    expect(shown(before)).toEqual([["Active", "Biology", "History"]]);
+    expect(shown(after)).toEqual([["Active", "Biology"], ["Grades pending", "History"]]);
+    expect(shown(graded())).toEqual([["Active", "Biology"]]);
+    const his = (s: Snapshot) => gradebooks(s).find((b) => b.id === "his")!;
+    expect(standingNote(his(before), after)).toBe("Nothing is left to do in History, so it moves to Grades pending.");
+    expect(standingNote(his(graded()), after)).toBe("History is back in Grades pending.");
+    expect(standingNote(his(after), before)).toBe("History is active again.");
   });
   it("offers a task only classes that aren't archived, besides the one it has", () => {
     expect(classChoices(graded()).map((c) => c.label)).toEqual(["None", "Biology"]);

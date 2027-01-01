@@ -3,7 +3,7 @@
  * the tasks, never saved. A subtask without a class of its own follows its parent, so its time counts too.
  */
 import { sessionsFor, spentMinutes } from "./derive";
-import type { Assignment, DateKey, ID, Task } from "./model";
+import type { ID, Task } from "./model";
 import type { Snapshot } from "./snapshot";
 
 /** The class a task is for and what its time counts for. A subtask without a class of its own has its parent's. */
@@ -50,10 +50,6 @@ export const assignmentType = (snap: Snapshot, assignmentId: ID): ID | undefined
 /** The task type to suggest for work in a part of a class: the one its latest assignment with a type had. */
 export const partType = (snap: Snapshot, partId: ID): ID | undefined =>
   snap.assignments.filter((a) => a.partId === partId).map((a) => assignmentType(snap, a.id)).findLast((id) => id !== undefined);
-
-/** Its due date has passed, nothing is left to do for it, and there is no grade yet: time to ask for the grade. */
-export const isWaitingForGrade = (snap: Snapshot, a: Assignment, today: DateKey): boolean =>
-  !a.grade && !a.excused && a.dueDate !== undefined && a.dueDate < today && assignmentTasks(snap, a.id).every((t) => t.closed);
 
 export function median(values: number[]): number {
   const sorted = [...values].sort((a, b) => a - b);
