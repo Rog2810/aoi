@@ -1,9 +1,9 @@
 "use client";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
-import { deleteEvent, setCancelled } from "@/core/commands/events";
+import { deleteEvent, setAttendance, setCancelled } from "@/core/commands/events";
 import type { ShownEvent } from "@/core/classTimes";
-import type { DateKey } from "@/core/model";
+import { ARRIVALS, type Arrival, type DateKey } from "@/core/model";
 import type { Snapshot } from "@/core/snapshot";
 import { fallsOn, isCancelled } from "@/lib/events";
 import { useDispatch } from "@/store/react";
@@ -13,7 +13,7 @@ import { categoryColor, namesOf } from "@/ui/categories";
 import { dayName, hm, longDate, shortDate } from "@/ui/format";
 import { Button, CatMark, Dialog, Divider, RemainingBadge, SidePanel, Tag, formStyles } from "@/ui/parts";
 import EventDialog from "./EventDialog";
-import { calledOff, comingUp, isCurrent, isNow, lastDay, panelDates, ruleText } from "./view";
+import { arrivalOn, attendanceShares, calledOff, canMark, comingUp, isCurrent, isNow, lastDay, panelDates, ruleText } from "./view";
 import s from "./events.module.css";
 
 interface Props {
@@ -29,10 +29,13 @@ interface Props {
 
 /** How many dates are listed at first, and how many more each time. */
 const DATES_STEP = 4;
+/** Earlier dates listed at first, so the last few can be marked early, late or missed right away. */
+const DATES_BEFORE = 2;
+const ARRIVAL_NAMES: Record<Arrival, string> = { early: "Early", late: "Late", missed: "Missed" };
 const fullDate = (key: DateKey) => new Intl.DateTimeFormat(undefined, { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" }).format(new Date(`${key}T00:00:00Z`));
 
 /**
- * One event in the side panel: when it next happens, its rule and settings, its dates (each can be cancelled or restored), then Edit and Delete.
+ * One event in the side panel: when it next happens, its rule and settings, its dates (each can be cancelled or restored, and marked early, late or missed once its day has come), then Edit and Delete.
  * Like the task panel, away from the Events page the Edit spot becomes "Open in Events".
  */
 export default function EventDetail({ event: e, date, snap, today, nowMinute, onClose, onNotice }: Props) {
@@ -41,7 +44,7 @@ export default function EventDetail({ event: e, date, snap, today, nowMinute, on
   const onEventsPage = usePathname() === "/events";
   const [editing, setEditing] = useState(false);
   const [removing, setRemoving] = useState(false);
-  const [shown, setShown] = useState({ earlier: 0, later: DATES_STEP });
+  const [shown, setShown] = useState({ earlier: DATES_BEFORE, later: DATES_STEP });
   const first = comingUp(e, today, nowMinute, 1)[0];
   const off = first ? null : calledOff(e, today);
   const opened = date && fallsOn(e, date) ? date : undefined;
@@ -56,7 +59,8 @@ export default function EventDetail({ event: e, date, snap, today, nowMinute, on
   const repeating = e.recurrence !== "never";
   const list = panelDates(e, today, shown.earlier, shown.later);
   // Marked in the list when it is among the dates there from the start, and above the list otherwise.
-  const apart = opened && !panelDates(e, today, 0, DATES_STEP).dates.includes(opened) ? opened : undefined;
+  const apart = opened && !panelDates(e, today, DATES_BEFORE, DATES_STEP).dates.includes(opened) ? opened : undefined;
+  const attendance = repeating ? attendanceShares(e) : null;
   const categories = namesOf(e.categoryIds, snap.categories);
   const tags = namesOf(e.tagIds, snap.tags);
   const fromClass = e.fromClass && snap.classes.find((c) => c.id === e.fromClass!.id);
@@ -75,8 +79,24 @@ export default function EventDetail({ event: e, date, snap, today, nowMinute, on
     if (!r.ok) return onNotice(r.error, "error");
     onNotice(`${e.title}, ${dayName(d, today)}: ${cancelled ? "cancelled" : "restored"}.`);
   };
+  const arrive = async (d: DateKey, how: Arrival | null) => {
+    const r = await dispatch(setAttendance, { id: e.id, date: d, how });
+    if (!r.ok) onNotice(r.error, "error");
+  };
   const dateLine = (d: DateKey) => {
     const cancelled = isCancelled(e, d);
+    if (!cancelled && canMark(d, today, nowMinute)) {
+      const how = arrivalOn(e, d);
+      return (
+        <li key={d} className={`${s.markDate} ${repeating && d === opened ? s.openedDate : ""}`}>
+          <b>{dayName(d, today)}</b>
+          <span className={s.marks} role="group" aria-label={`How you made it: ${fullDate(d)}`}>
+            {ARRIVALS.map((a) => <button key={a} type="button" className={s.mark} data-how={a} aria-pressed={how === a} onClick={() => void arrive(d, how === a ? null : a)}>{ARRIVAL_NAMES[a]}</button>)}
+          </span>
+          <button type="button" className={s.mark} aria-label={`Mark cancelled: ${fullDate(d)}`} onClick={() => void mark(d, true)}>Cancelled</button>
+        </li>
+      );
+    }
     return (
       <li key={d} className={[cancelled && s.offDate, repeating && d === opened && s.openedDate].filter(Boolean).join(" ")}>
         <b>{dayName(d, today)}</b>
@@ -115,6 +135,20 @@ export default function EventDetail({ event: e, date, snap, today, nowMinute, on
           </>
         )}
       </dl>
+
+      {attendance && (
+        <>
+          <Divider label="Attendance" />
+          <div className={s.shareBar} aria-hidden="true">
+            {attendance.shares.filter((x) => x.count).map((x) => <span key={x.how} data-how={x.how} style={{ flexGrow: x.count }} />)}
+          </div>
+          <dl className={s.shares}>
+            {attendance.shares.map((x) => (
+              <div key={x.how}><dt data-how={x.how}>{ARRIVAL_NAMES[x.how]}</dt><dd><b>{x.percent}%</b> {x.count} of {attendance.total}</dd></div>
+            ))}
+          </dl>
+        </>
+      )}
 
       {repeating && apart && (
         <>

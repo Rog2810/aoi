@@ -74,6 +74,8 @@ export const loadDemoData: Command<void> = (ctx) => {
       { id: `${chemistry}-tutorial`, kind: "tutorial", weekday: weekday(3), startMinute: time("13:00"), endMinute: time("13:50") },
     ],
     cancelled: [{ meetingId: `${chemistry}-tutorial`, date: addDays(d0, 3) }],
+    attendance: ([[-28, 1, "early"], [-26, 2, "early"], [-21, 1, "late"], [-19, 2, "early"], [-14, 1, "early"], [-12, 2, "missed"], [-5, 2, "late"]] as const)
+      .map(([day, lecture, how]) => ({ meetingId: `${chemistry}-lecture${lecture}`, date: addDays(d0, day), how })),
     firstDay: addDays(d0, -30), lastDay: addDays(d0, 21),
     parts: [
       { id: part("labs"), name: "Lab reports", weight: 30, dropLowest: 1 },
@@ -162,7 +164,7 @@ export const loadDemoData: Command<void> = (ctx) => {
     b.put("events", { id: `demo-${id}`, ...base(first), title, date: addDays(d0, first), startMinute: time(start), endMinute: time(end), recurrence, overlapPolicy, categoryIds: [], tagIds: [], ...extra });
   event("e2", "Study group", 0, "13:00", "14:00", "never", "allows-parallel-work", { categoryIds: ["school"], tagIds: ["group-work"], place: "Library, 2nd floor" });
   event("e3", "Team standup", -30, "15:30", "16:00", "daily", "exclusive");
-  event("e4", "Debate club", -26, "18:00", "19:30", "weekly", "exclusive", { categoryIds: ["school"], repeatUntil: addDays(d0, 9), place: "Student Centre 204", notes: "Last one before the winter break." });
+  event("e4", "Debate club", -26, "18:00", "19:30", "weekly", "exclusive", { categoryIds: ["school"], repeatUntil: addDays(d0, 9), attendance: [{ date: addDays(d0, -19), how: "early" }, { date: addDays(d0, -12), how: "late" }], place: "Student Centre 204", notes: "Last one before the winter break." });
   event("e5", "Dentist appointment", 8, "10:00", "10:45", "never", "exclusive", { notes: "Check-up and cleaning." });
 
   const reminder = (id: string, title: string, daysAgo: number, everyDays: number) => b.put("reminders", { id: `demo-${id}`, ...base(-30), title, lastDoneDay: addDays(d0, -daysAgo), everyDays });

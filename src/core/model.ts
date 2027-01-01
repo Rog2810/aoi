@@ -112,6 +112,14 @@ export interface Slot extends Base {
 
 export type Recurrence = "never" | "daily" | "weekly" | "monthly";
 
+/** How the user made it to one day of an event. Being exactly on time counts as early. */
+export const ARRIVALS = ["early", "late", "missed"] as const;
+export type Arrival = (typeof ARRIVALS)[number];
+export interface AttendedDay {
+  date: DateKey;
+  how: Arrival;
+}
+
 export interface CalendarEvent extends Base {
   title: string;
   notes?: string;
@@ -125,6 +133,8 @@ export interface CalendarEvent extends Base {
   repeatUntil?: DateKey;
   /** The days it was or will be called off, sorted. It still falls on them, but doesn't happen (see lib/events.ts). */
   cancelled?: DateKey[];
+  /** How the user made it to single days, sorted by date. Days without a mark were never marked. */
+  attendance?: AttendedDay[];
   /** Always chosen by the user. Exclusive events block sessions; the other kind allows parallel work. */
   overlapPolicy: "exclusive" | "allows-parallel-work";
   categoryIds: string[];
@@ -182,6 +192,11 @@ export interface CancelledMeeting {
   date: DateKey;
 }
 
+/** How the user made it to one lecture, lab or tutorial. */
+export interface AttendedMeeting extends AttendedDay {
+  meetingId: ID;
+}
+
 /** A class the user takes, and how it is graded. Averages and predictions are worked out in grades.ts. */
 export interface SchoolClass extends Base {
   name: string;
@@ -197,6 +212,8 @@ export interface SchoolClass extends Base {
   lastDay?: DateKey;
   /** The single lectures, labs and tutorials that were or will be called off. Ones of a time that is gone mean nothing. */
   cancelled?: CancelledMeeting[];
+  /** How the user made it to single ones, sorted by date. */
+  attendance?: AttendedMeeting[];
   parts: ClassPart[];
   order: number;
 }
