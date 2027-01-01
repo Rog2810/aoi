@@ -31,11 +31,11 @@ interface Props {
   say: Say;
 }
 
-/** One class: where it stands, its grades, and beside them the calculator, the chart and what is coming up. */
+/** One class: where it stands, its grades, and beside them what is coming up, the chart and the calculator. */
 export default function ClassView({ book, snap, today, selected, onOpenAssignment, onOpenTask, onBack, say }: Props) {
   const dispatch = useDispatch();
-  // Narrow windows show one of the four at a time. Wide ones always show the grades, so "grades" means the calculator there.
-  const [tab, setTab] = useState<TabId>("grades");
+  // Narrow windows show one of the four at a time. Wide ones always show the grades, so "grades" means what is coming up there.
+  const [tab, setTab] = useState<TabId>("next");
   const [dialog, setDialog] = useState<"edit" | "delete" | "assignment" | null>(null);
   // Kept here, so they are still there after a look at another tab.
   const [tries, setTries] = useState<Tries>({});
@@ -47,7 +47,7 @@ export default function ClassView({ book, snap, today, selected, onOpenAssignmen
   const hasParts = book.parts.length > 0;
   const dropped = droppedIds(book);
   const replaced = replacedGrades(book);
-  const right = tab === "grades" ? "calc" : tab;
+  const right = tab === "grades" ? "next" : tab;
 
   const remove = async () => {
     setDialog(null);
@@ -78,7 +78,7 @@ export default function ClassView({ book, snap, today, selected, onOpenAssignmen
 
       <div className={s.narrowTabs} data-guide="class-tools">
         <Tabs<TabId> idBase="class-narrow" label="Parts of this class" value={tab} onChange={setTab}
-          tabs={[{ id: "grades", label: "Grades" }, { id: "calc", label: "Calculator" }, { id: "chart", label: "Time" }, { id: "next", label: "Next" }]} />
+          tabs={[{ id: "next", label: "Next" }, { id: "grades", label: "Grades" }, { id: "chart", label: "Time" }, { id: "calc", label: "Calculator" }]} />
       </div>
       <div className={s.halves} data-tab={tab} id="class-narrow-panel">
         <Panel title="Grades" id="class-grades" count={hasParts ? `${all.filter((x) => x.assignment.grade).length} of ${all.length}` : undefined} className={s.left} guide="class-grades"
@@ -100,15 +100,15 @@ export default function ClassView({ book, snap, today, selected, onOpenAssignmen
             {book.parts.map((p) => <PartGrades key={p.id} book={book} part={p} snap={snap} today={today} dropped={dropped} replaced={replaced} selected={selected} onOpen={onOpenAssignment} />)}
           </div>
         </Panel>
-        <section className={`${s.plate} ${s.right}`} aria-label="Calculator, chart and what is coming up" data-guide="class-tools">
+        <section className={`${s.plate} ${s.right}`} aria-label="What is coming up, chart and calculator" data-guide="class-tools">
           <div className={s.wideTabs}>
-            <Tabs<TabId> idBase="class" label="Calculator, chart or coming up" value={right} onChange={setTab}
-              tabs={[{ id: "calc", label: "Calculator" }, { id: "chart", label: "Time and grade" }, { id: "next", label: "Coming up" }]} />
+            <Tabs<TabId> idBase="class" label="Coming up, chart or calculator" value={right} onChange={setTab}
+              tabs={[{ id: "next", label: "Coming up" }, { id: "chart", label: "Time and grade" }, { id: "calc", label: "Calculator" }]} />
           </div>
           <div className={s.tabPanel} id="class-panel" role="tabpanel" aria-labelledby={`class-tab-${right}`}>
-            {right === "calc" && <Calculator book={book} tries={tries} onTries={setTries} />}
-            {right === "chart" && <GradeChart book={book} snap={snap} today={today} others={others} onOthers={setOthers} onOpen={onOpenAssignment} />}
             {right === "next" && <Next book={book} snap={snap} today={today} selected={selected} onOpenAssignment={onOpenAssignment} onOpenTask={onOpenTask} />}
+            {right === "chart" && <GradeChart book={book} snap={snap} today={today} others={others} onOthers={setOthers} onOpen={onOpenAssignment} />}
+            {right === "calc" && <Calculator book={book} tries={tries} onTries={setTries} />}
           </div>
         </section>
       </div>
