@@ -1,9 +1,9 @@
 "use client";
 import { useEffect, useState, type FormEvent } from "react";
-import { deleteAssignment, restoreAssignment, setExcused, setGrade } from "@/core/commands/classes";
-import { assignmentMinutes, assignmentTasks, assignmentType, isWaitingForGrade, usualMinutes } from "@/core/classWork";
+import { deleteAssignment, restoreAssignment, setCompleted, setExcused, setGrade } from "@/core/commands/classes";
+import { assignmentMinutes, assignmentTasks, assignmentType, usualMinutes } from "@/core/classWork";
 import { sessionsFor, spentMinutes } from "@/core/derive";
-import { average, droppedIds, gradebooks, marksText, parseMarks, percentOf, replacedGrades, worth } from "@/core/grades";
+import { average, droppedIds, gradebooks, isWaitingForGrade, marksText, parseMarks, percentOf, replacedGrades, worth } from "@/core/grades";
 import type { DateKey, ID } from "@/core/model";
 import { applyToSnapshot, type Snapshot } from "@/core/snapshot";
 import NewTaskDialog from "@/features/tasks/NewTaskDialog";
@@ -12,7 +12,7 @@ import { daysLeft, duration, longDate } from "@/ui/format";
 import { Button, Divider, Field, RemainingBadge, SidePanel, type Say } from "@/ui/parts";
 import AssignmentDialog from "./AssignmentDialog";
 import { ClassMark, Compare } from "./bits";
-import { archiveNote, decimal, inSentence, taskStart, type Listed } from "./view";
+import { decimal, inSentence, standingNote, taskStart, type Listed } from "./view";
 import s from "./classes.module.css";
 
 interface Props {
@@ -24,10 +24,12 @@ interface Props {
   say: Say;
 }
 
-/** One assignment in the side panel: its grade box first, then the time and tasks behind it. */
+/** One assignment in the side panel: its grade box first (once it is completed), then the time and tasks behind it. */
 export default function AssignmentDetail({ listed: { assignment: a, part, book }, snap, today, onClose, onOpenTask, say }: Props) {
   const dispatch = useDispatch();
   const [dialog, setDialog] = useState<"edit" | "task" | null>(null);
+  // Marking it completed brings the grade box, ready to type in.
+  const [justDone, setJustDone] = useState(false);
   const percent = percentOf(a);
   const minutes = assignmentMinutes(snap, a.id);
   const typeId = assignmentType(snap, a.id);
@@ -38,7 +40,7 @@ export default function AssignmentDetail({ listed: { assignment: a, part, book }
   const left = a.dueDate ? daysLeft(a.dueDate, today) : null;
   const badge = percent !== null
     ? { label: "Graded", value: `${decimal(percent)}%` }
-    : isWaitingForGrade(snap, a, today)
+    : isWaitingForGrade(a)
       ? { label: "Waiting", value: "For a grade" }
       : !left
         ? { label: "Due", value: "No date" }
@@ -62,8 +64,15 @@ export default function AssignmentDetail({ listed: { assignment: a, part, book }
   const excuse = async (excused: boolean) => {
     const r = await dispatch(setExcused, { id: a.id, excused });
     if (!r.ok) return say(r.error, "error");
-    const note = archiveNote(book, applyToSnapshot(snap, r.changes));
+    const note = standingNote(book, applyToSnapshot(snap, r.changes));
     if (note) say(note);
+  };
+  const complete = async (completed: boolean) => {
+    const r = await dispatch(setCompleted, { id: a.id, completed });
+    if (!r.ok) return say(r.error, "error");
+    setJustDone(completed);
+    const note = standingNote(book, applyToSnapshot(snap, r.changes));
+    say(`${a.title} ${completed ? "completed" : "is no longer completed"}.${note ? ` ${note}` : ""}`);
   };
 
   return (
@@ -72,7 +81,11 @@ export default function AssignmentDetail({ listed: { assignment: a, part, book }
         <RemainingBadge {...badge} />
         <span className={s.metaLine}><ClassMark color={book.color} /> {book.name}, {inSentence(part.name)}</span>
       </div>
-      <GradeForm listed={{ assignment: a, part, book }} snap={snap} say={say} />
+      {a.completedDay || a.grade ? (
+        <GradeForm listed={{ assignment: a, part, book }} snap={snap} focus={justDone} say={say} />
+      ) : !a.excused && (
+        <Button variant="primary" icon="check" onClick={() => void complete(true)}>Mark completed</Button>
+      )}
       {droppedIds(book).has(a.id) && (
         <p className={s.metaLine}>Not counted right now: this class drops {part.dropLowest === 1 ? "the one" : `the ${part.dropLowest}`} of its {inSentence(part.name)} that {part.dropLowest === 1 ? "lowers" : "lower"} your grade the most.</p>
       )}
@@ -105,6 +118,12 @@ export default function AssignmentDetail({ listed: { assignment: a, part, book }
       <dl className={s.kv}>
         <dt>Worth</dt><dd>{a.excused ? "Nothing, it’s excused" : `${decimal(worth(book, part, a))}% of the final grade`}</dd>
         <dt>Due</dt><dd>{a.dueDate ? longDate(a.dueDate) : "No date yet"}</dd>
+        {a.completedDay && (
+          <>
+            <dt>Completed</dt>
+            <dd className={s.chips}>{longDate(a.completedDay)}{!a.grade && <Button size="small" onClick={() => void complete(false)}>Undo</Button>}</dd>
+          </>
+        )}
         {a.grade && <><dt>Graded</dt><dd>{longDate(a.grade.day)}</dd></>}
         <dt>Counts</dt>
         <dd className={s.chips}>
@@ -125,7 +144,7 @@ export default function AssignmentDetail({ listed: { assignment: a, part, book }
 }
 
 /** The grade box. Saving it empty removes the grade. The notice says what the grade did to the class's average. */
-function GradeForm({ listed: { assignment: a, book }, snap, say }: { listed: Listed; snap: Snapshot; say: Say }) {
+function GradeForm({ listed: { assignment: a, book }, snap, focus, say }: { listed: Listed; snap: Snapshot; /** Starts in the box. */ focus: boolean; say: Say }) {
   const dispatch = useDispatch();
   const saved = a.grade ? marksText(a.grade) : "";
   const [text, setText] = useState(saved);
@@ -141,7 +160,7 @@ function GradeForm({ listed: { assignment: a, book }, snap, say }: { listed: Lis
     if (!r.ok) return setError(r.error);
     setText(marks ? marksText(marks) : "");
     const next = applyToSnapshot(snap, r.changes);
-    const note = archiveNote(book, next);
+    const note = standingNote(book, next);
     if (!marks) return say(`${a.title}: grade removed.${note ? ` ${note}` : ""}`);
     const after = gradebooks(next).find((b) => b.id === book.id);
     say(`${a.title}: ${decimal((marks.score / marks.outOf) * 100)}%. ${note ?? averageChange(book.name, average(book), after ? average(after) : null)}`);
@@ -151,7 +170,7 @@ function GradeForm({ listed: { assignment: a, book }, snap, say }: { listed: Lis
       <Field label={a.grade ? "Your grade" : "Add your grade"} id={`grade-${a.id}`} error={error}>
         {(p) => (
           <div className={s.gradeForm}>
-            <input {...p} placeholder="18/20 or 90" autoComplete="off" value={text} onChange={(e) => { setText(e.target.value); setError(undefined); }} />
+            <input {...p} autoFocus={focus} placeholder="18/20 or 90" autoComplete="off" value={text} onChange={(e) => { setText(e.target.value); setError(undefined); }} />
             <Button type="submit" variant="primary" icon="check">Save</Button>
           </div>
         )}

@@ -133,13 +133,13 @@ export function newTitles(partName: string, count: number, taken: string[]): str
 }
 
 /**
- * The assignments to delete when a part gets smaller: never graded ones; ones without a date or a task first, and the
- * last ones before the earlier ones.
+ * The assignments to delete when a part gets smaller: never graded ones; ones without a date, a task or a completed
+ * mark first, and the last ones before the earlier ones.
  */
 export function surplus(snap: Snapshot, partId: ID, count: number): Assignment[] {
   const all = inPart(snap, partId);
   const linked = new Set(snap.tasks.map((t) => t.assignmentId));
-  const blank = (a: Assignment) => !a.dueDate && !a.excused && !linked.has(a.id);
+  const blank = (a: Assignment) => !a.dueDate && !a.completedDay && !a.excused && !linked.has(a.id);
   const open = all.filter((a) => !a.grade).reverse();
   return [...open.filter(blank), ...open.filter((a) => !blank(a))].slice(0, Math.max(0, all.length - count));
 }
@@ -369,12 +369,26 @@ export function saveLink(ctx: Ctx, b: ChangeBuilder, link: ClassLink, task: { ti
   return { classId, assignmentId: id };
 }
 
-/** Saves the marks for an assignment, or removes them (null). Correcting a grade keeps the day it was first entered. */
+/** Marks an assignment completed, so it waits for its grade, or takes the mark off again. */
+export const setCompleted: Command<{ id: ID; completed: boolean }> = (ctx, { id, completed }) => {
+  const a = ctx.snap.assignments.find((x) => x.id === id);
+  if (!a) return fail(NO_ASSIGNMENT);
+  return done(new ChangeBuilder().put("assignments", { ...touch(a, ctx), completedDay: completed ? a.completedDay ?? todayOf(ctx) : undefined }));
+};
+
+/**
+ * Saves the marks for an assignment, or removes them (null). Correcting a grade keeps the day it was first entered.
+ * Graded work was completed, so without its grade it goes back to waiting for one.
+ */
 export const setGrade: Command<{ id: ID; marks: Marks | null }> = (ctx, { id, marks }) => {
   const a = ctx.snap.assignments.find((x) => x.id === id);
   if (!a) return fail(NO_ASSIGNMENT);
   if (marks && !areMarks(marks)) return fail("Type marks like 18/20, or a percentage like 90.");
-  return done(new ChangeBuilder().put("assignments", { ...touch(a, ctx), grade: marks ? { score: marks.score, outOf: marks.outOf, day: a.grade?.day ?? todayOf(ctx) } : undefined }));
+  return done(new ChangeBuilder().put("assignments", {
+    ...touch(a, ctx),
+    grade: marks ? { score: marks.score, outOf: marks.outOf, day: a.grade?.day ?? todayOf(ctx) } : undefined,
+    completedDay: a.completedDay ?? (marks ? undefined : a.grade?.day),
+  }));
 };
 
 /** Leaves an assignment out of the grade, or counts it again. Its grade, if it has one, is kept. */

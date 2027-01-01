@@ -102,6 +102,7 @@ The look is a calm, minimal technical display, inspired by the Arknights interfa
 - Projects are created on the Tasks page, and edited, archived and restored in the Timebox.
 - Calendar and Events are separate pages.
 - Hiding Classes never deletes anything.
+- An assignment is completed only when the user marks it so, never because its due date passed or its tasks are done. Its grade box appears then.
 
 ## Not built yet
 

@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { isWaitingForGrade } from "../../src/core/classWork";
 import { brokenLinks, clearAllData, loadDemoData } from "../../src/core/commands/data";
 import { updateSettings } from "../../src/core/commands/settings";
-import { average, gradebooks, isArchived, neededOn, placed, weightTotal } from "../../src/core/grades";
+import { average, gradebooks, isArchived, isWaitingForGrade, neededOn, placed, weightTotal } from "../../src/core/grades";
 import { emptySnapshot } from "../../src/core/snapshot";
 import { at, err, ok } from "./helpers";
 
@@ -26,7 +25,7 @@ describe("demo data", () => {
     // 84.6% so far, and a goal that still depends on the final: it takes 70% there to finish with 80%.
     expect(average(book)).toBeCloseTo(84.57, 2);
     expect(neededOn(book, "demo-final", book.goal!)).toEqual({ kind: "need", percent: 70 });
-    expect(s.assignments.filter((a) => isWaitingForGrade(s, a, "2026-12-01")).map((a) => a.title)).toEqual(["Quiz 3"]);
+    expect(s.assignments.filter((a) => isWaitingForGrade(a)).map((a) => a.title)).toEqual(["Quiz 3"]);
     // A linked task is due when its assignment is, and nothing is graded before it was due.
     const byId = new Map(s.assignments.map((a) => [a.id, a]));
     for (const t of s.tasks) if (t.assignmentId) expect(t.dueDate <= byId.get(t.assignmentId)!.dueDate!).toBe(true);

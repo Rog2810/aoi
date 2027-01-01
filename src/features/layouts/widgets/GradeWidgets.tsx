@@ -48,12 +48,12 @@ export const GradesWidget = memo(function GradesWidget({ snap }: { snap: Snapsho
   );
 });
 
-/** Finished work still waiting for its grade, then what is due next in every class. Opens the assignment. */
+/** Completed work still waiting for its grade, then what is overdue or due next in every class. Opens the assignment. */
 export const GradedWorkWidget = memo(function GradedWorkWidget({ snap, today, selected, onOpen }: { snap: Snapshot; today: DateKey; selected: ID | null; onOpen: (id: ID) => void }) {
   const shown = snap.settings.showClasses;
   const books = shown ? gradebooks(snap) : [];
-  const waiting = waitingForGrades(snap, books, today);
-  const next = comingUp(books, today);
+  const waiting = waitingForGrades(books);
+  const next = comingUp(books);
   const row = (x: Listed, right: React.ReactNode) => {
     const a = x.assignment;
     return (
@@ -61,7 +61,7 @@ export const GradedWorkWidget = memo(function GradedWorkWidget({ snap, today, se
         <button type="button" className={`${s.row} ${a.id === selected ? s.sel : ""}`} onClick={() => onOpen(a.id)}>
           <span className={s.text}>
             <span className={s.name}><ClassMark color={x.book.color} /><span>{a.title}</span></span>
-            <small>{x.book.name} · {shortDate(a.dueDate!)} · {decimal(worth(x.book, x.part, a))}%</small>
+            <small>{x.book.name} · {a.completedDay ? `completed ${shortDate(a.completedDay)}` : shortDate(a.dueDate!)} · {decimal(worth(x.book, x.part, a))}%</small>
           </span>
           {right}
         </button>
