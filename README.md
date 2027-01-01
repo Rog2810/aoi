@@ -40,7 +40,7 @@ Reminders are for things without a deadline that come round again, like watering
 - Give an event a location: a room, a building or an address. It shows with the event here, on the calendar and in the Timebox, and goes along to Google Calendar.
 - Choose whether an event blocks your time or lets you work alongside it.
 - Mark a single day of an event or class as cancelled, whether it was called off or will be. That frees its time in the Timebox and takes it out of Google Calendar, and you can restore it later.
-- Mark whether you were early or late to an event or class, or missed it, in its details. One that repeats shows how often each happened, out of the days you marked.
+- Mark whether you were early or late to an event or class, or missed it, in its details. One that repeats shows how often each happened, out of the days you marked. A class shows its totals on its own page.
 - Filter the list by category, or see only your classes.
 
 ### Calendar

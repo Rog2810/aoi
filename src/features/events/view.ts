@@ -157,20 +157,24 @@ export const arrivalOn = (e: CalendarEvent, date: DateKey): Arrival | undefined 
 export const canMark = (date: DateKey, today: DateKey, nowMinute: number): boolean => date <= addDays(today, Math.floor(nowMinute / 1440));
 
 export interface AttendanceShare { how: Arrival; count: number; percent: number }
+export interface Attendance { total: number; shares: AttendanceShare[] }
+
+/** The marks counted. Null when there are none. */
+export function sharesOf(marks: { how: Arrival }[]): Attendance | null {
+  if (!marks.length) return null;
+  const shares = ARRIVALS.map((how) => {
+    const count = marks.filter((x) => x.how === how).length;
+    return { how, count, percent: Math.round((count / marks.length) * 100) };
+  });
+  return { total: marks.length, shares };
+}
 
 /**
  * How often the user was early, late or missed it, out of the days they marked. Cancelled days don't count, and days
  * from before the event was moved still do. Null when nothing is marked.
  */
-export function attendanceShares(e: Pick<CalendarEvent, "attendance" | "cancelled">): { total: number; shares: AttendanceShare[] } | null {
-  const marked = (e.attendance ?? []).filter((x) => !e.cancelled?.includes(x.date));
-  if (!marked.length) return null;
-  const shares = ARRIVALS.map((how) => {
-    const count = marked.filter((x) => x.how === how).length;
-    return { how, count, percent: Math.round((count / marked.length) * 100) };
-  });
-  return { total: marked.length, shares };
-}
+export const attendanceShares = (e: Pick<CalendarEvent, "attendance" | "cancelled">): Attendance | null =>
+  sharesOf((e.attendance ?? []).filter((x) => !e.cancelled?.includes(x.date)));
 
 /** The last day an event happened, for past events: its date, or its end date if it repeated. */
 export const lastDay = (e: CalendarEvent): DateKey => (e.recurrence === "never" ? e.date : e.repeatUntil ?? e.date);

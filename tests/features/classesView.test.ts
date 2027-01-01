@@ -4,7 +4,7 @@ import { createTask, updateTask } from "../../src/core/commands/tasks";
 import { average, gradebooks } from "../../src/core/grades";
 import { emptySnapshot, type Snapshot } from "../../src/core/snapshot";
 import { compareByTime, dayAxis, gradeAxis, gradePoints, timeAxis, type Point } from "../../src/features/classes/chart";
-import { activeGroups, choiceOf, classChoices, classGroups, classUrl, comingUp, countChoices, decimal, fillFrom, findAssignment, goalNote, inSentence, linkFrom, nextClassColor, nextSemester, numberOf, ownWeightsNote, roughDuration, semesterChoices, semesterFrom, semesterValue, standingNote, taskNote, taskStart, titleList, waitingForGrades, weightNote } from "../../src/features/classes/view";
+import { activeGroups, choiceOf, classAttendance, classChoices, classGroups, classUrl, comingUp, countChoices, decimal, fillFrom, findAssignment, goalNote, inSentence, linkFrom, nextClassColor, nextSemester, numberOf, ownWeightsNote, roughDuration, semesterChoices, semesterFrom, semesterValue, standingNote, taskNote, taskStart, titleList, waitingForGrades, weightNote } from "../../src/features/classes/view";
 import { ok, session, task } from "../core/helpers";
 
 const today = "2026-12-01";
@@ -72,6 +72,28 @@ describe("the lists on the Classes page", () => {
     const lab = s.assignments.find((a) => a.title === "Lab 1")!;
     const link = { classId: "bio", assignmentId: lab.id };
     expect([[], [task("a", link)], [task("a", link), task("b", link)]].map((tasks) => taskNote({ ...s, tasks }, lab))).toEqual(["no task yet", "has a task", "has 2 tasks"]);
+  });
+});
+
+describe("attendance over a whole class", () => {
+  const time = { weekday: 2, startMinute: 600, endMinute: 660 } as const;
+  const meetings = [{ ...time, id: "a", kind: "lecture" }, { ...time, id: "b", kind: "lecture" }, { ...time, id: "c", kind: "lab" }] as const;
+  const attendance = [{ meetingId: "a", date: today, how: "early" }, { meetingId: "b", date: today, how: "late" }, { meetingId: "b", date: "2026-11-24", how: "early" }, { meetingId: "c", date: today, how: "missed" }] as const;
+  it("adds up every time of the class, and splits them by kind", () => {
+    expect(classAttendance({ meetings: [...meetings], attendance: [...attendance] })).toEqual({
+      total: 4,
+      shares: [{ how: "early", count: 2, percent: 50 }, { how: "late", count: 1, percent: 25 }, { how: "missed", count: 1, percent: 25 }],
+      kinds: [{ kind: "lecture", text: "2 early · 1 late" }, { kind: "lab", text: "1 missed" }],
+    });
+  });
+  it("leaves out a cancelled day of that time only", () => {
+    const r = classAttendance({ meetings: [...meetings], attendance: [...attendance], cancelled: [{ meetingId: "a", date: today }] });
+    expect([r?.total, r?.kinds[0].text]).toEqual([3, "1 early · 1 late"]);
+  });
+  it("has no split with one kind, and nothing without marks", () => {
+    expect(classAttendance({ meetings: [meetings[0]], attendance: [attendance[0]] })).toMatchObject({ total: 1, kinds: [] });
+    expect(classAttendance({ meetings: [...meetings] })).toBeNull();
+    expect(classAttendance({ meetings: [...meetings], attendance: [attendance[0]], cancelled: [{ meetingId: "a", date: today }] })).toBeNull();
   });
 });
 

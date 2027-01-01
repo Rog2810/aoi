@@ -27,7 +27,7 @@ const LIST_GUIDE: GuideStep[] = [
 const CLASS_GUIDE: GuideStep[] = [
   { target: "class-standing", title: "Where you stand", body: "The bar is the whole class, 100 points: earned, still open and lost. The small mark is your average so far, and the line is your goal." },
   { target: "class-grades", title: "Grades", body: "Click an assignment and mark it completed once it’s handed in or written. Then you can add its grade, like 18/20 or 90. You also see the tasks and time behind it. To make a task count for one, choose the class in the task’s form. A crossed-out grade doesn’t count: it was dropped, excused or replaced by a higher one." },
-  { target: "class-tools", title: "Look ahead", body: "Coming up lists when the class meets, its open tasks and the graded work left to do. The chart compares your grades with the hours you put in. The calculator shows what you need on the work that’s left: move its sliders to try grades out; nothing there is saved." },
+  { target: "class-tools", title: "Look ahead", body: "Coming up lists when the class meets, how often you were early, late or missed it, its open tasks and the graded work left to do. To mark a day, click that class time on Events or the calendar. Only marked days are counted. The chart compares your grades with the hours you put in. The calculator shows what you need on the work that’s left: move its sliders to try grades out; nothing there is saved." },
 ];
 /** The guide while there are no classes to show. */
 const START_GUIDE: GuideStep[] = [

@@ -12,6 +12,7 @@ import { classUrl } from "@/features/classes/view";
 import { categoryColor, namesOf } from "@/ui/categories";
 import { dayName, hm, longDate, shortDate } from "@/ui/format";
 import { Button, CatMark, Dialog, Divider, RemainingBadge, SidePanel, Tag, formStyles } from "@/ui/parts";
+import { ARRIVAL_NAMES, AttendanceBar } from "./bits";
 import EventDialog from "./EventDialog";
 import { arrivalOn, attendanceShares, calledOff, canMark, comingUp, isCurrent, isNow, lastDay, panelDates, ruleText } from "./view";
 import s from "./events.module.css";
@@ -31,7 +32,6 @@ interface Props {
 const DATES_STEP = 4;
 /** Earlier dates listed at first, so the last few can be marked early, late or missed right away. */
 const DATES_BEFORE = 2;
-const ARRIVAL_NAMES: Record<Arrival, string> = { early: "Early", late: "Late", missed: "Missed" };
 const fullDate = (key: DateKey) => new Intl.DateTimeFormat(undefined, { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" }).format(new Date(`${key}T00:00:00Z`));
 
 /**
@@ -139,14 +139,7 @@ export default function EventDetail({ event: e, date, snap, today, nowMinute, on
       {attendance && (
         <>
           <Divider label="Attendance" />
-          <div className={s.shareBar} aria-hidden="true">
-            {attendance.shares.filter((x) => x.count).map((x) => <span key={x.how} data-how={x.how} style={{ flexGrow: x.count }} />)}
-          </div>
-          <dl className={s.shares}>
-            {attendance.shares.map((x) => (
-              <div key={x.how}><dt data-how={x.how}>{ARRIVAL_NAMES[x.how]}</dt><dd><b>{x.percent}%</b> {x.count} of {attendance.total}</dd></div>
-            ))}
-          </dl>
+          <AttendanceBar {...attendance} />
         </>
       )}
 
