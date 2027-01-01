@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { assignmentMinutes, assignmentTasks, assignmentType, classMinutes, isWaitingForGrade, partType, usualMinutes } from "../../src/core/classWork";
+import { assignmentMinutes, assignmentTasks, assignmentType, classMinutes, partType, usualMinutes } from "../../src/core/classWork";
 import {
-  createClass, deleteAssignment, deleteClass, deletedBy, newTitles, restoreAssignment, saveAssignment, setExcused, setGrade, slotsOf, updateClass, type ClassInput, type PartInput,
+  createClass, deleteAssignment, deleteClass, deletedBy, newTitles, restoreAssignment, saveAssignment, setCompleted, setExcused, setGrade, slotsOf, updateClass, type ClassInput, type PartInput,
 } from "../../src/core/commands/classes";
 import { brokenLinks, clearAllData, isEmptyData, removeBrokenLinks } from "../../src/core/commands/data";
 import { createTask, deleteTask, updateTask, type TaskEdit, type TaskInput } from "../../src/core/commands/tasks";
-import { gradebooks, isArchived } from "../../src/core/grades";
+import { gradebooks, isArchived, isWaitingForGrade, standing } from "../../src/core/grades";
 import type { SchoolClass } from "../../src/core/model";
 import { emptySnapshot, type Snapshot } from "../../src/core/snapshot";
 import { at, err, ok, session, task } from "./helpers";
@@ -13,6 +13,8 @@ import { at, err, ok, session, task } from "./helpers";
 const part = (name: string, weight: number, count: number, extra: Partial<PartInput> = {}): PartInput => ({ name, weight, count, dropLowest: 0, ...extra });
 const input = (extra: Partial<ClassInput> = {}): ClassInput => ({ name: "Cell Biology", color: "sage", parts: [part("Quizzes", 40, 3), part("Final exam", 60, 1)], ...extra });
 const start = (): Snapshot => ok(emptySnapshot(), createClass, { id: "bio", ...input({ code: " BIOL 205 ", goal: 85 }) });
+
+const emptyClass = (): Snapshot => ok(emptySnapshot(), createClass, { id: "bio", ...input({ parts: [] }) });
 
 const titles = (s: Snapshot, partName: string) => gradebooks(s)[0].parts.find((p) => p.name === partName)!.assignments.map((a) => a.title);
 const idOf = (s: Snapshot, title: string) => s.assignments.find((a) => a.title === title)!.id;
@@ -181,6 +183,16 @@ describe("semesters and archiving", () => {
     expect(archived(s)).toBe(true);
     expect(archived(ok(s, saveAssignment, { classId: "bio", partId: s.classes[0].parts[0].id, title: "Quiz 4" }))).toBe(false);
   });
+  it("is pending once everything is completed and some grades are still to come", () => {
+    const where = (s: Snapshot) => standing(gradebooks(s)[0]);
+    const all = (s: Snapshot) => s.assignments.reduce((next, a) => ok(next, setCompleted, { id: a.id, completed: true }), s);
+    const s = all(start());
+    expect([where(emptyClass()), where(start()), where(s), where(gradeAll(s))]).toEqual(["active", "active", "pending", "archived"]);
+    expect(where(ok(s, setCompleted, { id: idOf(s, "Quiz 2"), completed: false }))).toBe("active");
+    expect(where(ok(s, saveAssignment, { classId: "bio", partId: s.classes[0].parts[0].id, title: "Quiz 4" }))).toBe("active");
+    // Graded before there was a completed mark: without its grade it waits for one again.
+    expect(where(ok(gradeAll(start()), setGrade, { id: idOf(start(), "Quiz 2"), marks: null }))).toBe("pending");
+  });
 });
 
 describe("weights of single assignments", () => {
@@ -308,16 +320,21 @@ describe("time on classes", () => {
     expect(assignmentMinutes(moved, idOf(s, "Final exam"))).toBe(65);
     expect(classMinutes(moved, "bio")).toBe(80);
   });
-  it("asks for a grade once the due date has passed and its tasks are closed", () => {
+  it("asks for a grade once it is marked completed, whatever its due date", () => {
     let s = busy();
     const final = () => s.assignments.find((a) => a.title === "Final exam")!;
-    s = ok(s, saveAssignment, { id: final().id, classId: "bio", partId: final().partId, title: "Final exam", dueDate: "2026-12-10" });
-    expect(isWaitingForGrade(s, final(), "2026-12-11")).toBe(false); // still has open tasks
-    s = { ...s, tasks: s.tasks.map((t) => ({ ...t, closed: { at: "2026-12-10T12:00:00.000Z", day: "2026-12-10", kind: "completed" as const } })) };
-    expect(isWaitingForGrade(s, final(), "2026-12-10")).toBe(false);
-    expect(isWaitingForGrade(s, final(), "2026-12-11")).toBe(true);
-    s = ok(s, setExcused, { id: final().id, excused: true });
-    expect(isWaitingForGrade(s, final(), "2026-12-11")).toBe(false);
+    s = ok(s, saveAssignment, { id: final().id, classId: "bio", partId: final().partId, title: "Final exam", dueDate: "2026-11-10" });
+    expect(isWaitingForGrade(final())).toBe(false);
+    s = ok(s, setCompleted, { id: final().id, completed: true }, at("2:00", "2026-12-05"));
+    expect(final().completedDay).toBe("2026-12-04"); // before 4:00 AM is still the day before
+    expect(isWaitingForGrade(final())).toBe(true);
+    s = ok(s, setCompleted, { id: final().id, completed: true }, at("12:00", "2026-12-08"));
+    s = ok(s, saveAssignment, { id: final().id, classId: "bio", partId: final().partId, title: "Final exam", dueDate: "2026-11-12" });
+    expect(final().completedDay).toBe("2026-12-04"); // marking or editing it again keeps the day
+    expect(isWaitingForGrade({ ...final(), excused: true })).toBe(false);
+    s = ok(s, setCompleted, { id: final().id, completed: false });
+    expect(isWaitingForGrade(final())).toBe(false);
+    expect(err(s, setCompleted, { id: "gone", completed: true }).error).toMatch(/no longer exists/);
   });
   it("compares with the usual time for graded work of the same type", () => {
     let s = busy();

@@ -226,6 +226,8 @@ export interface Assignment extends Base {
   dueDate?: DateKey;
   /** The marks as given (18 out of 20), and the day they were entered. Missing until it is graded. */
   grade?: { score: number; outOf: number; day: DateKey };
+  /** The day the user marked it completed: handed in or written. From then on it waits for its grade. */
+  completedDay?: DateKey;
   /** Left out of the grade altogether. */
   excused?: boolean;
   /** Its own weight, in percent of the final grade like its part's. Without one it shares what is left of its part's weight. */

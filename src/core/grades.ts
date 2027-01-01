@@ -196,6 +196,17 @@ export const ungraded = (book: Gradebook): Placed[] => placed(book).filter(({ as
 /** Everything that counts has a grade. The class is then archived by itself, and comes back when that stops being true. */
 export const isArchived = (book: Gradebook): boolean => ungraded(book).length === 0 && placed(book).some(({ assignment: a }) => a.grade && !a.excused);
 
+/** The user marked it completed and there is no grade yet: time to ask for the grade. */
+export const isWaitingForGrade = (a: Assignment): boolean => a.completedDay !== undefined && !a.grade && !a.excused;
+
+/** Where a class is: work left to do, everything completed but some grades still to come, or every grade in. */
+export type Standing = "active" | "pending" | "archived";
+export function standing(book: Gradebook): Standing {
+  if (isArchived(book)) return "archived";
+  const left = ungraded(book);
+  return left.length > 0 && left.every((x) => isWaitingForGrade(x.assignment)) ? "pending" : "active";
+}
+
 /** The ungraded assignment worth the most (the last of them on a tie): usually the final. */
 export const biggestLeft = (book: Gradebook): Placed | null =>
   ungraded(book).reduce<Placed | null>((best, x) => (!best || worth(book, x.part, x.assignment) >= worth(book, best.part, best.assignment) - DUST ? x : best), null);
