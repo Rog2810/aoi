@@ -40,6 +40,7 @@ Reminders are for things without a deadline that come round again, like watering
 - Give an event a location: a room, a building or an address. It shows with the event here, on the calendar and in the Timebox, and goes along to Google Calendar.
 - Choose whether an event blocks your time or lets you work alongside it.
 - Mark a single day of an event or class as cancelled, whether it was called off or will be. That frees its time in the Timebox and takes it out of Google Calendar, and you can restore it later.
+- Mark whether you were early or late to an event or class, or missed it, in its details. One that repeats shows how often each happened, out of the days you marked. A class shows its totals on its own page.
 - See the next 14 days day by day, beside a list of every event once with when it happens next. Filter both by category, or see only your classes.
 
 ### Calendar
@@ -59,8 +60,8 @@ Reminders are for things without a deadline that come round again, like watering
 - Add when a class meets: its lectures, labs and tutorials, each with its day, time and room. They show on the calendar, on Events and in the Timebox, where sessions can't be placed over them, from the first day of class to the last. They also go to Google Calendar if you connected it.
 - Set a goal and see what you need on the final to reach it. Move the sliders to try grades out without changing your real ones.
 - Make a task count for an assignment, then compare your grades with the time you put in.
-- Give each class a semester, and see your classes by semester or year. Once everything in a class is graded it’s archived: it leaves the Active list and stays under Semester and Year. It comes back by itself if you remove a grade or add more work.
-- When finished work is past its due date, Aoi lists it so you can add the grade.
+- Give each class a semester, and see your classes by semester or year. Once everything in a class is completed it moves under Grades pending, below the classes with work left. Once everything is graded it’s archived: it leaves the Active list and stays under Semester and Year. It comes back by itself if you remove a grade or add more work.
+- Mark an assignment completed once it's handed in or written. Aoi then asks for its grade, and lists it until you add one. Work past its due date shows as late until you mark it completed.
 - Not a student? Hide Classes in Settings. Class times leave the calendar too, and nothing is deleted.
 
 ### Report

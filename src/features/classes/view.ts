@@ -2,11 +2,12 @@
  * What the Classes page shows, worked out from the snapshot. Pure functions (no React, no database), so they can be
  * tested on their own in tests/features/classesView.test.ts. The grade maths itself is in core/grades.ts.
  */
-import { assignmentTasks, isWaitingForGrade, linkOf, partType } from "@/core/classWork";
+import { assignmentTasks, linkOf, partType } from "@/core/classWork";
 import type { ClassLink, MeetingInput } from "@/core/commands/classes";
-import { average, biggestLeft, evenShare, gradebook, gradebooks, isArchived, neededOn, ownWeightsFit, percentOf, placed, ungraded, weightTotal, worth, type Gradebook, type Need, type Placed } from "@/core/grades";
-import { CATEGORY_COLORS, SEASONS, type Assignment, type CategoryColor, type ClassMeeting, type DateKey, type ID, type MeetingKind, type Semester, type Task } from "@/core/model";
+import { average, biggestLeft, evenShare, gradebook, gradebooks, isArchived, isWaitingForGrade, neededOn, ownWeightsFit, percentOf, placed, standing, ungraded, weightTotal, worth, type Gradebook, type Need, type Placed } from "@/core/grades";
+import { CATEGORY_COLORS, MEETING_KINDS, SEASONS, type Assignment, type CategoryColor, type ClassMeeting, type DateKey, type ID, type MeetingKind, type SchoolClass, type Semester, type Task } from "@/core/model";
 import type { Snapshot } from "@/core/snapshot";
+import { sharesOf, type Attendance } from "@/features/events/view";
 import { weekdayNames } from "@/features/home/view";
 import { duration, hm } from "@/ui/format";
 import { minutesOf } from "@/ui/timeText";
@@ -38,19 +39,19 @@ export const findAssignment = (snap: Snapshot, id: string): Listed | undefined =
   return undefined;
 };
 
-/** Ungraded work due today or later, soonest first. Work without a date isn't in it. */
-export const comingUp = (books: Gradebook[], today: DateKey): Listed[] =>
+/** Work still to complete, soonest first, so overdue work comes before the rest. Work without a date isn't in it. */
+export const comingUp = (books: Gradebook[]): Listed[] =>
   books
     .flatMap((book) => ungraded(book).map((x) => ({ ...x, book })))
-    .filter((x) => x.assignment.dueDate !== undefined && x.assignment.dueDate >= today)
+    .filter((x) => x.assignment.dueDate !== undefined && !x.assignment.completedDay)
     .sort((a, b) => a.assignment.dueDate!.localeCompare(b.assignment.dueDate!));
 
-/** Finished work whose grade should be back by now, oldest first. */
-export const waitingForGrades = (snap: Snapshot, books: Gradebook[], today: DateKey): Listed[] =>
+/** Work marked completed that has no grade yet, the one completed first on top. */
+export const waitingForGrades = (books: Gradebook[]): Listed[] =>
   books
     .flatMap((book) => placed(book).map((x) => ({ ...x, book })))
-    .filter((x) => isWaitingForGrade(snap, x.assignment, today))
-    .sort((a, b) => a.assignment.dueDate!.localeCompare(b.assignment.dueDate!));
+    .filter((x) => isWaitingForGrade(x.assignment))
+    .sort((a, b) => a.assignment.completedDay!.localeCompare(b.assignment.completedDay!));
 
 /* ---------------------------------------------------------------- semesters and the archive */
 
@@ -72,6 +73,12 @@ export function classGroups(books: Gradebook[], by: "semester" | "year"): ClassG
   }
   return [...groups].map(([label, list]) => ({ label, books: list }));
 }
+
+/** The classes that aren't archived: the ones with work left, then the ones that only wait for grades. A group without any is left out. */
+export const activeGroups = (books: Gradebook[]): ClassGroup[] =>
+  ([["Active", "active"], ["Grades pending", "pending"]] as const)
+    .map(([label, which]) => ({ label, books: books.filter((b) => standing(b) === which) }))
+    .filter((g) => g.books.length > 0);
 
 /** How many years back the class form offers. */
 const YEARS_BACK = 6;
@@ -113,18 +120,40 @@ export function weekdayChoices(weekStart: 0 | 1): { value: string; label: string
 export const meetingText = (m: ClassMeeting): string =>
   `${weekdayNames(0)[m.weekday]} ${hm(m.startMinute)}–${hm(m.endMinute)}`;
 
+export interface ClassAttendance extends Attendance { /** Each kind of class time with marks. Empty when the class has only one kind. */ kinds: { kind: MeetingKind; text: string }[] }
+
+/** How often the user was early or late to a class or missed it, over all its times, out of the days they marked. Cancelled days don't count. Null when nothing is marked. */
+export function classAttendance(c: Pick<SchoolClass, "meetings" | "cancelled" | "attendance">): ClassAttendance | null {
+  const marked = (c.attendance ?? []).filter((x) => !c.cancelled?.some((off) => off.meetingId === x.meetingId && off.date === x.date));
+  const all = sharesOf(marked);
+  if (!all) return null;
+  const times = (kind: MeetingKind) => (c.meetings ?? []).filter((m) => m.kind === kind).map((m) => m.id);
+  const kinds = MEETING_KINDS.filter((kind) => times(kind).length > 0);
+  return {
+    ...all,
+    kinds: kinds.length < 2 ? [] : kinds.flatMap((kind) => {
+      const own = sharesOf(marked.filter((x) => times(kind).includes(x.meetingId)));
+      return own ? [{ kind, text: own.shares.filter((x) => x.count).map((x) => `${x.count} ${x.how}`).join(" · ") }] : [];
+    }),
+  };
+}
+
 /** The first and last day of class to start with: those of the class added last in the same semester, as they are usually the same. */
 export function termDays(snap: Snapshot, semester: string): { firstDay: DateKey | ""; lastDay: DateKey | "" } {
   const c = semester ? [...snap.classes].reverse().find((x) => x.meetings && semesterValue(x.semester) === semester) : undefined;
   return { firstDay: c?.firstDay ?? "", lastDay: c?.lastDay ?? "" };
 }
 
-/** What to say when a change archived a class or brought it back, or null when it did neither. */
-export function archiveNote(before: Gradebook, after: Snapshot): string | null {
+/** What to say when a change moved a class between active, grades pending and archived, or null when it didn't. */
+export function standingNote(before: Gradebook, after: Snapshot): string | null {
   const c = after.classes.find((x) => x.id === before.id);
-  const now = c && isArchived(gradebook(c, after.assignments));
-  if (!c || now === isArchived(before)) return null;
-  return now ? `That was the last grade, so ${c.name} is archived with ${decimal(average(gradebook(c, after.assignments)) ?? 0)}%.` : `${c.name} is active again.`;
+  if (!c) return null;
+  const book = gradebook(c, after.assignments);
+  const [was, now] = [standing(before), standing(book)];
+  if (now === was) return null;
+  if (now === "archived") return `That was the last grade, so ${c.name} is archived with ${decimal(average(book) ?? 0)}%.`;
+  if (now === "active") return `${c.name} is active again.`;
+  return was === "active" ? `Nothing is left to do in ${c.name}, so it moves to Grades pending.` : `${c.name} is back in Grades pending.`;
 }
 
 /** What a class's goal asks of the biggest thing left, for its card. */

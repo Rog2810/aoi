@@ -74,6 +74,8 @@ export const loadDemoData: Command<void> = (ctx) => {
       { id: `${chemistry}-tutorial`, kind: "tutorial", weekday: weekday(3), startMinute: time("13:00"), endMinute: time("13:50") },
     ],
     cancelled: [{ meetingId: `${chemistry}-tutorial`, date: addDays(d0, 3) }],
+    attendance: ([[-28, "lecture1", "early"], [-26, "lecture2", "early"], [-21, "lecture1", "late"], [-19, "lab", "early"], [-19, "lecture2", "early"], [-14, "lecture1", "early"], [-12, "lab", "early"], [-12, "lecture2", "missed"], [-5, "lab", "late"], [-5, "lecture2", "late"]] as const)
+      .map(([day, time, how]) => ({ meetingId: `${chemistry}-${time}`, date: addDays(d0, day), how })),
     firstDay: addDays(d0, -30), lastDay: addDays(d0, 21),
     parts: [
       { id: part("labs"), name: "Lab reports", weight: 30, dropLowest: 1 },
@@ -82,10 +84,10 @@ export const loadDemoData: Command<void> = (ctx) => {
       { id: part("final"), name: "Final exam", weight: 30, dropLowest: 0 },
     ],
   });
-  /** An assignment due `due` days from today. `marks` are its score, what it is out of, and the day it was graded. */
-  const assignment = (id: string, inPart: string, order: number, title: string, due: number, marks?: [score: number, outOf: number, graded: number]) => {
+  /** An assignment due `due` days from today. `marks` are its score, what it is out of, and the day it was graded; `completed` is the day it was marked completed. */
+  const assignment = (id: string, inPart: string, order: number, title: string, due: number, marks?: [score: number, outOf: number, graded: number], completed?: number) => {
     const grade: Assignment["grade"] = marks && { score: marks[0], outOf: marks[1], day: addDays(d0, marks[2]) };
-    b.put("assignments", { id: `demo-${id}`, ...base(-30), classId: chemistry, partId: part(inPart), title, dueDate: addDays(d0, due), grade, order });
+    b.put("assignments", { id: `demo-${id}`, ...base(-30), classId: chemistry, partId: part(inPart), title, dueDate: addDays(d0, due), completedDay: completed === undefined ? undefined : addDays(d0, completed), grade, order });
   };
   assignment("lab1", "labs", 1, "Lab report 1", -21, [16, 20, -16]);
   assignment("lab2", "labs", 2, "Lab report 2", -14, [18.5, 20, -9]);
@@ -93,7 +95,7 @@ export const loadDemoData: Command<void> = (ctx) => {
   assignment("lab4", "labs", 4, "Lab report 4", 9);
   assignment("quiz1", "quizzes", 1, "Quiz 1", -21, [8, 10, -19]);
   assignment("quiz2", "quizzes", 2, "Quiz 2", -14, [9, 10, -12]);
-  assignment("quiz3", "quizzes", 3, "Quiz 3", -7);
+  assignment("quiz3", "quizzes", 3, "Quiz 3", -7, undefined, -7);
   assignment("quiz4", "quizzes", 4, "Quiz 4", 7);
   assignment("midterm", "midterm", 1, "Midterm", -10, [76, 100, -4]);
   assignment("final", "final", 1, "Final exam", 28);
@@ -162,7 +164,7 @@ export const loadDemoData: Command<void> = (ctx) => {
     b.put("events", { id: `demo-${id}`, ...base(first), title, date: addDays(d0, first), startMinute: time(start), endMinute: time(end), recurrence, overlapPolicy, categoryIds: [], tagIds: [], ...extra });
   event("e2", "Study group", 0, "13:00", "14:00", "never", "allows-parallel-work", { categoryIds: ["school"], tagIds: ["group-work"], place: "Library, 2nd floor" });
   event("e3", "Team standup", -30, "15:30", "16:00", "daily", "exclusive");
-  event("e4", "Debate club", -26, "18:00", "19:30", "weekly", "exclusive", { categoryIds: ["school"], repeatUntil: addDays(d0, 9), place: "Student Centre 204", notes: "Last one before the winter break." });
+  event("e4", "Debate club", -26, "18:00", "19:30", "weekly", "exclusive", { categoryIds: ["school"], repeatUntil: addDays(d0, 9), attendance: [{ date: addDays(d0, -19), how: "early" }, { date: addDays(d0, -12), how: "late" }], place: "Student Centre 204", notes: "Last one before the winter break." });
   event("e5", "Dentist appointment", 8, "10:00", "10:45", "never", "exclusive", { notes: "Check-up and cleaning." });
 
   const reminder = (id: string, title: string, daysAgo: number, everyDays: number) => b.put("reminders", { id: `demo-${id}`, ...base(-30), title, lastDoneDay: addDays(d0, -daysAgo), everyDays });

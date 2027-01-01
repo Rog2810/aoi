@@ -20,7 +20,7 @@ const GUIDE: GuideStep[] = [
   { target: "events-days", title: "Coming up", body: `The next ${UPCOMING_DAYS} days, day by day. An event that repeats is on every day it happens; today's finished ones stay, dimmed, and cancelled ones are crossed out.` },
   { target: "events-all", title: "All events", body: "Each event once, with the day it happens next. The times of a class are together under its name. Show past adds the ones that are over." },
   { target: "events-filter", title: "Filter by category", body: "Pick one or more categories to show only their events. Classes shows the times of your classes, and None the events without a category." },
-  { target: "events-days", title: "Details", body: "Click an event to see its rule, timebox setting and dates, and to edit or delete it. Mark a date as cancelled when it was or will be called off: that frees its time in the Timebox. Restore brings it back. Lectures, labs and tutorials come from your classes, so those you change with Edit class." },
+  { target: "events-days", title: "Details", body: "Click an event to see its rule, timebox setting and dates, and to edit or delete it. Mark a date as cancelled when it was or will be called off: that frees its time in the Timebox. Restore brings it back. Once a day has come, mark whether you were early, late or missed it, and press the mark again to clear it. Repeating events then show how often each happened. Lectures, labs and tutorials come from your classes, so those you change with Edit class." },
   { target: "events-new", title: "New event", body: "Exclusive events block the timebox; events that allow parallel work let sessions sit on top of them. Repeating events can stop on a date." },
 ];
 

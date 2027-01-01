@@ -1,15 +1,15 @@
 "use client";
-import { average, isArchived, weightTotal, worth, type Gradebook } from "@/core/grades";
+import { average, standing, weightTotal, worth, type Gradebook } from "@/core/grades";
 import type { DateKey, ID } from "@/core/model";
 import type { Snapshot } from "@/core/snapshot";
 import { plural, shortDate } from "@/ui/format";
 import { Icon } from "@/ui/icons";
 import { Button, Divider, Panel, Tabs, Tag } from "@/ui/parts";
 import { ClassMark, DaysLeft, GradeBar, Percent } from "./bits";
-import { classGroups, comingUp, decimal, goalNote, semesterName, TITLE_ID, waitingForGrades, type Listed, type ListView } from "./view";
+import { activeGroups, classGroups, comingUp, decimal, goalNote, semesterName, TITLE_ID, waitingForGrades, type Listed, type ListView } from "./view";
 import s from "./classes.module.css";
 
-/** How many assignments "Coming up" lists. */
+/** How many assignments "Coming up" lists besides the overdue ones. */
 const NEXT_MAX = 12;
 
 interface Props {
@@ -26,16 +26,18 @@ interface Props {
 
 /** The classes at a glance (the active ones, or all of them by semester or year), with the grades to fill in and what is due next beside them. */
 export default function ClassList({ books, snap, today, view, onView, selected, onOpenClass, onOpenAssignment, onNew }: Props) {
-  const waiting = waitingForGrades(snap, books, today);
-  const next = comingUp(books, today);
-  const active = books.filter((b) => !isArchived(b));
-  const archived = books.length - active.length;
-  const card = (b: Gradebook) => <ClassCard key={b.id} book={b} today={today} waiting={waiting.filter((x) => x.book.id === b.id).length} onOpen={() => onOpenClass(b.id)} />;
+  const waiting = waitingForGrades(books);
+  const next = comingUp(books);
+  const listed = next.filter((x) => x.assignment.dueDate! < today).length + NEXT_MAX;
+  const groups = view === "active" ? activeGroups(books) : classGroups(books, view);
+  const count = { active: 0, pending: 0, archived: 0 };
+  for (const b of books) count[standing(b)]++;
+  const card = (b: Gradebook) => <ClassCard key={b.id} book={b} tagged={view !== "active"} today={today} waiting={waiting.filter((x) => x.book.id === b.id).length} onOpen={() => onOpenClass(b.id)} />;
   return (
     <div className={s.page}>
       <div className={s.toolbar} data-surface="page">
         <h1 id={TITLE_ID} tabIndex={-1} className={s.pageTitle}>Classes</h1>
-        <span className={s.hint}>{active.length} active{archived > 0 && ` · ${archived} archived`}</span>
+        <span className={s.hint}>{count.active} active{count.pending > 0 && ` · ${count.pending} pending`}{count.archived > 0 && ` · ${count.archived} archived`}</span>
         <span className={s.grow} />
         <div className={s.views} data-guide="classes-views">
           <Tabs<ListView> idBase="classes" label="Which classes to show" value={view} onChange={onView}
@@ -45,19 +47,19 @@ export default function ClassList({ books, snap, today, view, onView, selected, 
       </div>
       <div className={s.cols}>
         <div className={s.shown} id="classes-panel" role="tabpanel" aria-labelledby={`classes-tab-${view}`} data-guide="classes-cards">
-          {view !== "active" ? (
+          {groups.length === 0 ? (
+            <p className={s.empty}>Every class is archived. Find them under Semester or Year.</p>
+          ) : view === "active" && !count.pending ? (
+            <div className={s.cards} data-scroll="">{groups[0].books.map(card)}</div>
+          ) : (
             <div className={s.groups} data-scroll="">
-              {classGroups(books, view).map((g) => (
+              {groups.map((g) => (
                 <section key={g.label} className={s.group} aria-label={g.label}>
                   <Divider label={g.label} right={<span className={s.code}>{g.books.length}</span>} />
                   <div className={s.groupCards}>{g.books.map(card)}</div>
                 </section>
               ))}
             </div>
-          ) : active.length ? (
-            <div className={s.cards} data-scroll="">{active.map(card)}</div>
-          ) : (
-            <p className={s.empty}>Every class is archived. Find them under Semester or Year.</p>
           )}
         </div>
         <div className={s.aside} data-guide="classes-aside">
@@ -65,7 +67,7 @@ export default function ClassList({ books, snap, today, view, onView, selected, 
             <Panel title="Got these back?" id="classes-waiting" count={waiting.length}>
               <div className={s.short} data-scroll="">
                 {waiting.map((x) => (
-                  <Row key={x.assignment.id} x={x} selected={selected} onOpen={onOpenAssignment} note={`${x.book.name} · due ${shortDate(x.assignment.dueDate!)}`}>
+                  <Row key={x.assignment.id} x={x} selected={selected} onOpen={onOpenAssignment} note={`${x.book.name} · completed ${shortDate(x.assignment.completedDay!)}`}>
                     <AddGrade />
                   </Row>
                 ))}
@@ -74,13 +76,13 @@ export default function ClassList({ books, snap, today, view, onView, selected, 
           )}
           <Panel title="Coming up" id="classes-next" delay={60}>
             <div className={s.list} data-scroll="">
-              {next.slice(0, NEXT_MAX).map((x) => (
+              {next.slice(0, listed).map((x) => (
                 <Row key={x.assignment.id} x={x} selected={selected} onOpen={onOpenAssignment} note={`${shortDate(x.assignment.dueDate!)} · worth ${decimal(worth(x.book, x.part, x.assignment))}%`}>
                   <DaysLeft due={x.assignment.dueDate!} today={today} />
                 </Row>
               ))}
-              {next.length === 0 && <p className={s.empty}>Nothing with a due date. Open a class to add dates.</p>}
-              {next.length > NEXT_MAX && <p className={s.empty}>And {next.length - NEXT_MAX} later.</p>}
+              {next.length === 0 && <p className={s.empty}>Nothing left with a due date. Open a class to add dates.</p>}
+              {next.length > listed && <p className={s.empty}>And {next.length - listed} later.</p>}
             </div>
           </Panel>
         </div>
@@ -104,17 +106,19 @@ function Row({ x, note, selected, onOpen, children }: { x: Listed; note: string;
   );
 }
 
-function ClassCard({ book, today, waiting, onOpen }: { book: Gradebook; today: DateKey; waiting: number; onOpen: () => void }) {
+/** `tagged` says on the card where the class is, for when no heading above it does. */
+function ClassCard({ book, tagged, today, waiting, onOpen }: { book: Gradebook; tagged: boolean; today: DateKey; waiting: number; onOpen: () => void }) {
   const now = average(book);
-  const next = comingUp([book], today)[0];
+  const next = comingUp([book])[0];
   const total = weightTotal(book.parts);
-  const archived = isArchived(book);
+  const where = standing(book);
+  const archived = where === "archived";
   return (
     <button type="button" className={s.card} onClick={onOpen}>
       <span className={s.cardHead}>
         <ClassMark color={book.color} />
         <span className={s.cardTitle}>{book.name}</span>
-        {archived && <Tag soft>Archived</Tag>}
+        {tagged && where !== "active" && <Tag soft>{archived ? "Archived" : "Grades pending"}</Tag>}
         <span className={s.rule} aria-hidden="true" />
         {book.code && <span className={s.code}>{book.code}</span>}
       </span>
@@ -127,7 +131,7 @@ function ClassCard({ book, today, waiting, onOpen }: { book: Gradebook; today: D
       </span>
       <GradeBar book={book} />
       <span className={s.cardFoot}>
-        <span>{book.semester && `${semesterName(book.semester)} · `}{archived ? "Everything graded" : next ? `Next: ${next.assignment.title}, ${shortDate(next.assignment.dueDate!)}` : "Nothing coming up"}</span>
+        <span>{book.semester && `${semesterName(book.semester)} · `}{archived ? "Everything graded" : where === "pending" ? "Everything completed" : next ? `${next.assignment.dueDate! < today ? "Overdue" : "Next"}: ${next.assignment.title}, ${shortDate(next.assignment.dueDate!)}` : "Nothing coming up"}</span>
         {waiting > 0 ? (
           <span className={s.needsYou}><Icon name="edit" size={14} />{plural(waiting, "grade")} to add</span>
         ) : total !== 100 ? (

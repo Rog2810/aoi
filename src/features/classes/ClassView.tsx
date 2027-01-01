@@ -1,11 +1,12 @@
 "use client";
 import { Fragment, useState } from "react";
 import { deleteClass } from "@/core/commands/classes";
-import { assignmentMinutes, classMinutes, classTasks, isWaitingForGrade } from "@/core/classWork";
+import { assignmentMinutes, classMinutes, classTasks } from "@/core/classWork";
 import { sessionsFor, spentMinutes, estimateMinutes } from "@/core/derive";
-import { average, countedAverage, droppedIds, isArchived, percentOf, placed, replacedGrades, replacerOf, weightTotal, worth, type BookPart, type Gradebook, type Tries } from "@/core/grades";
+import { average, countedAverage, droppedIds, isWaitingForGrade, percentOf, placed, replacedGrades, replacerOf, standing, weightTotal, worth, type BookPart, type Gradebook, type Tries } from "@/core/grades";
 import type { Assignment, DateKey, ID } from "@/core/model";
 import type { Snapshot } from "@/core/snapshot";
+import { AttendanceBar } from "@/features/events/bits";
 import { useDispatch } from "@/store/react";
 import { duration, shortDate } from "@/ui/format";
 import { Button, Dialog, Divider, formStyles, Label, Panel, Tabs, Tag, type Say } from "@/ui/parts";
@@ -15,7 +16,7 @@ import Calculator from "./Calculator";
 import ClassDialog from "./ClassDialog";
 import { AddGrade } from "./ClassList";
 import GradeChart from "./GradeChart";
-import { comingUp, decimal, inSentence, kindName, meetingText, roughDuration, semesterName, taskNote, TITLE_ID } from "./view";
+import { classAttendance, comingUp, decimal, inSentence, kindName, meetingText, roughDuration, semesterName, taskNote, TITLE_ID } from "./view";
 import s from "./classes.module.css";
 
 type TabId = "grades" | "calc" | "chart" | "next";
@@ -31,23 +32,24 @@ interface Props {
   say: Say;
 }
 
-/** One class: where it stands, its grades, and beside them the calculator, the chart and what is coming up. */
+/** One class: where it stands, its grades, and beside them what is coming up, the chart and the calculator. */
 export default function ClassView({ book, snap, today, selected, onOpenAssignment, onOpenTask, onBack, say }: Props) {
   const dispatch = useDispatch();
-  // Narrow windows show one of the four at a time. Wide ones always show the grades, so "grades" means the calculator there.
-  const [tab, setTab] = useState<TabId>("grades");
+  // Narrow windows show one of the four at a time. Wide ones always show the grades, so "grades" means what is coming up there.
+  const [tab, setTab] = useState<TabId>("next");
   const [dialog, setDialog] = useState<"edit" | "delete" | "assignment" | null>(null);
   // Kept here, so they are still there after a look at another tab.
   const [tries, setTries] = useState<Tries>({});
   const [others, setOthers] = useState(false);
   const all = placed(book);
-  const archived = isArchived(book);
+  const where = standing(book);
+  const archived = where === "archived";
   const total = weightTotal(book.parts);
   // A class can be added before its syllabus is out.
   const hasParts = book.parts.length > 0;
   const dropped = droppedIds(book);
   const replaced = replacedGrades(book);
-  const right = tab === "grades" ? "calc" : tab;
+  const right = tab === "grades" ? "next" : tab;
 
   const remove = async () => {
     setDialog(null);
@@ -63,7 +65,7 @@ export default function ClassView({ book, snap, today, selected, onOpenAssignmen
         <Button icon="left" aria-label="Back to all classes" onClick={onBack} />
         <h1 id={TITLE_ID} tabIndex={-1} className={s.pageTitle}>{book.name}</h1>
         <span className={s.hint}><ClassMark color={book.color} /> {[book.code, book.semester && semesterName(book.semester)].filter(Boolean).join(" · ")}</span>
-        {archived && <Tag soft>Archived</Tag>}
+        {where !== "active" && <Tag soft>{archived ? "Archived" : "Grades pending"}</Tag>}
         <span className={s.grow} />
         <Button onClick={() => setDialog("edit")}>Edit class</Button>
         <Button variant="danger" onClick={() => setDialog("delete")}>Delete</Button>
@@ -78,7 +80,7 @@ export default function ClassView({ book, snap, today, selected, onOpenAssignmen
 
       <div className={s.narrowTabs} data-guide="class-tools">
         <Tabs<TabId> idBase="class-narrow" label="Parts of this class" value={tab} onChange={setTab}
-          tabs={[{ id: "grades", label: "Grades" }, { id: "calc", label: "Calculator" }, { id: "chart", label: "Time" }, { id: "next", label: "Next" }]} />
+          tabs={[{ id: "next", label: "Next" }, { id: "grades", label: "Grades" }, { id: "chart", label: "Time" }, { id: "calc", label: "Calculator" }]} />
       </div>
       <div className={s.halves} data-tab={tab} id="class-narrow-panel">
         <Panel title="Grades" id="class-grades" count={hasParts ? `${all.filter((x) => x.assignment.grade).length} of ${all.length}` : undefined} className={s.left} guide="class-grades"
@@ -100,15 +102,15 @@ export default function ClassView({ book, snap, today, selected, onOpenAssignmen
             {book.parts.map((p) => <PartGrades key={p.id} book={book} part={p} snap={snap} today={today} dropped={dropped} replaced={replaced} selected={selected} onOpen={onOpenAssignment} />)}
           </div>
         </Panel>
-        <section className={`${s.plate} ${s.right}`} aria-label="Calculator, chart and what is coming up" data-guide="class-tools">
+        <section className={`${s.plate} ${s.right}`} aria-label="What is coming up, chart and calculator" data-guide="class-tools">
           <div className={s.wideTabs}>
-            <Tabs<TabId> idBase="class" label="Calculator, chart or coming up" value={right} onChange={setTab}
-              tabs={[{ id: "calc", label: "Calculator" }, { id: "chart", label: "Time and grade" }, { id: "next", label: "Coming up" }]} />
+            <Tabs<TabId> idBase="class" label="Coming up, chart or calculator" value={right} onChange={setTab}
+              tabs={[{ id: "next", label: "Coming up" }, { id: "chart", label: "Time and grade" }, { id: "calc", label: "Calculator" }]} />
           </div>
           <div className={s.tabPanel} id="class-panel" role="tabpanel" aria-labelledby={`class-tab-${right}`}>
-            {right === "calc" && <Calculator book={book} tries={tries} onTries={setTries} />}
-            {right === "chart" && <GradeChart book={book} snap={snap} today={today} others={others} onOthers={setOthers} onOpen={onOpenAssignment} />}
             {right === "next" && <Next book={book} snap={snap} today={today} selected={selected} onOpenAssignment={onOpenAssignment} onOpenTask={onOpenTask} />}
+            {right === "chart" && <GradeChart book={book} snap={snap} today={today} others={others} onOthers={setOthers} onOpen={onOpenAssignment} />}
+            {right === "calc" && <Calculator book={book} tries={tries} onTries={setTries} />}
           </div>
         </section>
       </div>
@@ -153,26 +155,27 @@ function PartGrades({ book, part, snap, today, dropped, replaced, selected, onOp
         <button key={a.id} type="button" className={`${s.row} ${s.gradeRow} ${a.excused || dropped.has(a.id) || replaced.has(a.id) ? s.off : ""} ${a.id === selected ? s.sel : ""}`} onClick={() => onOpen(a.id)}>
           <span className={s.text}>
             <span className={s.name}><span>{a.title}</span>{a.excused ? <Tag soft>Excused</Tag> : dropped.has(a.id) ? <Tag soft>Dropped</Tag> : replaced.has(a.id) && <Tag soft>Replaced</Tag>}</span>
-            <small>{a.grade ? `Graded ${shortDate(a.grade.day)}${instead(a.id)}` : a.dueDate ? `Due ${shortDate(a.dueDate)}` : "No date yet"}{uneven && !a.excused && ` · worth ${decimal(worth(book, part, a))}%`}</small>
+            <small>{a.grade ? `Graded ${shortDate(a.grade.day)}${instead(a.id)}` : a.completedDay ? `Completed ${shortDate(a.completedDay)}` : a.dueDate ? `Due ${shortDate(a.dueDate)}` : "No date yet"}{uneven && !a.excused && ` · worth ${decimal(worth(book, part, a))}%`}</small>
           </span>
           <span className={s.time}>{assignmentMinutes(snap, a.id) > 0 && duration(assignmentMinutes(snap, a.id))}</span>
-          <span className={s.grade}><GradeCell a={a} snap={snap} today={today} /></span>
+          <span className={s.grade}><GradeCell a={a} today={today} /></span>
         </button>
       ))}
     </section>
   );
 }
 
-function GradeCell({ a, snap, today }: { a: Assignment; snap: Snapshot; today: DateKey }) {
+function GradeCell({ a, today }: { a: Assignment; today: DateKey }) {
   if (a.grade) return <b>{decimal(percentOf(a)!)}%</b>;
-  if (isWaitingForGrade(snap, a, today)) return <AddGrade />;
+  if (isWaitingForGrade(a)) return <AddGrade />;
   return a.dueDate && !a.excused ? <DaysLeft due={a.dueDate} today={today} quiet /> : null;
 }
 
-/** When the class meets, its open tasks, and its ungraded work with a date. */
+/** When the class meets, how often the user made it there, its open tasks, and its work still to complete that has a date. */
 function Next({ book, snap, today, selected, onOpenAssignment, onOpenTask }: Pick<Props, "book" | "snap" | "today" | "selected" | "onOpenAssignment" | "onOpenTask">) {
   const tasks = classTasks(snap, book.id).filter((t) => !t.closed).sort((a, b) => a.dueDate.localeCompare(b.dueDate));
-  const next = comingUp([book], today);
+  const next = comingUp([book]);
+  const attendance = classAttendance(book);
   return (
     <div className={s.list} data-scroll="">
       {book.meetings && (
@@ -181,6 +184,13 @@ function Next({ book, snap, today, selected, onOpenAssignment, onOpenTask }: Pic
           <dl className={s.kv}>
             {book.meetings.map((m) => <Fragment key={m.id}><dt>{kindName(m.kind)}</dt><dd>{meetingText(m)}{m.place && ` · ${m.place}`}</dd></Fragment>)}
           </dl>
+          <Divider label="Attendance" right={<Label>{attendance?.total ?? 0} marked</Label>} />
+          {attendance ? (
+            <>
+              <AttendanceBar {...attendance} />
+              {attendance.kinds.length > 0 && <dl className={s.kv}>{attendance.kinds.map((x) => <Fragment key={x.kind}><dt>{kindName(x.kind)}</dt><dd>{x.text}</dd></Fragment>)}</dl>}
+            </>
+          ) : <p className={s.empty}>No days marked yet.</p>}
         </>
       )}
       <Divider label="Open tasks" right={<Label>{tasks.length}</Label>} />
@@ -194,14 +204,14 @@ function Next({ book, snap, today, selected, onOpenAssignment, onOpenTask }: Pic
         );
       })}
       {tasks.length === 0 && <p className={s.empty}>No open tasks for this class.</p>}
-      <Divider label="To be graded" right={<Label>{next.length}</Label>} />
+      <Divider label="Graded work" right={<Label>{next.length}</Label>} />
       {next.map(({ assignment: a, part }) => (
         <button key={a.id} type="button" className={`${s.row} ${a.id === selected ? s.sel : ""}`} onClick={() => onOpenAssignment(a.id)}>
           <span className={s.text}><span className={s.name}><span>{a.title}</span></span><small>{shortDate(a.dueDate!)} · worth {decimal(worth(book, part, a))}% · {taskNote(snap, a)}</small></span>
           <DaysLeft due={a.dueDate!} today={today} />
         </button>
       ))}
-      {next.length === 0 && <p className={s.empty}>Nothing with a due date.</p>}
+      {next.length === 0 && <p className={s.empty}>Nothing left with a due date.</p>}
     </div>
   );
 }

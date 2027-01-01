@@ -50,7 +50,7 @@ components → dispatch(command, args) → command returns a changeset → saved
 
 - **Store facts, derive the rest.** A task's status, estimate and totals, a session's state and number, and class averages are never saved. Only completing or cancelling a task is stored.
 - **Class times aren't stored events.** A class stores its `meetings`, and `allEvents(snap)` in `core/classTimes.ts` adds the events they stand for. Use it instead of `snap.events` for anything about when the user is busy. The ids of those events must stay the same, because Google Calendar knows them by id.
-- **A cancelled day stays on the event** (`cancelled` on an event or a class). `occursOn` and `nextOccurrences` leave cancelled days out; `fallsOn` includes them, for places that show them crossed out.
+- **A cancelled day stays on the event** (`cancelled` on an event or a class). `occursOn` and `nextOccurrences` leave cancelled days out; `fallsOn` includes them, for places that show them crossed out. How the user made it to a day (`attendance`) is stored the same way; `attendanceShares` in `features/events/view.ts` counts it and ignores cancelled days.
 - **One command per user action.** Never chain several dispatches to make one change; put it all in one command.
 - **Never change a snapshot in place.** Every component shares it, and `lookups` caches by it.
 - **"Today" is the user's day, not the calendar date.** It ends at 4:00 AM by default (a setting). Use `dayOf` or `todayOf` in core and `useClock().today` in components.
@@ -103,6 +103,7 @@ The look is a calm, minimal technical display, inspired by the Arknights interfa
 - Projects are created on the Tasks page, and edited, archived and restored in the Timebox.
 - Calendar and Events are separate pages.
 - Hiding Classes never deletes anything.
+- An assignment is completed only when the user marks it so, never because its due date passed or its tasks are done. Its grade box appears then.
 
 ## Not built yet
 

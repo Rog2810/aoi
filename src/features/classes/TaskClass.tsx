@@ -1,6 +1,6 @@
 "use client";
 import { assignmentMinutes, assignmentTasks, linkOf, usualMinutes } from "@/core/classWork";
-import { gradebooks, percentOf } from "@/core/grades";
+import { gradebooks, isWaitingForGrade, percentOf } from "@/core/grades";
 import type { ID, Task } from "@/core/model";
 import type { Snapshot } from "@/core/snapshot";
 import { Button, Divider } from "@/ui/parts";
@@ -32,7 +32,7 @@ export default function TaskClass({ task, snap, onOpen }: { task: Task; snap: Sn
             <dd>
               {percent !== null ? <b className={s.taskGrade}>{decimal(percent)}%</b>
                 : a.excused ? "Excused"
-                : task.closed ? <Button size="small" icon="edit" onClick={() => onOpen(book.id, a.id)}>Add grade</Button>
+                : isWaitingForGrade(a) ? <Button size="small" icon="edit" onClick={() => onOpen(book.id, a.id)}>Add grade</Button>
                 : "Not yet"}
             </dd>
           </>
