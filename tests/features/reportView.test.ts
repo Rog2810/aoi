@@ -4,7 +4,7 @@ import type { Category, MissedSession, Project, Session } from "../../src/core/m
 import { emptySnapshot, type Snapshot } from "../../src/core/snapshot";
 import { minutesWorked } from "../../src/core/worked";
 import {
-  blockLabel, categoryLooks, categoryTimes, firstWeek, lifetime, moveSpot, NO_CATEGORY, sessionText, shortTime, timeAxis, weekReport,
+  blockLabel, categoryLooks, categoryTimes, firstWeek, groupTimes, lifetime, moveSpot, NO_GROUP, sessionText, shortTime, tagLooks, timeAxis, weekReport,
 } from "../../src/features/report/view";
 import { ok, session, task } from "../core/helpers";
 
@@ -108,7 +108,7 @@ describe("categories", () => {
 
   it("counts a task with two under its first, so the categories add up to the total", () => {
     const times = categoryTimes(s, monday);
-    expect(times).toEqual([{ id: "school", minutes: 100 }, { id: "work", minutes: 30 }, { id: NO_CATEGORY, minutes: 15 }]);
+    expect(times).toEqual([{ id: "school", minutes: 100 }, { id: "work", minutes: 30 }, { id: NO_GROUP, minutes: 15 }]);
     expect(times.reduce((n, t) => n + t.minutes, 0)).toBe(report(s).week.minutes);
   });
 
@@ -117,7 +117,7 @@ describe("categories", () => {
     expect(r.days.slice(0, 2).map((d) => d.blocks.map((b) => b.title))).toEqual([["essay"], ["Website"]]);
     expect(r.week).toMatchObject({ minutes: 100, finished: 2, missed: 0 });
     expect(report(s, monday, "work").week).toMatchObject({ minutes: 30, missed: 1 });
-    expect(report(s, monday, NO_CATEGORY).week.minutes).toBe(15);
+    expect(report(s, monday, NO_GROUP).week.minutes).toBe(15);
   });
 
   it("averages a category over the same days as everything", () => {
@@ -126,7 +126,7 @@ describe("categories", () => {
 
   it("moves on to the second category, or none, when the first is deleted", () => {
     const gone = { ...s, categories: [cats[0]] };
-    expect(categoryTimes(gone, monday)).toEqual([{ id: "school", minutes: 130 }, { id: NO_CATEGORY, minutes: 15 }]);
+    expect(categoryTimes(gone, monday)).toEqual([{ id: "school", minutes: 130 }, { id: NO_GROUP, minutes: 15 }]);
   });
 
   it("lists a category without time, but no category only when it has been used", () => {
@@ -136,6 +136,43 @@ describe("categories", () => {
   it("gives each one different letters", () => {
     const looks = categoryLooks([category("1", 1, "School"), category("2", 2, "Science"), category("3", 3, "S"), category("4", 4, "🎨 Art"), category("5", 5, "🎨")]);
     expect([...looks.values()].map((l) => l.code)).toEqual(["SC", "SI", "S3", "AR", "5", "–"]);
+  });
+});
+
+describe("tags", () => {
+  const tag = (id: string, order: number) => ({ id, ...stamp, name: id, order });
+  const s = snap({
+    tags: [tag("reading", 1), tag("focus", 2), tag("unused", 3)],
+    tasks: [task("both", { tagIds: ["focus", "reading"] }), task("read", { tagIds: ["reading", "deleted"] }), task("plain")],
+    sessions: [done("a", "both", monday, 30), done("b", "read", monday, 20), done("c", "plain", "2026-12-08", 10), done("old", "both", "2026-12-01", 60)],
+    missed: [missed("m", "both", monday)],
+  });
+  const byTag = (filter: string | null) => weekReport(s, monday, today, filter, "tags");
+
+  it("counts a task in full under each of its tags, but once in the total", () => {
+    expect(groupTimes(s, monday, "tags")).toEqual([{ id: "reading", minutes: 50 }, { id: "focus", minutes: 30 }, { id: "unused", minutes: 0 }, { id: NO_GROUP, minutes: 10 }]);
+    expect(byTag(null).week.minutes).toBe(60);
+  });
+
+  it("shows one tag on its own, in that tag's colour", () => {
+    expect(byTag("reading").week).toMatchObject({ minutes: 50, finished: 2, missed: 1 });
+    expect(byTag("reading").days[0].blocks.map((b) => b.group)).toEqual(["reading", "reading"]);
+    expect(byTag(NO_GROUP).week.minutes).toBe(10);
+    expect(lifetime(s, today, "focus", "tags")).toMatchObject({ daysWorked: 2, bestWeek: { from: "2026-11-30", minutes: 60 } });
+  });
+
+  it("colours a block by its first tag when everything shows, and names the tags that still exist", () => {
+    const blocks = byTag(null).days.flatMap((d) => d.blocks);
+    expect(blocks.map((b) => [b.group, b.groupNames])).toEqual([["focus", "focus, reading"], ["reading", "reading"], [NO_GROUP, "No tag"]]);
+  });
+
+  it("gives each tag a colour and letters, the colours repeating after eight", () => {
+    const looks = tagLooks(Array.from({ length: 9 }, (_, i) => tag(`tag ${i}`, i)));
+    const all = [...looks.values()].slice(0, 9);
+    expect(all[8].color).toBe(all[0].color);
+    expect(new Set(all.slice(0, 8).map((l) => l.color)).size).toBe(8);
+    expect(new Set(all.map((l) => l.code)).size).toBe(9);
+    expect(looks.get(NO_GROUP)?.name).toBe("No tag");
   });
 });
 
@@ -172,7 +209,7 @@ describe("closed and deleted tasks", () => {
   });
   it("still counts a session whose task is missing", () => {
     const r = report(snap({ sessions: [done("a", "gone", monday, 25)] }));
-    expect(r.days[0].blocks[0]).toMatchObject({ title: "Deleted task", category: NO_CATEGORY, minutes: 25 });
+    expect(r.days[0].blocks[0]).toMatchObject({ title: "Deleted task", group: NO_GROUP, minutes: 25 });
   });
 });
 
@@ -207,7 +244,7 @@ describe("the chart", () => {
 
   it("writes times briefly, and a block in full", () => {
     expect([0, 45, 60, 65, 150].map(shortTime)).toEqual(["0m", "45m", "1h", "1h 05", "2h 30"]);
-    const block = { sessionId: "a", title: "Essay", number: 2, minutes: 45, sessionMinutes: 45, finished: true, category: "school", categoryNames: "School, Work" };
+    const block = { sessionId: "a", title: "Essay", number: 2, minutes: 45, sessionMinutes: 45, finished: true, group: "school", groups: ["school"], groupNames: "School, Work" };
     expect(blockLabel(block, monday)).toMatch(/: 45 min, Essay\. Session 2\. School, Work\.$/);
     expect(sessionText({ ...block, finished: false })).toBe("Session 2, not finished yet");
     expect(sessionText({ ...block, sessionMinutes: 75 })).toBe("Session 2, 45 of 75 min (the rest on another day)");
