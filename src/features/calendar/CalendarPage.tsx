@@ -1,12 +1,12 @@
 "use client";
-import { useDeferredValue, useState } from "react";
+import { useDeferredValue, useEffect, useState } from "react";
 import { allEvents } from "@/core/classTimes";
 import { weekStartOf } from "@/core/day";
 import type { DateKey, ID } from "@/core/model";
 import EventDetail from "@/features/events/EventDetail";
 import TaskDetail from "@/features/tasks/TaskDetail";
 import { useTaskActions } from "@/features/tasks/useTaskActions";
-import { monthTitle, shiftMonth } from "@/features/home/view";
+import { monthInUrl, monthTitle, shiftMonth } from "@/features/home/view";
 import { nowMinute } from "@/features/timebox/view";
 import { addDays } from "@/lib/dates";
 import { useClock, useSnapshot } from "@/store/react";
@@ -50,6 +50,11 @@ export default function CalendarPage() {
   const { say, toast } = useToast();
   const actions = useTaskActions(snap, clock?.today, say);
   usePageGuide(view === "month" ? MONTH_GUIDE : WEEK_GUIDE);
+  // "/calendar?month=2027-03" (from the month's name on Home) opens that month.
+  useEffect(() => {
+    const m = monthInUrl(window.location.search);
+    if (m) setShown(m);
+  }, []);
 
   const month = shown ?? clock?.today.slice(0, 7) ?? "";
   // Clicking through months quickly updates the title at once; the grid only draws the month you land on.

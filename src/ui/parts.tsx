@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import Link from "next/link";
 import { Icon, type IconName } from "./icons";
 import { EXIT_MS, LEAVING } from "./useExit";
 import s from "./ui.module.css";
@@ -21,8 +22,11 @@ export function Button({ variant = "plain", size = "normal", icon, className, ch
 }
 
 /** The widget plate: tick, title, count, hairline, then any actions on the right. */
-export function Panel({ title, id, count, actions, decor, delay, className, style, guide, children }: {
-  title: string; id: string; count?: ReactNode; actions?: ReactNode; decor?: boolean; delay?: number; className?: string; style?: CSSProperties;
+export function Panel({ title, href, id, count, actions, decor, delay, className, style, guide, children }: {
+  title: string; id: string; count?: ReactNode; actions?: ReactNode;
+  /** Makes the title a link to the page this widget belongs to. */
+  href?: string;
+  decor?: boolean; delay?: number; className?: string; style?: CSSProperties;
   /** Marks the panel as a stop of the page's ⓘ guide (see guide.tsx). */
   guide?: string;
   children: ReactNode;
@@ -31,7 +35,7 @@ export function Panel({ title, id, count, actions, decor, delay, className, styl
     <section className={cx(s.panel, className)} aria-labelledby={id} data-guide={guide} style={{ ...style, ...(delay ? ({ "--delay": `${delay}ms` } as CSSProperties) : {}) }}>
       <div className={s.head}>
         <span className={s.tick} aria-hidden="true" />
-        <h2 className={s.title} id={id}>{title}</h2>
+        <h2 className={s.title} id={id}>{href ? <Link href={href} className={s.titleLink}>{title}</Link> : title}</h2>
         {count !== undefined && <span className={s.count}>{count}</span>}
         <span className={s.rule} aria-hidden="true" />
         {actions}
