@@ -85,23 +85,47 @@ export function weekdayNames(weekStart: 0 | 1): string[] {
 /* ---------------------------------------------------------------- agenda: events */
 
 export interface AgendaEvent { key: string; event: ShownEvent; date: DateKey }
+/** All classes as one entry: the next lecture, lab or tutorial of each, soonest first. */
+export interface AgendaClasses { key: "classes"; classes: AgendaEvent[] }
 
-/** How many events the agenda lists at first, and how many more each time its end comes near. Taller than any panel, so it can scroll. */
+/** How many entries the agenda lists at first, and how many more each time its end comes near. Taller than any panel, so it can scroll. */
 export const AGENDA_STEP = 50;
 
+const bySoonest = (a: AgendaEvent, b: AgendaEvent) => a.date.localeCompare(b.date) || a.event.startMinute - b.event.startMinute;
+
+/** The next time each class meets, soonest first. One that has already started isn't next any more, and a class that is over has none. */
+export function nextClasses(snap: Snapshot, today: DateKey, nowMin: number): AgendaEvent[] {
+  const next = new Map<ID, AgendaEvent>();
+  for (const event of allEvents(snap)) {
+    if (!event.fromClass) continue;
+    // Two, in case today's has started.
+    const date = nextOccurrences(event, today, 2).find((d) => d !== today || event.startMinute > nowMin);
+    if (!date) continue;
+    const found = { key: `${event.id}@${date}`, event, date };
+    const best = next.get(event.fromClass.id);
+    if (!best || bySoonest(found, best) < 0) next.set(event.fromClass.id, found);
+  }
+  return [...next.values()].sort(bySoonest);
+}
+
 /**
- * The next `count` event occurrences from today on, in time order, however far ahead they are. Today's that have
- * already ended are left out. It needs a count because an event that repeats forever has no last occurrence.
+ * The next `count` entries from today on, in time order, however far ahead they are. Today's events that have already
+ * ended are left out. It needs a count because an event that repeats forever has no last occurrence. Classes are one
+ * entry, placed where the soonest of them falls, so that a term of lectures doesn't bury everything else.
  */
-export function upcomingEvents(snap: Snapshot, today: DateKey, nowMin: number, count: number): AgendaEvent[] {
-  return allEvents(snap)
+export function upcomingEvents(snap: Snapshot, today: DateKey, nowMin: number, count: number): (AgendaEvent | AgendaClasses)[] {
+  const own = allEvents(snap)
+    .filter((event) => !event.fromClass)
     .flatMap((event) =>
       // One extra, in case today's has ended.
       nextOccurrences(event, today, count + 1)
         .filter((date) => date !== today || event.endMinute > nowMin)
         .map((date) => ({ key: `${event.id}@${date}`, event, date })))
-    .sort((a, b) => a.date.localeCompare(b.date) || a.event.startMinute - b.event.startMinute)
-    .slice(0, count);
+    .sort(bySoonest);
+  const classes = nextClasses(snap, today, nowMin);
+  if (classes.length === 0) return own.slice(0, count);
+  const before = own.filter((e) => bySoonest(e, classes[0]) <= 0).length;
+  return [...own.slice(0, before), { key: "classes" as const, classes }, ...own.slice(before)].slice(0, count);
 }
 
 /** The day of an agenda event. One about a year away or more also names the year, so it can't be taken for this year's. */
