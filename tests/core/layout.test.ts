@@ -19,15 +19,27 @@ describe("moving", () => {
     expect(box(moveWidget(l, "a", { x: 10, y: 5 }, { x: 12, y: 6 }, min), "a")).toEqual([10, 5, 6, 6]);
     expect(box(moveWidget(l, "a", { x: 40, y: -5 }, { x: 23, y: 0 }, min), "a")).toEqual([COLS - 6, 0, 6, 6]);
   });
-  it("swaps places and sizes when dropped on another widget", () => {
+  it("swaps places when dropped on another widget, each keeping its size", () => {
     const l = [p("a", 0, 0, 12, 16), p("b", 12, 0, 6, 8)];
     const next = moveWidget(l, "a", { x: 8, y: 0 }, { x: 14, y: 2 }, min);
-    expect(box(next, "a")).toEqual([12, 0, 6, 8]);
-    expect(box(next, "b")).toEqual([0, 0, 12, 16]);
+    expect(box(next, "a")).toEqual([6, 0, 12, 16]);
+    expect(box(next, "b")).toEqual([0, 0, 6, 8]);
+    const stacked = nudgeWidget([p("a", 0, 0, 8, 10), p("b", 0, 10, 8, 6)], "a", 0, 1, min);
+    expect(box(stacked, "a")).toEqual([0, 6, 8, 10]);
+    expect(box(stacked, "b")).toEqual([0, 0, 8, 6]);
+  });
+  it("trims a swap on a full page instead of handing over the other's size", () => {
+    // "Same as Home": the calendar and the agenda change places.
+    const l = [p("cal", 0, 0, 12, 10), p("ses", 0, 10, 6, 6), p("rem", 6, 10, 6, 6), p("age", 12, 0, 6, 16), p("tb", 18, 0, 6, 16)];
+    const next = moveWidget(l, "cal", { x: 9, y: 3 }, { x: 15, y: 8 }, min);
+    expect(box(next, "cal")).toEqual([6, 0, 12, 10]);
+    expect(box(next, "age")).toEqual([0, 0, 6, 10]);
+    expect(next!.filter((x) => ["ses", "rem", "tb"].includes(x.widget))).toEqual([l[1], l[2], l[4]]);
   });
   it("refuses a swap that would make either one too small", () => {
-    const l = [p("a", 0, 0, 12, 16), p("b", 12, 0, 6, 8)];
-    expect(moveWidget(l, "a", { x: 8, y: 0 }, { x: 14, y: 2 }, (id) => (id === "a" ? { w: 8, h: 4 } : { w: 4, h: 4 }))).toBeNull();
+    const l = [p("a", 0, 0, 6, 16), p("b", 6, 0, 6, 8), p("c", 6, 8, 6, 8)];
+    expect(moveWidget(l, "a", { x: 6, y: 0 }, { x: 8, y: 2 }, min)).not.toBeNull();
+    expect(moveWidget(l, "a", { x: 6, y: 0 }, { x: 8, y: 2 }, (id) => (id === "a" ? { w: 4, h: 9 } : { w: 4, h: 4 }))).toBeNull();
   });
   it("is trimmed to fit a gap, but not below its minimum", () => {
     const l = [p("a", 0, 0, 8, 6), p("b", 8, 0, 8, 16)];
@@ -87,7 +99,7 @@ describe("adding", () => {
   });
 });
 
-it("whatever you do, widgets never overlap, leave the page or get too small", () => {
+it("whatever you do, widgets never overlap, leave the page or get too small, and moving never makes one bigger", () => {
   // A fixed sequence of pseudo-random moves, so a failure can be repeated.
   let seed = 7;
   const rnd = (n: number) => (seed = (seed * 48271) % 2147483647) % n;
@@ -99,6 +111,7 @@ it("whatever you do, widgets never overlap, leave the page or get too small", ()
   for (let i = 0; i < 6000; i++) {
     const id = names[rnd(6)];
     const at = { x: rnd(COLS), y: rnd(ROWS) };
+    const kind = rnd(6);
     const next = [
       () => addWidget(list, id, { w: 10, h: 8 }, minOf),
       () => dropWidget(list, id, { w: 10, h: 8 }, at, minOf),
@@ -106,11 +119,13 @@ it("whatever you do, widgets never overlap, leave the page or get too small", ()
       () => nudgeWidget(list, id, rnd(3) - 1, rnd(3) - 1, minOf),
       () => resizeWidget(list, id, sides[rnd(4)], rnd(30) - 3, minOf),
       () => (rnd(4) ? null : list.filter((x) => x.widget !== id)),
-    ][rnd(6)]();
+    ][kind]();
     if (!next) continue;
     if (next.length !== list.length || next.some((x, n) => x.x !== list[n].x || x.y !== list[n].y || x.w !== list[n].w || x.h !== list[n].h)) changes++;
     const small = next.some((x) => x.w < minOf(x.widget).w || x.h < minOf(x.widget).h);
-    if (small || layoutProblem(next)) throw new Error(`Step ${i}: ${JSON.stringify({ list, next })}`);
+    const moved = kind === 2 || kind === 3;
+    const grown = moved && next.some((x, n) => x.w > list[n].w || x.h > list[n].h);
+    if (small || grown || layoutProblem(next)) throw new Error(`Step ${i}: ${JSON.stringify({ list, next })}`);
     list = next;
   }
   expect(changes).toBeGreaterThan(1000);

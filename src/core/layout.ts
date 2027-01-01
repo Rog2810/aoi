@@ -68,15 +68,60 @@ function settle(box: Box, others: Box[], at: Cell, min: Size): Box | null {
   return fits(cut, min) ? cut : null;
 }
 
-/** Swaps the places (and sizes) of two widgets. */
+/** `box`, stretched into the free space around it, up to `size`. It starts on free cells and stays on the page. */
+function regrow(box: Box, size: Size, others: Box[]): Box {
+  const free = (b: Box) => b.x >= 0 && b.y >= 0 && b.x + b.w <= COLS && b.y + b.h <= ROWS && !others.some((o) => hit(b, o));
+  let b = box;
+  for (;;) {
+    const next = [
+      ...(b.w < size.w ? [{ ...b, w: b.w + 1 }, { ...b, x: b.x - 1, w: b.w + 1 }] : []),
+      ...(b.h < size.h ? [{ ...b, h: b.h + 1 }, { ...b, y: b.y - 1, h: b.h + 1 }] : []),
+    ].find(free);
+    if (!next) return b;
+    b = next;
+  }
+}
+
+/** Where two widgets side by side (or one above the other) go when they change order along that line. */
+function reorder(a: Box, b: Box, axis: "x" | "y"): [Box, Box] | null {
+  const [at, len, from, span] = axis === "x" ? (["x", "w", "y", "h"] as const) : (["y", "h", "x", "w"] as const);
+  if (b[at] + b[len] <= a[at]) {
+    const turned = reorder(b, a, axis);
+    return turned && [turned[1], turned[0]];
+  }
+  if (a[at] + a[len] > b[at]) return null;
+  const short = Math.min(a[span], b[span]);
+  return [
+    { ...a, [at]: b[at] + b[len] - a[len], [from]: b[from], [span]: short },
+    { ...b, [at]: a[at], [from]: a[from], [span]: short },
+  ];
+}
+
+/**
+ * Swaps the places of two widgets. Each keeps its own size where there is room and is trimmed where there isn't, but
+ * never grows: a bigger size could be one that pulling its edges can't reach.
+ */
 function swap(list: PlacedWidget[], a: PlacedWidget, b: PlacedWidget, minOf: MinOf): PlacedWidget[] | null {
-  if (!fits(b, minOf(a.widget)) || !fits(a, minOf(b.widget))) return null;
-  return put(put(list, a.widget, b), b.widget, a);
+  const rest = list.filter((p) => p !== a && p !== b);
+  const both = { w: Math.min(a.w, b.w), h: Math.min(a.h, b.h) };
+  const ways = [reorder(a, b, "x"), reorder(a, b, "y"), [{ x: b.x, y: b.y, ...both }, { x: a.x, y: a.y, ...both }] as [Box, Box]];
+  let best: PlacedWidget[] | null = null;
+  let most = 0;
+  for (const way of ways) {
+    if (!way || rest.some((o) => hit(way[0], o) || hit(way[1], o))) continue;
+    const mine = regrow(way[0], a, [...rest, way[1]]);
+    const theirs = regrow(way[1], b, [...rest, mine]);
+    const room = mine.w * mine.h + theirs.w * theirs.h;
+    if (room <= most || !fits(mine, minOf(a.widget)) || !fits(theirs, minOf(b.widget))) continue;
+    best = put(put(list, a.widget, mine), b.widget, theirs);
+    most = room;
+  }
+  return best;
 }
 
 /**
  * Drags a widget so its top left corner is at `to`, with the pointer over the cell `at`. Over free space it lands
- * there, trimmed if the space is tight; over another widget the two swap places.
+ * there, trimmed if the space is tight; over another widget the two swap places. Moving never makes a widget bigger.
  */
 export function moveWidget(list: PlacedWidget[], widget: string, to: Cell, at: Cell, minOf: MinOf): PlacedWidget[] | null {
   const me = list.find((p) => p.widget === widget);
