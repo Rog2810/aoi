@@ -26,7 +26,7 @@ const full: Snapshot = {
     session("s3", "p", 1, { ownerType: "project" }),
   ],
   slots: [slot("s1", "2026-12-01", 1500, 1530)],
-  events: [{ id: "e", ...stamp, title: "Class", notes: "Room 2", date: "2026-12-02", startMinute: 540, endMinute: 600, recurrence: "weekly", repeatUntil: "2027-02-01", overlapPolicy: "exclusive", categoryIds: ["c"], tagIds: [] }],
+  events: [{ id: "e", ...stamp, title: "Class", notes: "Room 2", place: "Hall 101", date: "2026-12-02", startMinute: 540, endMinute: 600, recurrence: "weekly", repeatUntil: "2027-02-01", overlapPolicy: "exclusive", categoryIds: ["c"], tagIds: [] }],
   projects: [{ id: "p", ...stamp, title: "Portfolio", notes: "n", categoryIds: [], tagIds: ["g"], status: "paused", weeklyTargetMinutes: 120 }],
   reminders: [{ id: "r", ...stamp, title: "Plants", lastDoneDay: "2026-11-29", everyDays: 4, previousDoneDay: "2026-11-25" }],
   missed: [{ id: "m", ...stamp, sessionId: "s1", ownerType: "task", ownerId: "a", date: "2026-11-28", startMinute: 600, endMinute: 630, plannedMinutes: 30 }],

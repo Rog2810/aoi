@@ -72,6 +72,7 @@ export default function EventDetail({ event: e, snap, today, nowMinute, onClose,
         {repeating && <><dt>Stops</dt><dd>{e.repeatUntil ? `After ${longDate(e.repeatUntil)}` : "Never (no end date)"}</dd></>}
         <dt>{repeating ? "First day" : "Date"}</dt><dd>{longDate(e.date)}</dd>
         <dt>Time</dt><dd>{time}</dd>
+        {e.place && <><dt>Location</dt><dd className={s.place}>{e.place}</dd></>}
         <dt>Timebox</dt>
         <dd className={s.policy}>
           <Tag soft={e.overlapPolicy !== "exclusive"}>{e.overlapPolicy === "exclusive" ? "Exclusive" : "Parallel work"}</Tag>

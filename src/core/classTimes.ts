@@ -31,7 +31,7 @@ export function classEvents(c: ClassTimes): ShownEvent[] {
     return [{
       // The same id every time, on every device: Google Calendar knows an event by it.
       id: `${c.id}.${m.id}`, createdAt: c.createdAt, updatedAt: c.updatedAt, rev: c.rev,
-      title: meetingTitle(c.name, m), notes: m.place, date, startMinute: m.startMinute, endMinute: m.endMinute,
+      title: meetingTitle(c.name, m), place: m.place, date, startMinute: m.startMinute, endMinute: m.endMinute,
       recurrence: "weekly", repeatUntil: lastDay, overlapPolicy: "exclusive", categoryIds: [], tagIds: [], fromClass: { id: c.id, color: c.color },
     }];
   });

@@ -115,6 +115,8 @@ export type Recurrence = "never" | "daily" | "weekly" | "monthly";
 export interface CalendarEvent extends Base {
   title: string;
   notes?: string;
+  /** Where it is: a room, a building or an address. */
+  place?: string;
   date: DateKey; // first occurrence
   startMinute: number;
   endMinute: number;

@@ -39,7 +39,8 @@ describe("calendarFile", () => {
   });
 
   it("keeps commas, line breaks and made-up lines inside the text they belong to", () => {
-    const l = lines(file(event({ title: "Lab; room 1, 2 \\ 3", notes: "Bring:\r\ncoat\nEND:VEVENT" })));
+    const l = lines(file(event({ title: "Lab; room 1, 2 \\ 3", notes: "Bring:\r\ncoat\nEND:VEVENT", place: "1 Main St, Toronto" })));
+    expect(l).toContain("LOCATION:1 Main St\\, Toronto");
     expect(l).toContain("SUMMARY:Lab\\; room 1\\, 2 \\\\ 3");
     expect(l).toContain("DESCRIPTION:Bring:\\ncoat\\nEND:VEVENT");
     expect(l.filter((x) => x === "END:VEVENT")).toHaveLength(1);

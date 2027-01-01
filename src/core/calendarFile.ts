@@ -32,6 +32,7 @@ function eventLines(e: CalendarEvent, timeZone: string): string[] {
     `DTEND;TZID=${timeZone}:${local(e.date, e.endMinute)}`,
     ...(rule ? [rule] : []),
     `SUMMARY:${escape(e.title)}`,
+    ...(e.place ? [`LOCATION:${escape(e.place)}`] : []),
     ...(e.notes ? [`DESCRIPTION:${escape(e.notes)}`] : []),
     // Shown as busy, or as free when other work can go alongside it.
     `TRANSP:${e.overlapPolicy === "exclusive" ? "OPAQUE" : "TRANSPARENT"}`,

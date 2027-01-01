@@ -37,6 +37,7 @@ Reminders are for things without a deadline that come round again, like watering
 
 ### Events
 - Add one-off events, or ones that repeat daily, weekly or monthly, with an end date if you need one.
+- Give an event a location: a room, a building or an address. It shows with the event here, on the calendar and in the Timebox, and goes along to Google Calendar.
 - Choose whether an event blocks your time or lets you work alongside it.
 - Filter the list by category, or see only your classes.
 
@@ -199,7 +200,7 @@ Apple Calendar and others can subscribe to a private link to your events. It als
 In **Settings › Data › Calendar link**, choose **Set up**, then **Create link** and **Copy**, and add the link in the other app.
 
 - The app decides when it looks for changes. Google Calendar can take up to a day, so connect it directly instead. If you use both, your events show twice.
-- Anyone who has the link can read your events and their notes. If it gets out, choose **Replace link**. **Turn off** takes the events offline; signing out of Aoi doesn't.
+- Anyone who has the link can read your events, with their locations and notes. If it gets out, choose **Replace link**. **Turn off** takes the events offline; signing out of Aoi doesn't.
 - Times are in the time zone of the device that last changed your events.
 
 ## Your data

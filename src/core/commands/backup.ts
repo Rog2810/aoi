@@ -79,7 +79,7 @@ const CHECKS: { [K in Exclude<TableName, "meta">]: Checks<Tables[K]> } = {
   },
   slots: { ...base, sessionId: id, date: day, startMinute: number, endMinute: number },
   events: {
-    ...base, ...labels, title: text, notes: maybe(text), date: day, startMinute: number, endMinute: number, recurrence: oneOf("never", "daily", "weekly", "monthly"),
+    ...base, ...labels, title: text, notes: maybe(text), place: maybe(text), date: day, startMinute: number, endMinute: number, recurrence: oneOf("never", "daily", "weekly", "monthly"),
     repeatUntil: maybe(day), overlapPolicy: oneOf("exclusive", "allows-parallel-work"),
   },
   projects: { ...base, ...labels, title: text, notes: maybe(text), status: oneOf("active", "paused", "archived"), weeklyTargetMinutes: maybe(number) },

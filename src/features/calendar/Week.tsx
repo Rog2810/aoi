@@ -2,6 +2,7 @@
 import { Fragment, useMemo, useRef, type CSSProperties } from "react";
 import type { DateKey, ID } from "@/core/model";
 import type { Snapshot } from "@/core/snapshot";
+import { withPlace } from "@/features/events/view";
 import { weekdayNames } from "@/features/home/view";
 import { nowMinute, range } from "@/features/timebox/view";
 import { categoryColor, colorVar } from "@/ui/categories";
@@ -104,9 +105,9 @@ export default function Week({ snap, today, now, selected, active, onStep, onPic
           {days.map((d, i) => (
             <div key={d.date} className={cls(s.dayCol, d.date === selected && s.colSel)} style={{ gridColumn: i + 2 }} role="group" aria-label={longDate(d.date)}>
               {d.events.map((b) => (
-                <button key={b.id} type="button" className={cls(s.blk, s.event, b.parallel && s.parallel, size(b))} title={`${b.title}, ${range(b.start, b.end)}`}
+                <button key={b.id} type="button" className={cls(s.blk, s.event, b.parallel && s.parallel, size(b))} title={withPlace(`${b.title}, ${range(b.start, b.end)}`, b.event)}
                   style={place(b, b.event.fromClass ? colorVar(b.event.fromClass.color) : categoryColor(b.event.categoryIds, snap.categories))}
-                  aria-label={`${b.title}, ${range(b.start, b.end)}${b.parallel ? ", allows parallel work" : ""}. Open details.`} onClick={() => onOpenEvent(b.eventId)}>
+                  aria-label={`${b.title}, ${range(b.start, b.end)}${b.parallel ? ", allows parallel work" : ""}${b.event.place ? `, ${b.event.place}` : ""}. Open details.`} onClick={() => onOpenEvent(b.eventId)}>
                   <span className={s.bt}>{b.title}</span>
                   <span className={s.bm}>{range(b.start, b.end)}</span>
                 </button>

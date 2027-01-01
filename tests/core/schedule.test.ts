@@ -159,6 +159,13 @@ describe("events", () => {
     expect(s.events).toMatchObject([{ id, title: "Seminar 2", rev: 2 }]);
     expect(go(s, deleteEvent, { id }).events).toHaveLength(0);
   });
+  it("keeps a location without the spaces around it, clears it when emptied, and refuses one that is too long", () => {
+    let s = go(emptySnapshot(), saveEvent, input({ place: " Hall 101 " }));
+    expect(s.events[0].place).toBe("Hall 101");
+    s = go(s, saveEvent, { id: s.events[0].id, ...input({ place: " " }) });
+    expect(s.events[0].place).toBeUndefined();
+    expect(no(s, saveEvent, input({ place: "x".repeat(121) })).fields?.place).toMatch(/120 characters/);
+  });
   it("won't cover placed sessions when exclusive", () => {
     const s = go(base, scheduleSession, { sessionId: "a", date: "2026-12-08", startMinute: 600 });
     expect(no(s, saveEvent, input({ recurrence: "weekly" })).fields?.overlapPolicy).toMatch(/1 placed session/);
