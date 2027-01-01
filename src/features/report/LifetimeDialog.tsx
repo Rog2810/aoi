@@ -3,13 +3,13 @@ import type { DateKey } from "@/core/model";
 import type { Snapshot } from "@/core/snapshot";
 import { longDate, plural } from "@/ui/format";
 import { Dialog } from "@/ui/parts";
-import CategoryCode from "./CategoryCode";
-import { categoryTimes, lifetime, shortTime, weekRange, type Filter, type Looks, type Totals } from "./view";
+import GroupCode from "./GroupCode";
+import { groupTimes, lifetime, shortTime, weekRange, type Filter, type GroupBy, type Looks, type Totals } from "./view";
 import s from "./report.module.css";
 
-interface Props { snap: Snapshot; today: DateKey; all: Totals; looks: Looks; filter: Filter }
+interface Props { snap: Snapshot; today: DateKey; all: Totals; looks: Looks; filter: Filter; by: GroupBy }
 
-/** Everything about all time, opened from the Totals panel. It follows the category chosen on the page. */
+/** Everything about all time, opened from the Totals panel. It follows the category or tag chosen on the page. */
 export default function LifetimeDialog({ open, onClose, ...rest }: Props & { open: boolean; onClose: () => void }) {
   const of = rest.filter === null ? undefined : rest.looks.get(rest.filter)?.name;
   return (
@@ -21,9 +21,9 @@ export default function LifetimeDialog({ open, onClose, ...rest }: Props & { ope
 
 const time = (minutes: number | null) => (minutes === null ? "–" : shortTime(minutes));
 
-function Stats({ snap, today, all, looks, filter }: Props) {
-  const life = useMemo(() => lifetime(snap, today, filter), [snap, today, filter]);
-  const times = useMemo(() => categoryTimes(snap, null).filter((t) => t.minutes > 0).sort((a, b) => b.minutes - a.minutes), [snap]);
+function Stats({ snap, today, all, looks, filter, by }: Props) {
+  const life = useMemo(() => lifetime(snap, today, filter, by), [snap, today, filter, by]);
+  const times = useMemo(() => groupTimes(snap, null, by).filter((t) => t.minutes > 0).sort((a, b) => b.minutes - a.minutes), [snap, by]);
   const rows: { name: string; value: ReactNode; className?: string }[] = [
     { name: "Time worked", value: shortTime(all.minutes), className: s.main },
     { name: "Counted since", value: life.since ? longDate(life.since) : "–" },
@@ -42,13 +42,13 @@ function Stats({ snap, today, all, looks, filter }: Props) {
       </table>
       {filter === null && times.length > 0 && (
         <>
-          <h3 className={s.lifeTitle}>Time per category</h3>
+          <h3 className={s.lifeTitle}>Time per {by === "tags" ? "tag" : "category"}</h3>
           <ul className={s.lifeCats}>
             {times.map((t) => {
               const look = looks.get(t.id);
               return (
                 <li key={t.id} className={s.lifeCat}>
-                  <CategoryCode look={look} />
+                  <GroupCode look={look} />
                   <span className={s.catName}>{look?.name}</span>
                   <span className={s.catTime}>{shortTime(t.minutes)}</span>
                   <span className={s.share} aria-hidden="true"><span style={{ width: `${(t.minutes / all.minutes) * 100}%`, background: look?.color }} /></span>
