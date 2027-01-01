@@ -7,6 +7,7 @@ import { useClock, useSnapshot } from "@/store/react";
 import { usePageGuide, type GuideStep } from "@/ui/guide";
 import { Button, Panel, Tabs } from "@/ui/parts";
 import CategoriesPanel from "./CategoriesPanel";
+import LifetimeDialog from "./LifetimeDialog";
 import TotalsPanel from "./TotalsPanel";
 import { categoryLooks, categoryTimes, firstWeek, NO_CATEGORY, weekRange, weekReport, type Filter } from "./view";
 import WeekChart from "./WeekChart";
@@ -15,7 +16,7 @@ import s from "./report.module.css";
 
 const GUIDE: GuideStep[] = [
   { target: "report-week", title: "The week", body: "Each bar is a day and each block is one session, in its category's colour. Hover or tap a block to see what it was, or use the arrow keys. The dashed line is this week's daily average and the dotted line is your average for all time. List shows the same sessions in words." },
-  { target: "report-totals", title: "Totals", body: "The week next to all time, counted from the first day you worked on anything. Averages count days off as zero and leave out days still to come. The session average is the time worked divided by the sessions you worked on." },
+  { target: "report-totals", title: "Totals", body: "The week next to all time, counted from the first day you worked on anything. Averages count days off as zero and leave out days still to come. The session average is the time worked divided by the sessions you worked on. All-time stats opens more about all time: when it began, the days you worked, your best week and the time in each category." },
   { target: "report-categories", title: "Categories", body: "Click a category to see only its sessions and numbers, and Everything to go back. A task with two categories counts under its first one, so the times add up to the total." },
 ];
 
@@ -28,6 +29,7 @@ export default function ReportPage() {
   const [chosen, setChosen] = useState<Filter>(null);
   const [view, setView] = useState<"chart" | "list">("chart");
   const [hover, setHover] = useState<ID | null>(null);
+  const [lifetimeOpen, setLifetimeOpen] = useState(false);
   usePageGuide(GUIDE);
 
   const today = clock?.today;
@@ -78,10 +80,11 @@ export default function ReportPage() {
           <p className={s.note}>Averages count days off as zero and leave out days still to come.</p>
         </Panel>
         <div className={s.side}>
-          <TotalsPanel report={report} thisWeek={from === thisWeek} of={of} />
+          <TotalsPanel report={report} thisWeek={from === thisWeek} of={of} onLifetime={() => setLifetimeOpen(true)} />
           <CategoriesPanel times={times} looks={looks} filter={filter} onFilter={setChosen} onHover={setHover} />
         </div>
       </div>
+      <LifetimeDialog open={lifetimeOpen} onClose={() => setLifetimeOpen(false)} snap={snap!} today={today} all={report.all} looks={looks} filter={filter} />
     </div>
   );
 }

@@ -147,6 +147,32 @@ export function weekReport(snap: Snapshot, from: DateKey, today: DateKey, filter
   };
 }
 
+/** More about all time than fits beside the week: when it began, how many days had work, and the best week. */
+export interface Lifetime {
+  /** The first day anything was worked on, whatever the category: the averages count from here. Null when nothing was. */
+  since: DateKey | null;
+  days: number;
+  daysWorked: number;
+  /** `from` is the day the week starts on. The earlier week wins a tie. */
+  bestWeek: { from: DateKey; minutes: number } | null;
+}
+
+/** All time in more detail, for everything or for one category. The totals themselves are in `weekReport`. */
+export function lifetime(snap: Snapshot, today: DateKey, filter: Filter): Lifetime {
+  const ownerOf = ownerFinder(snap);
+  const everything = allWork(snap);
+  const since = earliest(everything.map((w) => w.date));
+  const work = everything.filter((w) => filter === null || ownerOf(w.session.ownerId).category === filter);
+  const byWeek = new Map<DateKey, number>();
+  for (const w of work) {
+    const from = weekStartOf(w.date, snap.settings.weekStart);
+    byWeek.set(from, (byWeek.get(from) ?? 0) + w.minutes);
+  }
+  let bestWeek: Lifetime["bestWeek"] = null;
+  for (const from of [...byWeek.keys()].sort()) if (!bestWeek || byWeek.get(from)! > bestWeek.minutes) bestWeek = { from, minutes: byWeek.get(from)! };
+  return { since, days: since ? Math.max(0, daysBetween(since, today) + 1) : 0, daysWorked: new Set(work.map((w) => w.date)).size, bestWeek };
+}
+
 /* ---------------------------------------------------------------- categories */
 
 /** How a category is drawn: its colour, and two letters so that colour is never the only clue. */
@@ -171,14 +197,14 @@ export function categoryLooks(categories: Category[]): Looks {
 
 export interface CategoryTime { id: ID; minutes: number }
 
-/** Each category's time in the week, in the user's order. "No category" is listed only if work without one was ever done. */
-export function categoryTimes(snap: Snapshot, from: DateKey): CategoryTime[] {
-  const to = addDays(from, 6);
+/** Each category's time in the week starting on `from`, or in all time when that is null, in the user's order. "No category" is listed only if work without one was ever done. */
+export function categoryTimes(snap: Snapshot, from: DateKey | null): CategoryTime[] {
+  const inRange = (date: DateKey) => from === null || (from <= date && date <= addDays(from, 6));
   const ownerOf = ownerFinder(snap);
   const times = new Map<ID, number>(snap.categories.map((c) => [c.id, 0]));
   for (const w of allWork(snap)) {
     const id = ownerOf(w.session.ownerId).category;
-    times.set(id, (times.get(id) ?? 0) + (from <= w.date && w.date <= to ? w.minutes : 0));
+    times.set(id, (times.get(id) ?? 0) + (inRange(w.date) ? w.minutes : 0));
   }
   return [...times].map(([id, minutes]) => ({ id, minutes }));
 }

@@ -4,7 +4,7 @@ import type { Category, MissedSession, Project, Session } from "../../src/core/m
 import { emptySnapshot, type Snapshot } from "../../src/core/snapshot";
 import { minutesWorked } from "../../src/core/worked";
 import {
-  blockLabel, categoryLooks, categoryTimes, firstWeek, moveSpot, NO_CATEGORY, sessionText, shortTime, timeAxis, weekReport,
+  blockLabel, categoryLooks, categoryTimes, firstWeek, lifetime, moveSpot, NO_CATEGORY, sessionText, shortTime, timeAxis, weekReport,
 } from "../../src/features/report/view";
 import { ok, session, task } from "../core/helpers";
 
@@ -136,6 +136,29 @@ describe("categories", () => {
   it("gives each one different letters", () => {
     const looks = categoryLooks([category("1", 1, "School"), category("2", 2, "Science"), category("3", 3, "S"), category("4", 4, "🎨 Art"), category("5", 5, "🎨")]);
     expect([...looks.values()].map((l) => l.code)).toEqual(["SC", "SI", "S3", "AR", "5", "–"]);
+  });
+});
+
+describe("all-time stats", () => {
+  const sessions = [done("old", "essay", "2026-12-01", 100), done("a", "essay", monday, 60), done("b", "shift", monday, 20), done("c", "shift", "2026-12-09", 20)];
+  const s = snap({ categories: cats, tasks, sessions });
+
+  it("says when it began, the days worked, and the best week, the earlier one on a tie", () => {
+    expect(lifetime(s, today, null)).toEqual({ since: "2026-12-01", days: 10, daysWorked: 3, bestWeek: { from: "2026-11-30", minutes: 100 } });
+  });
+
+  it("counts one category's work from the same first day as everything", () => {
+    expect(lifetime(s, today, "work")).toEqual({ since: "2026-12-01", days: 10, daysWorked: 2, bestWeek: { from: monday, minutes: 40 } });
+  });
+
+  it("adds the categories up to the all-time total", () => {
+    const times = categoryTimes(s, null);
+    expect(times).toEqual([{ id: "school", minutes: 160 }, { id: "work", minutes: 40 }]);
+    expect(times.reduce((n, t) => n + t.minutes, 0)).toBe(report(s).all.minutes);
+  });
+
+  it("is empty when nothing was ever worked", () => {
+    expect(lifetime(snap({}), today, null)).toEqual({ since: null, days: 0, daysWorked: 0, bestWeek: null });
   });
 });
 
