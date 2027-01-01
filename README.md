@@ -81,7 +81,7 @@ Reminders are for things without a deadline that come round again, like watering
 - Choose from eight themes, each in light and dark.
 - Set when your day ends and which day your week starts on.
 - Show or hide Classes.
-- Rename, recolour, reorder, merge or delete your categories, tags and task types.
+- Add, rename, recolour, reorder, merge or delete your categories, tags and task types.
 - Back up everything to a file, and restore it on any computer.
 - Send your events to Google Calendar as you change them, or show them in other calendar apps with a private link (see [Your events in Google Calendar](#your-events-in-google-calendar)).
 - Sign in to keep your devices in sync (see [Syncing between devices](#syncing-between-devices)).

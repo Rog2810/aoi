@@ -28,7 +28,7 @@ interface Props {
   onNotice: Notice;
 }
 
-/** Categories, tags and task types: one tab each, a card per label, and a box to add a new one. */
+/** Categories, tags and task types: one tab each, a box to add a new one, and a card per label. */
 export default function LabelsPanel({ snap, kind, onKind, selected, onOpen, askMerge, askDelete, onNotice }: Props) {
   const dispatch = useDispatch();
   const [name, setName] = useState("");
@@ -63,10 +63,17 @@ export default function LabelsPanel({ snap, kind, onKind, selected, onOpen, askM
         <Tabs<LabelKind> idBase="labels" label="Kind of label" value={kind} onChange={onKind}
           tabs={(["category", "tag", "type"] as const).map((k) => ({ id: k, label: KIND_WORDS[k].many, count: sortedLabels(snap, k).length }))} />
       </div>
+      {/* Above the list, so it stays in view however long the list or the page gets. */}
+      <form className={s.add} onSubmit={add} noValidate>
+        <Field label={`New ${words.one}`} id="label-new" error={error}>
+          {(p) => <input {...p} value={name} onChange={(e) => { setName(e.target.value); setError(undefined); }} placeholder={`New ${words.one}`} maxLength={40} />}
+        </Field>
+        <Button type="submit" variant="primary" icon="plus" style={{ marginTop: 16 }}>Add</Button>
+      </form>
       <p className={s.help}>{HELP[kind]}</p>
 
       <div id="labels-panel" role="tabpanel" aria-labelledby={`labels-tab-${kind}`} className={s.list} data-scroll="">
-        {labels.length === 0 && <p className={s.empty}>None yet. Add one below, or create them while filling in a task or event.</p>}
+        {labels.length === 0 && <p className={s.empty}>None yet. Add one above, or create them while filling in a task or event.</p>}
         {labels.map((x, i) => {
           const uses = usesText(labelUses(snap, kind, x.id));
           const cls = [s.row, kind !== "category" && s.noColor, x.id === selected && s.selected, x.id === dragId && s.dragging, x.id === overId && x.id !== dragId && s.dropTarget].filter(Boolean).join(" ");
@@ -101,13 +108,6 @@ export default function LabelsPanel({ snap, kind, onKind, selected, onOpen, askM
           );
         })}
       </div>
-
-      <form className={s.add} onSubmit={add} noValidate>
-        <Field label={`New ${words.one}`} id="label-new" error={error}>
-          {(p) => <input {...p} value={name} onChange={(e) => { setName(e.target.value); setError(undefined); }} placeholder={`New ${words.one}`} maxLength={40} />}
-        </Field>
-        <Button type="submit" variant="primary" icon="plus" style={{ marginTop: 16 }}>Add</Button>
-      </form>
     </Panel>
   );
 }
