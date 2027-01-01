@@ -13,7 +13,7 @@ import { EventMark } from "@/features/events/bits";
 import TaskRow from "@/features/tasks/TaskRow";
 import { byDue, sessionItems, taskBoard } from "@/features/tasks/view";
 import { toMarks } from "@/ui/SessionMarks";
-import { AGENDA_STEP, agendaDay, RECURRENCE_WORDS, upcomingEvents } from "./view";
+import { AGENDA_STEP, agendaDay, RECURRENCE_WORDS, upcomingEvents, type AgendaEvent } from "./view";
 import s from "./home.module.css";
 
 type Tab = "tasks" | "events";
@@ -46,6 +46,17 @@ export default memo(function Agenda({ snap, today, nowMinute, selected, onOpen, 
     const box = e.currentTarget;
     if (events.length === shown && box.scrollHeight - box.scrollTop - box.clientHeight < 600) setShown(shown + AGENDA_STEP);
   };
+
+  const eventRow = ({ key, event: e, date }: AgendaEvent) => (
+    <li key={key}>
+      <button type="button" className={`${s.ev} ${e.id === selectedEvent ? s.evSel : ""}`} onClick={() => onOpenEvent(e.id)}
+        aria-label={`${e.title}, ${agendaDay(date, today)} ${hm(e.startMinute)} to ${hm(e.endMinute)}. Open details.`}>
+        <span className={s.evTitle}><EventMark event={e} snap={snap} />{e.title}</span>
+        <span className={s.meta}>{agendaDay(date, today)} {hm(e.startMinute)}–{hm(e.endMinute)} · {RECURRENCE_WORDS[e.recurrence]}</span>
+        <span>{e.overlapPolicy === "exclusive" ? <Tag>Exclusive</Tag> : <Tag soft>Parallel work</Tag>}</span>
+      </button>
+    </li>
+  );
 
   return (
     <Panel title="Agenda" id="home-agenda" guide="agenda" style={{ gridArea: "agenda" }}
@@ -80,16 +91,22 @@ export default memo(function Agenda({ snap, today, nowMinute, selected, onOpen, 
           <p className={s.empty}>No events coming up.</p>
         ) : (
           <ul className={`${s.list} ${s.evList}`} data-scroll="drag" onScroll={onScroll}>
-            {events.map(({ key, event: e, date }) => (
-              <li key={key}>
-                <button type="button" className={`${s.ev} ${e.id === selectedEvent ? s.evSel : ""}`} onClick={() => onOpenEvent(e.id)}
-                  aria-label={`${e.title}, ${agendaDay(date, today)} ${hm(e.startMinute)} to ${hm(e.endMinute)}. Open details.`}>
-                  <span className={s.evTitle}><EventMark event={e} snap={snap} />{e.title}</span>
-                  <span className={s.meta}>{agendaDay(date, today)} {hm(e.startMinute)}–{hm(e.endMinute)} · {RECURRENCE_WORDS[e.recurrence]}</span>
-                  <span>{e.overlapPolicy === "exclusive" ? <Tag>Exclusive</Tag> : <Tag soft>Parallel work</Tag>}</span>
-                </button>
+            {events.map((row) => "classes" in row ? (
+              <li key={row.key}>
+                <ul className={s.evClasses} aria-label="Classes">
+                  {row.classes.map(({ key, event: e, date }, i) => (
+                    <li key={key}>
+                      <button type="button" className={`${s.evClass} ${e.id === selectedEvent ? s.evSel : ""}`} onClick={() => onOpenEvent(e.id)}
+                        aria-label={`${i === 0 ? "Next: " : ""}${e.title}, ${agendaDay(date, today)} ${hm(e.startMinute)} to ${hm(e.endMinute)}. Open details.`}>
+                        <EventMark event={e} snap={snap} />
+                        <span className={s.evClassName}>{i === 0 && "Next: "}{e.title}</span>
+                        <span className={s.meta}>{agendaDay(date, today)} {hm(e.startMinute)}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
               </li>
-            ))}
+            ) : eventRow(row))}
           </ul>
         )}
       </div>
