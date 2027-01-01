@@ -5,8 +5,9 @@ import type { CalendarEvent, DateKey, ID, Reminder, Task } from "@/core/model";
 import { minutesWorked, sessionsFinished } from "@/core/worked";
 import type { Snapshot } from "@/core/snapshot";
 import { addDays, daysBetween } from "@/lib/dates";
-import { occursOn } from "@/lib/events";
+import { nextOccurrences } from "@/lib/events";
 import { categoryColor } from "@/ui/categories";
+import { dayName } from "@/ui/format";
 import { byDue } from "@/features/tasks/view";
 import { eventsInDay, nowMinute, sessionsInDay } from "@/features/timebox/view";
 
@@ -93,19 +94,27 @@ export function weekdayNames(weekStart: 0 | 1): string[] {
 
 export interface AgendaEvent { key: string; event: ShownEvent; date: DateKey }
 
-/** Event occurrences from today for `days` days, in time order. Today's that have already ended are left out. */
-export function upcomingEvents(snap: Snapshot, today: DateKey, nowMin: number, days = 7): AgendaEvent[] {
-  const out: AgendaEvent[] = [];
-  for (let i = 0; i < days; i++) {
-    const date = addDays(today, i);
-    for (const e of allEvents(snap)) {
-      if (!occursOn(e, date)) continue;
-      if (i === 0 && e.endMinute <= nowMin) continue;
-      out.push({ key: `${e.id}@${date}`, event: e, date });
-    }
-  }
-  return out.sort((a, b) => a.date.localeCompare(b.date) || a.event.startMinute - b.event.startMinute);
+/** How many events the agenda lists at first, and how many more each time its end comes near. Taller than any panel, so it can scroll. */
+export const AGENDA_STEP = 50;
+
+/**
+ * The next `count` event occurrences from today on, in time order, however far ahead they are. Today's that have
+ * already ended are left out. It needs a count because an event that repeats forever has no last occurrence.
+ */
+export function upcomingEvents(snap: Snapshot, today: DateKey, nowMin: number, count: number): AgendaEvent[] {
+  return allEvents(snap)
+    .flatMap((event) =>
+      // One extra, in case today's has ended.
+      nextOccurrences(event, today, count + 1)
+        .filter((date) => date !== today || event.endMinute > nowMin)
+        .map((date) => ({ key: `${event.id}@${date}`, event, date })))
+    .sort((a, b) => a.date.localeCompare(b.date) || a.event.startMinute - b.event.startMinute)
+    .slice(0, count);
 }
+
+/** The day of an agenda event. One about a year away or more also names the year, so it can't be taken for this year's. */
+export const agendaDay = (date: DateKey, today: DateKey): string =>
+  daysBetween(today, date) > 330 ? `${dayName(date, today)} ${date.slice(0, 4)}` : dayName(date, today);
 
 export const RECURRENCE_WORDS: Record<CalendarEvent["recurrence"], string> = { never: "once", daily: "daily", weekly: "weekly", monthly: "monthly" };
 

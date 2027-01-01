@@ -13,6 +13,8 @@
 .grid > section { min-height: 0; }
 @media (max-width: 1200px) {
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; grid-auto-rows: minmax(360px, auto); height: auto; grid-template-areas: "cal cal" "agenda day" "session reminders"; }
+  /* Stacked panels grow with their contents and this list can go on forever, so here it scrolls at a fixed height. */
+  .grid .evList { flex: none; max-height: 480px; }
 }
 @media (max-width: 700px) {
   .grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "cal" "agenda" "session" "day" "reminders"; }

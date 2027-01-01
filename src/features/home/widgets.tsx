@@ -43,7 +43,7 @@ export const WIDGETS: Widget[] = [
     render: (p) => <MonthCalendar snap={p.snap} today={p.today} active={p.active} onHover={p.onHover} />,
   },
   {
-    id: "agenda", name: "Agenda", icon: "tasks", about: "Open tasks by due date, and the week's events.",
+    id: "agenda", name: "Agenda", icon: "tasks", about: "Open tasks by due date, and the events still to come.",
     size: { w: 6, h: 10 }, min: { w: 5, h: 6 },
     render: (p) => (
       <Agenda snap={p.snap} today={p.today} nowMinute={minuteNow(p)} selected={p.selected} onOpen={p.onOpen}
