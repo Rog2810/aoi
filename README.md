@@ -64,6 +64,7 @@ Reminders are for things without a deadline that come round again, like watering
 ### Report
 - See the time you worked each day of a week as a bar chart, with one coloured block for each session. Point at a block or tap it to see what it was.
 - Compare the week with all time: total, daily and session averages, sessions finished and missed, and your best day.
+- **All-time stats** opens the rest: when you started, how many days you worked, your best week, and the time in each category.
 - Go back through past weeks, look at one category on its own, or read the week as a list.
 
 ### Layouts
