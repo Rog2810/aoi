@@ -34,7 +34,7 @@ export function splitKey(key: SyncKey): { table: TableName; id: ID } {
   return { table: key.slice(0, at) as TableName, id: key.slice(at + 1) };
 }
 
-/** The settings that are about you and your days. The rest (theme, light or dark, open layout, last backup) belong to a device. */
+/** The settings that are about you and your days. The rest (theme, light or dark, open layout, layout used as Home, last backup) belong to a device. */
 const SHARED_SETTINGS = ["id", "dayEndMinute", "weekStart", "showClasses"] as const satisfies readonly (keyof Settings)[];
 const sharedSettings = (s: Partial<Settings>): Rec => {
   const all: Partial<Settings> = { ...DEFAULT_SETTINGS, ...s };

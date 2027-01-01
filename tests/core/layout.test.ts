@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { clearAllData, isEmptyData } from "../../src/core/commands/data";
-import { arrangeLayout, createLayout, deleteLayout, openLayout, renameLayout } from "../../src/core/commands/layouts";
-import { activeLayout, addWidget, COLS, dropWidget, layoutProblem, moveWidget, nudgeWidget, resizeWidget, ROWS, type Side } from "../../src/core/layout";
+import { arrangeLayout, createLayout, deleteLayout, openLayout, renameLayout, setHomeLayout } from "../../src/core/commands/layouts";
+import { activeLayout, addWidget, COLS, dropWidget, homeLayout, layoutProblem, moveWidget, nudgeWidget, resizeWidget, ROWS, type Side } from "../../src/core/layout";
 import type { PlacedWidget } from "../../src/core/model";
 import { emptySnapshot } from "../../src/core/snapshot";
 import { err, ok } from "./helpers";
@@ -147,6 +147,20 @@ describe("layouts", () => {
     s = ok(s, deleteLayout, { id: "focus" });
     expect(activeLayout(s)).toBeUndefined();
     expect(s.settings.layoutId).toBeNull();
+  });
+  it("one can take Home's place until it is taken back or deleted", () => {
+    const s = two();
+    expect(homeLayout(s)).toBeUndefined();
+    const home = ok(s, setHomeLayout, { id: "focus" });
+    expect(homeLayout(home)?.id).toBe("focus");
+    expect(activeLayout(home)?.id).toBe("review");
+    expect(homeLayout(ok(home, setHomeLayout, { id: null }))).toBeUndefined();
+    expect(homeLayout(ok(home, deleteLayout, { id: "review" }))?.id).toBe("focus");
+    const gone = ok(home, deleteLayout, { id: "focus" });
+    expect(gone.settings).toMatchObject({ homeLayoutId: null, layoutId: "review" });
+    expect(err(s, setHomeLayout, { id: "nope" }).error).toMatch(/no longer exists/);
+    // Deleted on another device: the setting still names it, but Home is the original one.
+    expect(homeLayout({ ...home, layouts: [] })).toBeUndefined();
   });
   it("are kept when all data is cleared, and don't count as data", () => {
     const s = ok(two(), clearAllData, undefined);

@@ -1,5 +1,10 @@
 "use client";
-import { Fragment } from "react";
+import { useRouter } from "next/navigation";
+import { Fragment, useMemo } from "react";
+import { openLayout } from "@/core/commands/layouts";
+import { homeLayout } from "@/core/layout";
+import LayoutView from "@/features/layouts/LayoutView";
+import { useDispatch } from "@/store/react";
 import { usePageGuide, type GuideStep } from "@/ui/guide";
 import { useDashboard } from "./useDashboard";
 import { HOME_WIDGETS, widgetById } from "./widgets";
@@ -14,11 +19,40 @@ const GUIDE: GuideStep[] = [
   { target: "reminders", title: "Reminders", body: "Things with no deadline that come round again. Each shows the days since you last did it: orange on the day it's due again, red once it's overdue. Press Done to reset it." },
 ];
 
-/** Home: the dashboard. Every widget reads the same snapshot, so they always agree. */
+/** The first stop when a layout has taken Home's place. Stops for widgets that aren't on it are left out. */
+const LAYOUT_STEP: GuideStep = { target: "layouts-page", title: "Your own Home", body: "This is one of your layouts. To change it, or to bring the original Home back, open Layouts from the menu." };
+
+/** Home: the dashboard, or the layout chosen to take its place. Every widget reads the same snapshot, so they always agree. */
 export default function HomePage() {
   const { props, overlays } = useDashboard();
-  usePageGuide(GUIDE);
+  const router = useRouter();
+  const dispatch = useDispatch();
+  const layout = props ? homeLayout(props.snap) : undefined;
+  const guide = useMemo(() => (layout ? [LAYOUT_STEP, ...GUIDE.filter((g) => layout.widgets.some((w) => w.widget === g.target))] : GUIDE), [layout]);
+  usePageGuide(guide);
   if (!props) return <p role="status">Loading…</p>;
+
+  if (layout) {
+    return (
+      <>
+        <h1 className="sr-only">Home</h1>
+        <LayoutView
+          key={layout.id}
+          layout={layout}
+          props={props}
+          editing={false}
+          onEdit={async () => {
+            await dispatch(openLayout, { id: layout.id });
+            router.push("/layouts");
+          }}
+          onDone={() => {}}
+          onDelete={() => {}}
+          onError={props.onError}
+        />
+        {overlays}
+      </>
+    );
+  }
 
   return (
     <>

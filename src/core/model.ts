@@ -259,6 +259,8 @@ export interface Settings {
   sound: boolean;
   /** The layout on show on the Layouts page. If it is null or gone, the first one shows. */
   layoutId: ID | null;
+  /** The layout Home shows instead of its own widgets. If it is null or gone, Home is the original one. */
+  homeLayoutId: ID | null;
   /** When the last backup file was made, or null if never. */
   lastBackupAt: Iso | null;
   /** Whether Classes is shown. Hiding it deletes nothing. */

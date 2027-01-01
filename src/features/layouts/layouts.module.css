@@ -2,6 +2,7 @@
 .page { display: flex; flex-direction: column; gap: 14px; height: calc(100dvh - var(--chrome)); min-height: 0; }
 .bar { flex: none; display: flex; align-items: center; gap: 8px; min-height: 36px; }
 .space { flex: 1; }
+.tools { flex: none; display: flex; gap: 8px; margin-left: auto; }
 .tabs { min-width: 0; overflow-x: auto; }
 .tabs [role="tab"] { flex: none; padding: 0 16px; }
 .name { flex: 0 1 240px; min-width: 120px; background: var(--panel); font-weight: 600; }
