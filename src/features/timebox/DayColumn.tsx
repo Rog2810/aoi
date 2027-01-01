@@ -223,7 +223,7 @@ export default function DayColumn({ snap, day, today, now, onDay, scrollerRef, c
               <div className={s.popActions}>
                 {evRecord?.fromClass
                   ? <Button size="small" icon="classes" onClick={() => router.push(classUrl(evRecord.fromClass!.id))}>Open in Classes</Button>
-                  : <Button size="small" icon="events" onClick={() => router.push(`/events?event=${evSel.eventId}`)}>Open in Events</Button>}
+                  : <Button size="small" icon="events" onClick={() => router.push(`/events?event=${evSel.eventId}&date=${evSel.date}`)}>Open in Events</Button>}
               </div>
             </div>
           )}

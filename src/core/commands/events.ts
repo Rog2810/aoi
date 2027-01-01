@@ -1,8 +1,9 @@
 import { addDays, isDateKey } from "../../lib/dates";
-import { occursOn } from "../../lib/events";
+import { fallsOn, isCancelled, occursOn } from "../../lib/events";
 import { ChangeBuilder } from "../changeset";
+import { allEvents } from "../classTimes";
 import { done, fail, stamp, todayOf, touch, type Command, type Ctx } from "../command";
-import type { CalendarEvent, ID, Recurrence, Slot } from "../model";
+import type { CalendarEvent, DateKey, ID, Recurrence, Slot } from "../model";
 import { DAY_MINUTES } from "./schedule";
 import { labelErrors } from "./tasks";
 
@@ -46,7 +47,7 @@ export function validateEvent(i: EventInput, ctx: Ctx): Record<string, string> {
  * Placed sessions from today on that an EXCLUSIVE event would cover on any of its days, earliest first.
  * A slot can run past midnight into the next calendar date (see Slot), so both dates are checked.
  */
-export function sessionsCovered(ctx: Ctx, e: Pick<CalendarEvent, "date" | "recurrence" | "repeatUntil" | "startMinute" | "endMinute" | "overlapPolicy">): Slot[] {
+export function sessionsCovered(ctx: Ctx, e: Pick<CalendarEvent, "date" | "recurrence" | "repeatUntil" | "cancelled" | "startMinute" | "endMinute" | "overlapPolicy">): Slot[] {
   if (e.overlapPolicy !== "exclusive") return [];
   const today = todayOf(ctx);
   const hits = (s: Slot) =>
@@ -66,7 +67,7 @@ export const saveEvent: Command<EventInput & { id?: ID }> = (ctx, { id, ...i }) 
   const fields = validateEvent(i, ctx);
   if (Object.keys(fields).length) return fail("Check the highlighted fields.", fields);
   const repeatUntil = i.recurrence === "never" ? undefined : i.repeatUntil || undefined;
-  const covered = sessionsCovered(ctx, { ...i, repeatUntil });
+  const covered = sessionsCovered(ctx, { ...i, repeatUntil, cancelled: existing?.cancelled });
   if (covered.length) {
     const msg = `This covers ${covered.length} placed session${covered.length === 1 ? "" : "s"}, the first on ${covered[0].date}. Move ${covered.length === 1 ? "it" : "them"} first, or allow parallel work.`;
     return fail(msg, { overlapPolicy: msg });
@@ -91,4 +92,32 @@ export const saveEvent: Command<EventInput & { id?: ID }> = (ctx, { id, ...i }) 
 export const deleteEvent: Command<{ id: ID }> = (ctx, { id }) => {
   if (!ctx.snap.events.some((e) => e.id === id)) return fail("That event no longer exists.");
   return done(new ChangeBuilder().del("events", id));
+};
+
+/**
+ * Marks one day of an event as cancelled, or as happening after all. It works on past and coming days alike, and on the
+ * times of classes too (`id` as allEvents gives it). A cancelled day is free on the timebox, so an exclusive event can't
+ * be brought back on a day when sessions were placed there since.
+ */
+export const setCancelled: Command<{ id: ID; date: DateKey; cancelled: boolean }> = (ctx, { id, date, cancelled }) => {
+  const event = allEvents(ctx.snap).find((e) => e.id === id);
+  if (!event) return fail("That event no longer exists.");
+  if (!isDateKey(date) || !fallsOn(event, date)) return fail("That event isn’t on that day.");
+  const b = new ChangeBuilder();
+  if (isCancelled(event, date) === cancelled) return done(b);
+  if (!cancelled) {
+    const covered = sessionsCovered(ctx, { ...event, date, recurrence: "never", cancelled: undefined });
+    if (covered.length) return fail(`You placed ${covered.length === 1 ? "a session" : `${covered.length} sessions`} at that time. Move ${covered.length === 1 ? "it" : "them"} first.`);
+  }
+  if (event.fromClass) {
+    const { id: classId, meetingId } = event.fromClass;
+    const c = ctx.snap.classes.find((x) => x.id === classId)!;
+    const rest = (c.cancelled ?? []).filter((x) => x.meetingId !== meetingId || x.date !== date);
+    const next = cancelled ? [...rest, { meetingId, date }].sort((x, y) => x.date.localeCompare(y.date) || x.meetingId.localeCompare(y.meetingId)) : rest;
+    return done(b.put("classes", { ...touch(c, ctx), cancelled: next.length ? next : undefined }));
+  }
+  const e = ctx.snap.events.find((x) => x.id === id)!;
+  const rest = (e.cancelled ?? []).filter((d) => d !== date);
+  const next = cancelled ? [...rest, date].sort() : rest;
+  return done(b.put("events", { ...touch(e, ctx), cancelled: next.length ? next : undefined }));
 };

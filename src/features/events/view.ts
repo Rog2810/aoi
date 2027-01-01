@@ -6,7 +6,7 @@ import { allEvents as everyEvent, type ShownEvent } from "@/core/classTimes";
 import type { CalendarEvent, CategoryColor, DateKey, ID } from "@/core/model";
 import type { Snapshot } from "@/core/snapshot";
 import { addDays, daysBetween } from "@/lib/dates";
-import { nextOccurrences, occursOn } from "@/lib/events";
+import { earlierDates, fallsOn, isCancelled, nextOccurrences } from "@/lib/events";
 import { namesOf } from "@/ui/categories";
 
 export const UPCOMING_DAYS = 14;
@@ -76,12 +76,12 @@ export function passesFilter(e: ShownEvent, filter: string[], snap: Pick<Snapsho
   return filter.some((f) => (f === NO_CATEGORY ? own.length === 0 : own.includes(f)));
 }
 
-export interface Occurrence { event: ShownEvent; date: DateKey; ended: boolean; now: boolean }
+export interface Occurrence { event: ShownEvent; date: DateKey; ended: boolean; now: boolean; cancelled: boolean }
 export interface UpcomingDay { date: DateKey; items: Occurrence[] }
 
 /**
  * Every occurrence in the next 14 days (today included), grouped by day, earliest first. Today's finished ones stay
- * (shown dimmed); `count` leaves them out.
+ * (shown dimmed), and so do cancelled ones; `count` leaves both out.
  */
 export function upcoming(snap: Snapshot, today: DateKey, nowMinute: number, filter: string[] = []): { days: UpcomingDay[]; count: number } {
   const events = everyEvent(snap).filter((e) => passesFilter(e, filter, snap));
@@ -90,10 +90,10 @@ export function upcoming(snap: Snapshot, today: DateKey, nowMinute: number, filt
   for (let i = 0; i < UPCOMING_DAYS; i++) {
     const date = addDays(today, i);
     const items = events
-      .filter((e) => occursOn(e, date))
+      .filter((e) => fallsOn(e, date))
       .sort((a, b) => a.startMinute - b.startMinute || a.endMinute - b.endMinute || a.title.localeCompare(b.title))
-      .map((event) => ({ event, date, ended: hasEnded(event, date, today, nowMinute), now: isNow(event, date, today, nowMinute) }));
-    count += items.filter((o) => !o.ended).length;
+      .map((event) => ({ event, date, ended: hasEnded(event, date, today, nowMinute), now: isNow(event, date, today, nowMinute), cancelled: isCancelled(event, date) }));
+    count += items.filter((o) => !o.ended && !o.cancelled).length;
     if (items.length) days.push({ date, items });
   }
   return { days, count };
@@ -105,33 +105,49 @@ export interface ListedEvent {
   next: DateKey | null;
   /** It happens only today, and today's has already finished. */
   endedToday: boolean;
+  /** The day it was cancelled, when nothing else is left of it: still to come for current ones, and the day itself for a past one-off. */
+  cancelled: DateKey | null;
 }
 export interface AllEvents { repeating: ListedEvent[]; oneOff: ListedEvent[]; past: ListedEvent[] }
 
 /**
  * Each event once: repeating ones, then one-off ones (both soonest first), then past ones (most recent first).
- * Anything with a day today or later is current; only events whose days are all before today are past.
+ * Anything with a day today or later is current, cancelled or not; only events whose days are all before today are past.
  */
 export function allEvents(snap: Snapshot, today: DateKey, nowMinute: number, filter: string[] = []): AllEvents {
   const listed = everyEvent(snap).filter((e) => passesFilter(e, filter, snap)).map((event): ListedEvent => {
     const soon = nextOccurrences(event, today, 2);
     const open = soon.filter((d) => !hasEnded(event, d, today, nowMinute));
-    return { event, next: open[0] ?? null, endedToday: soon.length > 0 && open.length === 0 };
+    return { event, next: open[0] ?? null, endedToday: soon.length > 0 && open.length === 0, cancelled: soon.length ? null : calledOff(event, today) };
   });
-  const sortKey = (x: ListedEvent) => x.next ?? (x.endedToday ? today : "9999-12-31");
+  const sortKey = (x: ListedEvent) => x.next ?? (x.endedToday ? today : x.cancelled ?? "9999-12-31");
   const bySoon = (a: ListedEvent, b: ListedEvent) =>
     sortKey(a).localeCompare(sortKey(b)) || a.event.startMinute - b.event.startMinute || a.event.title.localeCompare(b.event.title);
-  const current = listed.filter((x) => x.next || x.endedToday);
+  const isPast = (x: ListedEvent) => !x.next && !x.endedToday && !(x.cancelled && x.cancelled >= today);
+  const current = listed.filter((x) => !isPast(x));
   return {
     repeating: current.filter((x) => x.event.recurrence !== "never").sort(bySoon),
     oneOff: current.filter((x) => x.event.recurrence === "never").sort(bySoon),
-    past: listed.filter((x) => !x.next && !x.endedToday).sort((a, b) => lastDay(b.event).localeCompare(lastDay(a.event)) || a.event.title.localeCompare(b.event.title)),
+    past: listed.filter(isPast).sort((a, b) => lastDay(b.event).localeCompare(lastDay(a.event)) || a.event.title.localeCompare(b.event.title)),
   };
 }
 
 /** The next few days an event happens (finished ones today left out), for the details panel. */
 export function comingUp(e: CalendarEvent, today: DateKey, nowMinute: number, count = 4): DateKey[] {
   return nextOccurrences(e, today, count + 1).filter((d) => !hasEnded(e, d, today, nowMinute)).slice(0, count);
+}
+
+/** For an event with nothing left to come: the next day it would have been on, or a one-off's own day, if that was cancelled. Otherwise null. */
+export function calledOff(e: CalendarEvent, today: DateKey): DateKey | null {
+  const day = e.recurrence === "never" ? e.date : nextOccurrences({ ...e, cancelled: undefined }, today, 1)[0];
+  return day && isCancelled(e, day) ? day : null;
+}
+
+/** The dates the details panel lists, in order: the `later` next ones from today on, and the `earlier` ones before today. Cancelled ones are there too. `more` says whether there are others on either side. */
+export function panelDates(e: CalendarEvent, today: DateKey, earlier: number, later: number): { dates: DateKey[]; more: { earlier: boolean; later: boolean } } {
+  const before = earlierDates(e, today, earlier + 1);
+  const after = nextOccurrences({ ...e, cancelled: undefined }, today, later + 1);
+  return { dates: [...before.slice(0, earlier).reverse(), ...after.slice(0, later)], more: { earlier: before.length > earlier, later: after.length > later } };
 }
 
 /** The last day an event happened, for past events: its date, or its end date if it repeated. */

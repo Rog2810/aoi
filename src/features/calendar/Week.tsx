@@ -32,7 +32,7 @@ interface Props {
   onPick: (date: DateKey) => void;
   onToday: () => void;
   onOpenTask: (id: ID) => void;
-  onOpenEvent: (id: ID) => void;
+  onOpenEvent: (id: ID, date: DateKey) => void;
 }
 
 /** Seven days hour by hour: tasks due under each date, then events and Timebox sessions at their times. To look at; planning happens in the Timebox. */
@@ -107,7 +107,7 @@ export default function Week({ snap, today, now, selected, active, onStep, onPic
               {d.events.map((b) => (
                 <button key={b.id} type="button" className={cls(s.blk, s.event, b.parallel && s.parallel, size(b))} title={withPlace(`${b.title}, ${range(b.start, b.end)}`, b.event)}
                   style={place(b, b.event.fromClass ? colorVar(b.event.fromClass.color) : categoryColor(b.event.categoryIds, snap.categories))}
-                  aria-label={`${b.title}, ${range(b.start, b.end)}${b.parallel ? ", allows parallel work" : ""}${b.event.place ? `, ${b.event.place}` : ""}. Open details.`} onClick={() => onOpenEvent(b.eventId)}>
+                  aria-label={`${b.title}, ${range(b.start, b.end)}${b.parallel ? ", allows parallel work" : ""}${b.event.place ? `, ${b.event.place}` : ""}. Open details.`} onClick={() => onOpenEvent(b.eventId, b.date)}>
                   <span className={s.bt}>{b.title}</span>
                   <span className={s.bm}>{range(b.start, b.end)}</span>
                 </button>

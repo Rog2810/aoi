@@ -73,6 +73,7 @@ export const loadDemoData: Command<void> = (ctx) => {
       { id: `${chemistry}-lab`, kind: "lab", weekday: weekday(2), startMinute: time("14:00"), endMinute: time("17:00"), place: "Lab 3" },
       { id: `${chemistry}-tutorial`, kind: "tutorial", weekday: weekday(3), startMinute: time("13:00"), endMinute: time("13:50") },
     ],
+    cancelled: [{ meetingId: `${chemistry}-tutorial`, date: addDays(d0, 3) }],
     firstDay: addDays(d0, -30), lastDay: addDays(d0, 21),
     parts: [
       { id: part("labs"), name: "Lab reports", weight: 30, dropLowest: 1 },

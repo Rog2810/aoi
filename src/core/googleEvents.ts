@@ -1,5 +1,5 @@
 import { addDays, hm } from "../lib/dates";
-import { repeatRule } from "./calendarFile";
+import { everHappens, repeatRule, skippedDays } from "./calendarFile";
 import type { CalendarEvent, DateKey } from "./model";
 
 /** An event in the form Google Calendar's API takes. */
@@ -10,7 +10,7 @@ export interface GoogleEvent {
 
 /** All events for Google Calendar, at the times shown in Aoi in `timeZone`. The same events always give the same result. */
 export const googleEvents = (events: CalendarEvent[], timeZone: string): GoogleEvent[] =>
-  [...events].sort((a, b) => (a.id < b.id ? -1 : 1)).map((e) => {
+  events.filter(everHappens).sort((a, b) => (a.id < b.id ? -1 : 1)).map((e) => {
     const rule = repeatRule(e);
     const at = (date: DateKey, minute: number) => ({ dateTime: `${addDays(date, Math.floor(minute / 1440))}T${hm(minute)}:00`, timeZone });
     return {
@@ -21,7 +21,7 @@ export const googleEvents = (events: CalendarEvent[], timeZone: string): GoogleE
         location: e.place ?? "",
         start: at(e.date, e.startMinute),
         end: at(e.date, e.endMinute),
-        recurrence: rule ? [rule] : [],
+        recurrence: [rule, skippedDays(e, timeZone)].filter((x) => x !== null),
         // Shown as busy, or as free when other work can go alongside it.
         transparency: e.overlapPolicy === "exclusive" ? "opaque" : "transparent",
         status: "confirmed", // brings back one that was deleted there

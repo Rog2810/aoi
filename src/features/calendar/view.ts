@@ -8,7 +8,7 @@ import { calendarMonth, monthStart, shiftMonth, taskSpan, type CalendarCell } fr
 import { byDue } from "@/features/tasks/view";
 import { eventsInDay, sessionsInDay, type EventBlock, type SessionBlock } from "@/features/timebox/view";
 import { addDays } from "@/lib/dates";
-import { occursOn } from "@/lib/events";
+import { isCancelled, occursOn } from "@/lib/events";
 import { categoryColor } from "@/ui/categories";
 
 /** A Home calendar day plus its events. */
@@ -18,6 +18,8 @@ export interface DayDetail {
   /** Only filled in for today. */
   overdue: Task[];
   events: ShownEvent[];
+  /** Events that would be on this day, but were called off. */
+  cancelled: ShownEvent[];
   due: Task[];
   /** Running through the day, but not due on it. */
   running: Task[];
@@ -53,6 +55,7 @@ export function dayDetail(snap: Snapshot, date: DateKey, today: DateKey): DayDet
   return {
     overdue: date === today ? open.filter((t) => (t.dueDate < today)) : [],
     events: eventsOn(snap, date),
+    cancelled: allEvents(snap).filter((e) => isCancelled(e, date)).sort((a, b) => a.startMinute - b.startMinute),
     due: through.filter((t) => (t.dueDate === date)),
     running: through.filter((t) => (t.dueDate !== date)),
   };

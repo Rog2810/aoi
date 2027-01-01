@@ -266,7 +266,9 @@ export const updateClass: Command<ClassInput & { id: ID }> = (ctx, { id, ...i })
   if (Object.keys(fields).length) return fail("Check the highlighted fields.", fields);
 
   if (i.meetings?.some((m) => m.id && !existing.meetings?.some((x) => x.id === m.id))) return fail("One of the times no longer exists. Close this and try again.");
-  const saved = { ...touch(existing, ctx), ...details(i), ...saveTimes(ctx, i) };
+  const times = saveTimes(ctx, i);
+  const cancelled = existing.cancelled?.filter((x) => times.meetings?.some((m) => m.id === x.meetingId));
+  const saved = { ...touch(existing, ctx), ...details(i), ...times, cancelled: cancelled?.length ? cancelled : undefined };
   const covers = coversSessions(ctx, saved, existing);
   if (covers) return fail("Check the highlighted fields.", { meetings: covers });
 

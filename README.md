@@ -39,6 +39,7 @@ Reminders are for things without a deadline that come round again, like watering
 - Add one-off events, or ones that repeat daily, weekly or monthly, with an end date if you need one.
 - Give an event a location: a room, a building or an address. It shows with the event here, on the calendar and in the Timebox, and goes along to Google Calendar.
 - Choose whether an event blocks your time or lets you work alongside it.
+- Mark a single day of an event or class as cancelled, whether it was called off or will be. That frees its time in the Timebox and takes it out of Google Calendar, and you can restore it later.
 - Filter the list by category, or see only your classes.
 
 ### Calendar

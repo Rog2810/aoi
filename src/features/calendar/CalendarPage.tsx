@@ -22,7 +22,7 @@ import s from "./calendar.module.css";
 
 const VIEW_STEP: GuideStep = { target: "calendar-view", title: "Month or 7 days", body: "See the whole month, or one week hour by hour." };
 const LEGEND = "calendar-legend";
-const DAY_STEP: GuideStep = { target: "calendar-day", title: "The chosen day", body: "Its events, the tasks due, and the tasks running through it. Hover a task to light up its days, or click anything for its details. Open in Timebox plans that day." };
+const DAY_STEP: GuideStep = { target: "calendar-day", title: "The chosen day", body: "Its events, with cancelled ones apart, the tasks due, and the tasks running through it. Hover a task to light up its days, or click anything for its details. Open in Timebox plans that day." };
 const MONTH_GUIDE: GuideStep[] = [
   VIEW_STEP,
   { target: "calendar-month", title: "The month", body: "Click a day to see it on the right. With the keyboard, the arrow keys move between days and Page Up and Page Down change the month." },
@@ -46,7 +46,7 @@ export default function CalendarPage() {
   const [shown, setShown] = useState<string | null>(null);
   const [hover, setHover] = useState<ID | null>(null);
   // One side panel at a time: opening an event closes the task panel and the other way round.
-  const [open, setOpen] = useState<{ kind: "task" | "event"; id: ID } | null>(null);
+  const [open, setOpen] = useState<{ kind: "task" | "event"; id: ID; date?: DateKey } | null>(null);
   const { say, toast } = useToast();
   const actions = useTaskActions(snap, clock?.today, say);
   usePageGuide(view === "month" ? MONTH_GUIDE : WEEK_GUIDE);
@@ -63,6 +63,7 @@ export default function CalendarPage() {
   const task = open?.kind === "task" ? snap.tasks.find((t) => t.id === open.id) : undefined;
   const event = open?.kind === "event" ? allEvents(snap).find((e) => e.id === open.id) : undefined;
   const openTask = (id: ID) => setOpen({ kind: "task", id });
+  const openEvent = (id: ID, date: DateKey) => setOpen({ kind: "event", id, date });
   const close = () => setOpen(null);
   const pick = (date: DateKey) => setPicked(date === today ? null : date);
   const thisMonth = today.slice(0, 7);
@@ -107,16 +108,16 @@ export default function CalendarPage() {
             />
           ) : (
             <Week snap={snap} today={today} now={now} selected={selected} active={active} onStep={stepWeek} onPick={pickInWeek} onToday={goToday}
-              onOpenTask={openTask} onOpenEvent={(id) => setOpen({ kind: "event", id })} />
+              onOpenTask={openTask} onOpenEvent={openEvent} />
           )}
         </div>
         <div className={s.side}>
           <Legend snap={snap} view={view} />
-          <DayPanel snap={snap} date={selected} today={today} onOpenTask={openTask} onOpenEvent={(id) => setOpen({ kind: "event", id })} onHover={setHover} />
+          <DayPanel snap={snap} date={selected} today={today} onOpenTask={openTask} onOpenEvent={openEvent} onHover={setHover} />
         </div>
       </div>
       {task && <TaskDetail key={task.id} task={task} snap={snap} today={today} onClose={close} onOpen={openTask} actions={actions} onNotice={say} />}
-      {event && <EventDetail key={event.id} event={event} snap={snap} today={today} nowMinute={nowMinute(today, today, now) ?? 0} onClose={close} onNotice={say} />}
+      {event && <EventDetail key={`${event.id}@${open?.date}`} event={event} date={open?.date} snap={snap} today={today} nowMinute={nowMinute(today, today, now) ?? 0} onClose={close} onNotice={say} />}
       {actions.dialog}
       {toast}
     </div>
