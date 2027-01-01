@@ -2,13 +2,18 @@ import { describe, expect, it } from "vitest";
 import { emptySnapshot, type Snapshot } from "../../src/core/snapshot";
 import type { ReactElement } from "react";
 import { widgetById, type Widget } from "../../src/features/home/widgets";
-import { agendaDay, attention, calendarMonth, reminderCards, shiftMonth, taskSpan, todayRange, upcomingEvents, weekdayNames } from "../../src/features/home/view";
+import { agendaDay, attention, calendarMonth, calendarUrl, monthInUrl, reminderCards, shiftMonth, taskSpan, todayRange, upcomingEvents, weekdayNames } from "../../src/features/home/view";
 import { at, session, slot, task } from "../core/helpers";
 
 const today = "2026-12-01";
 const stamp = { createdAt: "2026-11-20T12:00:00.000Z", updatedAt: "2026-11-20T12:00:00.000Z", rev: 1 };
 
 describe("month calendar", () => {
+  it("links to its month on the Calendar page, and ignores a query that isn't a month", () => {
+    expect(monthInUrl(new URL(calendarUrl("2027-03"), "http://aoi").search)).toBe("2027-03");
+    for (const q of ["", "?month=", "?month=2027-13", "?month=march"]) expect(monthInUrl(q)).toBeNull();
+  });
+
   it("six weeks from the week start, with open tasks spanning creation to due date", () => {
     const s: Snapshot = {
       ...emptySnapshot(),

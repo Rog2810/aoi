@@ -4,7 +4,7 @@ import type { DateKey, ID } from "@/core/model";
 import type { Snapshot } from "@/core/snapshot";
 import { longDate, plural } from "@/ui/format";
 import { Button, Panel } from "@/ui/parts";
-import { calendarMonth, monthTitle, shiftMonth, weekdayNames } from "./view";
+import { calendarMonth, calendarUrl, monthTitle, shiftMonth, weekdayNames } from "./view";
 import s from "./home.module.css";
 
 const MAX_LINES = 4;
@@ -25,6 +25,7 @@ export default function MonthCalendar({ snap, today, active, onHover }: { snap: 
   return (
     <Panel
       title={title}
+      href={month === today.slice(0, 7) ? "/calendar" : calendarUrl(month)}
       id="home-cal"
       decor
       guide="calendar"
