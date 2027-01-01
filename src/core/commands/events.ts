@@ -6,9 +6,13 @@ import type { CalendarEvent, ID, Recurrence, Slot } from "../model";
 import { DAY_MINUTES } from "./schedule";
 import { labelErrors } from "./tasks";
 
+/** The longest location, in characters: enough for a full address. */
+export const MAX_PLACE = 120;
+
 export interface EventInput {
   title: string;
   notes?: string;
+  place?: string;
   date: string;
   startMinute: number;
   endMinute: number;
@@ -24,6 +28,7 @@ export interface EventInput {
 export function validateEvent(i: EventInput, ctx: Ctx): Record<string, string> {
   const e: Record<string, string> = {};
   if (!i.title.trim()) e.title = "Enter a title.";
+  if ((i.place?.trim().length ?? 0) > MAX_PLACE) e.place = `Keep the location to ${MAX_PLACE} characters.`;
   if (!isDateKey(i.date)) e.date = "Choose a date.";
   const whole = (m: number) => Number.isInteger(m) && m >= 0 && m <= DAY_MINUTES;
   if (!whole(i.startMinute)) e.startMinute = "Enter a start time.";
@@ -70,6 +75,7 @@ export const saveEvent: Command<EventInput & { id?: ID }> = (ctx, { id, ...i }) 
     ...(existing ? touch(existing, ctx) : { id: ctx.newId(), ...stamp(ctx) }),
     title: i.title.trim(),
     notes: i.notes?.trim() || undefined,
+    place: i.place?.trim() || undefined,
     date: i.date,
     startMinute: i.startMinute,
     endMinute: i.endMinute,

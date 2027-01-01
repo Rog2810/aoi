@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import type { DateKey, ID, Task } from "@/core/model";
 import type { Snapshot } from "@/core/snapshot";
 import { EventMark } from "@/features/events/bits";
-import { eventLabel } from "@/features/events/view";
+import { eventLabel, withPlace } from "@/features/events/view";
 import { categoryColor, namesOf } from "@/ui/categories";
 import { dayName, hm, longDate, plural, shortDate } from "@/ui/format";
 import { Button, CatMark, Panel } from "@/ui/parts";
@@ -38,8 +38,8 @@ export default function DayPanel({ snap, date, today, onOpenTask, onOpenEvent, o
         <Group label="Overdue" late>{d.overdue.map((t) => taskItem(t, shortDate(t.dueDate), true))}</Group>
         <Group label="Events">
           {d.events.map((e) => (
-            <Item key={e.id} left={`${hm(e.startMinute)}–${hm(e.endMinute)}`} title={e.title} mark={<EventMark event={e} snap={snap} />} sub={eventLabel(e, snap)}
-              label={`${e.title}, ${hm(e.startMinute)} to ${hm(e.endMinute)}. Open details.`} onOpen={() => onOpenEvent(e.id)} />
+            <Item key={e.id} left={`${hm(e.startMinute)}–${hm(e.endMinute)}`} title={e.title} mark={<EventMark event={e} snap={snap} />} sub={withPlace(eventLabel(e, snap), e)}
+              label={`${e.title}, ${hm(e.startMinute)} to ${hm(e.endMinute)}${e.place ? `, ${e.place}` : ""}. Open details.`} onOpen={() => onOpenEvent(e.id)} />
           ))}
         </Group>
         <Group label="Due">{d.due.map((t) => taskItem(t, t.dueTime ?? "Due"))}</Group>

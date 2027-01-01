@@ -18,6 +18,7 @@ export const googleEvents = (events: CalendarEvent[], timeZone: string): GoogleE
       body: {
         summary: e.title,
         description: e.notes ?? "",
+        location: e.place ?? "",
         start: at(e.date, e.startMinute),
         end: at(e.date, e.endMinute),
         recurrence: rule ? [rule] : [],

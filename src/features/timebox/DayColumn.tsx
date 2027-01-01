@@ -217,6 +217,7 @@ export default function DayColumn({ snap, day, today, now, onDay, scrollerRef, c
               <span className={s.popKind}>{evSel.parallel ? "Event · parallel work OK" : evRecord?.fromClass ? "Class" : "Exclusive event"}</span>
               <span className={s.popTitle}>{evSel.title}</span>
               <span className={s.meta}>{dayName(evSel.date, today)} {range(evSel.start, evSel.end)} · {duration(evSel.end - evSel.start)}</span>
+              {evRecord?.place && <span className={s.meta}>{evRecord.place}</span>}
               {evRecord && <span className={s.meta}>{ruleText(evRecord)}</span>}
               <span className={s.meta}>{evSel.parallel ? "Sessions can be placed over it." : "Sessions can't be placed over it."}</span>
               <div className={s.popActions}>

@@ -47,7 +47,7 @@ describe("when a class meets", () => {
     const s = start();
     const next = ok(s, updateClass, again(s, { name: "Cell Biology", meetings: s.classes[0].meetings!.map((m) => ({ ...m, weekday: m.weekday + 1, startMinute: 610 })) }));
     expect(googleEvents(allEvents(next), "America/Toronto").map((e) => e.id)).toEqual(googleEvents(allEvents(s), "America/Toronto").map((e) => e.id));
-    expect(googleEvents(allEvents(next), "America/Toronto")[0].body).toMatchObject({ summary: "Cell Biology lecture", description: "Hall 101", start: { dateTime: "2026-12-01T10:10:00" }, recurrence: ["RRULE:FREQ=WEEKLY;COUNT=3"] });
+    expect(googleEvents(allEvents(next), "America/Toronto")[0].body).toMatchObject({ summary: "Cell Biology lecture", description: "", location: "Hall 101", start: { dateTime: "2026-12-01T10:10:00" }, recurrence: ["RRULE:FREQ=WEEKLY;COUNT=3"] });
   });
   it("goes with the class, and with its last time", () => {
     const s = start();

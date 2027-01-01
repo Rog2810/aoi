@@ -12,7 +12,7 @@ import { Button, CatMark, Panel, Tabs, Tag, Toast } from "@/ui/parts";
 import EventDetail from "./EventDetail";
 import EventDialog from "./EventDialog";
 import { EventMark } from "./bits";
-import { allEvents, eventLabel, filterOptions, isCurrent, lastDay, ruleText, upcoming, UPCOMING_DAYS, type ListedEvent } from "./view";
+import { allEvents, eventLabel, filterOptions, isCurrent, lastDay, ruleText, upcoming, UPCOMING_DAYS, withPlace, type ListedEvent } from "./view";
 import s from "./events.module.css";
 
 type TabId = "upcoming" | "all";
@@ -108,9 +108,9 @@ export default function EventsPage() {
                   </div>
                   {d.items.map((o) => (
                     <button key={`${o.event.id}@${o.date}`} type="button" className={`${s.row} ${o.ended ? s.ended : ""} ${o.event.id === selected ? s.sel : ""}`} onClick={() => setSelected(o.event.id)}
-                      aria-label={`${o.event.title}, ${dayName(o.date, today)} ${hm(o.event.startMinute)} to ${hm(o.event.endMinute)}${o.ended ? ", ended" : o.now ? ", happening now" : ""}. Open details.`}>
+                      aria-label={`${o.event.title}, ${dayName(o.date, today)} ${hm(o.event.startMinute)} to ${hm(o.event.endMinute)}${o.event.place ? `, ${o.event.place}` : ""}${o.ended ? ", ended" : o.now ? ", happening now" : ""}. Open details.`}>
                       <span className={s.tm}>{hm(o.event.startMinute)}–{hm(o.event.endMinute)}</span>
-                      <TitleCell event={o.event} snap={snap} sub={ruleText(o.event)} />
+                      <TitleCell event={o.event} snap={snap} sub={withPlace(ruleText(o.event), o.event)} />
                       <span className={s.meta}>{eventLabel(o.event, snap)}</span>
                       <PolicyTag event={o.event} />
                       <span>{o.ended ? <span className={s.endTag}>Ended</span> : o.now ? <Tag>Now</Tag> : null}</span>
@@ -161,8 +161,8 @@ function AllRow({ x, snap, today, selected, onOpen }: { x: ListedEvent; snap: Sn
   const e = x.event;
   const [label, value] = x.next ? ["Next", dayName(x.next, today)] : x.endedToday ? ["Ended", "Today"] : ["Was on", shortDate(lastDay(e))];
   return (
-    <button type="button" className={`${s.row} ${s.all} ${x.next ? "" : s.ended} ${selected ? s.sel : ""}`} onClick={onOpen} aria-label={`${e.title}, ${ruleText(e)}, ${label} ${value}. Open details.`}>
-      <TitleCell event={e} snap={snap} sub={`${ruleText(e)} · ${hm(e.startMinute)}–${hm(e.endMinute)}`} />
+    <button type="button" className={`${s.row} ${s.all} ${x.next ? "" : s.ended} ${selected ? s.sel : ""}`} onClick={onOpen} aria-label={`${e.title}, ${ruleText(e)}${e.place ? `, ${e.place}` : ""}, ${label} ${value}. Open details.`}>
+      <TitleCell event={e} snap={snap} sub={withPlace(`${ruleText(e)} · ${hm(e.startMinute)}–${hm(e.endMinute)}`, e)} />
       <span className={s.nx}><span className={s.fl}>{label}</span><b>{value}</b></span>
       <span className={s.meta}>{eventLabel(e, snap)}</span>
       <PolicyTag event={e} />

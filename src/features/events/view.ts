@@ -42,6 +42,9 @@ export function ruleText(e: Pick<CalendarEvent, "date" | "recurrence" | "repeatU
   return e.recurrence !== "never" && e.repeatUntil ? `${base} until ${fmt(e.repeatUntil, { month: "short", day: "numeric" })}` : base;
 }
 
+/** These with its location after them, if it has one: "Every Tuesday · Hall 101". */
+export const withPlace = (text: string, e: Pick<CalendarEvent, "place">): string => (e.place ? `${text} · ${e.place}` : text);
+
 /** Has this occurrence (on `date`) already finished? Only today's can have; later days haven't started. */
 export const hasEnded = (e: CalendarEvent, date: DateKey, today: DateKey, nowMinute: number) =>
   daysBetween(today, date) * 1440 + e.endMinute <= nowMinute;

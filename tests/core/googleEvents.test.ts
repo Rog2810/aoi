@@ -9,8 +9,8 @@ const event = (extra: Partial<CalendarEvent> = {}): CalendarEvent => ({
 
 describe("googleEvents", () => {
   it("has the event's own times, ending at midnight on the next date", () => {
-    expect(googleEvents([event({ notes: "Bring a coat" })], "America/Toronto")[0].body).toEqual({
-      summary: "Lecture", description: "Bring a coat", recurrence: [], transparency: "opaque", status: "confirmed",
+    expect(googleEvents([event({ notes: "Bring a coat", place: "Hall 101" })], "America/Toronto")[0].body).toEqual({
+      summary: "Lecture", description: "Bring a coat", location: "Hall 101", recurrence: [], transparency: "opaque", status: "confirmed",
       start: { dateTime: "2026-12-31T09:05:00", timeZone: "America/Toronto" }, end: { dateTime: "2027-01-01T00:00:00", timeZone: "America/Toronto" },
     });
   });

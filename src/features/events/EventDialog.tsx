@@ -1,6 +1,6 @@
 "use client";
 import { useState, type FormEvent } from "react";
-import { saveEvent } from "@/core/commands/events";
+import { MAX_PLACE, saveEvent } from "@/core/commands/events";
 import type { CalendarEvent, DateKey, Recurrence } from "@/core/model";
 import type { Snapshot } from "@/core/snapshot";
 import { useDispatch } from "@/store/react";
@@ -25,6 +25,7 @@ const POLICIES: { value: CalendarEvent["overlapPolicy"]; label: string; help: st
 
 interface Form {
   title: string;
+  place: string;
   date: DateKey;
   start: string;
   end: string;
@@ -40,10 +41,10 @@ interface Form {
 const formOf = (e: CalendarEvent | undefined, today: DateKey, snap: Snapshot): Form =>
   e
     ? {
-        title: e.title, date: e.date, start: hm(e.startMinute), end: hm(e.endMinute), recurrence: e.recurrence, repeatUntil: e.repeatUntil ?? "", overlapPolicy: e.overlapPolicy,
+        title: e.title, place: e.place ?? "", date: e.date, start: hm(e.startMinute), end: hm(e.endMinute), recurrence: e.recurrence, repeatUntil: e.repeatUntil ?? "", overlapPolicy: e.overlapPolicy,
         categoryIds: e.categoryIds.filter((id) => snap.categories.some((c) => c.id === id)), tagIds: e.tagIds.filter((id) => snap.tags.some((t) => t.id === id)), notes: e.notes ?? "",
       }
-    : { title: "", date: today, start: "09:00", end: "10:00", recurrence: "never", repeatUntil: "", overlapPolicy: "exclusive", categoryIds: [], tagIds: [], notes: "" };
+    : { title: "", place: "", date: today, start: "09:00", end: "10:00", recurrence: "never", repeatUntil: "", overlapPolicy: "exclusive", categoryIds: [], tagIds: [], notes: "" };
 
 interface Props { open: boolean; event?: CalendarEvent; snap: Snapshot; today: DateKey; onClose: () => void; onSaved: (message: string) => void }
 
@@ -75,6 +76,7 @@ function EventForm({ event, snap, today, onClose, onSaved }: Props) {
     const r = await dispatch(saveEvent, {
       id: event?.id,
       title: form.title,
+      place: form.place,
       notes: form.notes,
       date: form.date,
       startMinute: minutesOf(form.start),
@@ -103,6 +105,10 @@ function EventForm({ event, snap, today, onClose, onSaved }: Props) {
     <form className={formStyles.form} onSubmit={submit} noValidate>
       <Field label="Title" id="ev-title" error={errors.title}>
         {(p) => <input {...p} value={form.title} onChange={(e) => set("title", e.target.value)} placeholder="Chemistry lecture" autoFocus maxLength={80} />}
+      </Field>
+
+      <Field label="Location (optional)" id="ev-place" error={errors.place}>
+        {(p) => <input {...p} value={form.place} onChange={(e) => set("place", e.target.value)} placeholder="Room, building or address" autoComplete="off" maxLength={MAX_PLACE} />}
       </Field>
 
       <div className={s.timeRow}>

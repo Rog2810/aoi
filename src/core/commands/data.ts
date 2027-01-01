@@ -159,9 +159,9 @@ export const loadDemoData: Command<void> = (ctx) => {
 
   const event = (id: string, title: string, first: number, start: string, end: string, recurrence: CalendarEvent["recurrence"], overlapPolicy: CalendarEvent["overlapPolicy"], extra: Partial<CalendarEvent> = {}) =>
     b.put("events", { id: `demo-${id}`, ...base(first), title, date: addDays(d0, first), startMinute: time(start), endMinute: time(end), recurrence, overlapPolicy, categoryIds: [], tagIds: [], ...extra });
-  event("e2", "Study group", 0, "13:00", "14:00", "never", "allows-parallel-work", { categoryIds: ["school"], tagIds: ["group-work"] });
+  event("e2", "Study group", 0, "13:00", "14:00", "never", "allows-parallel-work", { categoryIds: ["school"], tagIds: ["group-work"], place: "Library, 2nd floor" });
   event("e3", "Team standup", -30, "15:30", "16:00", "daily", "exclusive");
-  event("e4", "Debate club", -26, "18:00", "19:30", "weekly", "exclusive", { categoryIds: ["school"], repeatUntil: addDays(d0, 9), notes: "Last one before the winter break." });
+  event("e4", "Debate club", -26, "18:00", "19:30", "weekly", "exclusive", { categoryIds: ["school"], repeatUntil: addDays(d0, 9), place: "Student Centre 204", notes: "Last one before the winter break." });
   event("e5", "Dentist appointment", 8, "10:00", "10:45", "never", "exclusive", { notes: "Check-up and cleaning." });
 
   const reminder = (id: string, title: string, daysAgo: number, everyDays: number) => b.put("reminders", { id: `demo-${id}`, ...base(-30), title, lastDoneDay: addDays(d0, -daysAgo), everyDays });
