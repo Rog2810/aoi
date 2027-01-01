@@ -112,6 +112,7 @@ const META: { [M in Meta as M["id"]]: Checks<M> } = {
     id, dayEndMinute: (v) => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= MAX_DAY_END_MINUTE, weekStart: oneOf(0, 1),
     theme: text, mode: oneOf("system", "light", "dark"), sound: flag, layoutId: orNull(text), lastBackupAt: orNull(moment),
     showClasses: maybe(flag), // backups from before Classes don't have it
+    homeLayoutId: maybe(orNull(text)), // nor this, from before a layout could be Home
   },
   draft: {
     id, startedAt: moment,

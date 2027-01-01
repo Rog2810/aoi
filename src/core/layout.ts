@@ -27,6 +27,9 @@ const inside = (b: Box): Box => ({ ...b, x: clamp(b.x, 0, COLS - b.w), y: clamp(
 /** The layout on show: the one opened last, or the first one if that is gone. */
 export const activeLayout = (snap: Snapshot): Layout | undefined => snap.layouts.find((l) => l.id === snap.settings.layoutId) ?? snap.layouts[0];
 
+/** The layout that takes Home's place, or undefined when Home shows its own widgets. */
+export const homeLayout = (snap: Snapshot): Layout | undefined => snap.layouts.find((l) => l.id === snap.settings.homeLayoutId);
+
 /** What is wrong with a list of placed widgets, or null when it is fine. Checked before every save. */
 export function layoutProblem(list: PlacedWidget[]): string | null {
   for (const p of list) {

@@ -75,6 +75,7 @@ Reminders are for things without a deadline that come round again, like watering
 - Keep as many as you need, such as a Focus page with only the timer and an End of day page with everything on it, and switch between them with the tabs.
 - Besides everything on Home, there are widgets for your grades and upcoming graded work, sessions that still need a time, the week ahead, project targets, what you did today, and where your week went. **Quick add** makes a task without leaving the page.
 - Start from a ready-made page, a copy of one of yours, or a blank one.
+- Prefer one of your pages to the Home page? Press **Use as Home** and Aoi opens on it instead. **Stop using as Home** brings the original back.
 
 ### Session timer
 - The timer stays in the bar at the top as you move between pages, and keeps counting if you close the tab.
@@ -152,7 +153,7 @@ Syncing is optional. It keeps a copy of your data in a free [Supabase](https://s
 
 - If you change the same thing on two devices, the latest edit is kept. Something you delete on one device but change on another stays.
 - Clearing all data or restoring a backup changes your other synced devices too.
-- The theme, light or dark, the open layout and a draft plan stay separate on each device.
+- The theme, light or dark, the open layout, the layout you use as Home and a draft plan stay separate on each device.
 - Supabase pauses a free project after about a week without use. Your devices keep their data, and you can start the project again from the Supabase website.
 
 ### Letting friends sign up

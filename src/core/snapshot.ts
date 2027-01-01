@@ -25,7 +25,7 @@ export interface Snapshot {
   draft: Draft | null;
 }
 
-export const DEFAULT_SETTINGS: Settings = { id: "settings", dayEndMinute: DEFAULT_DAY_END_MINUTE, weekStart: 1, theme: "original", mode: "system", sound: false, layoutId: null, lastBackupAt: null, showClasses: true };
+export const DEFAULT_SETTINGS: Settings = { id: "settings", dayEndMinute: DEFAULT_DAY_END_MINUTE, weekStart: 1, theme: "original", mode: "system", sound: false, layoutId: null, homeLayoutId: null, lastBackupAt: null, showClasses: true };
 
 const MODES: readonly string[] = ["system", "light", "dark"];
 

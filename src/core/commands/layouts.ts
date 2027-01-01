@@ -32,6 +32,12 @@ export const openLayout: Command<{ id: ID }> = (ctx, { id }) => {
   return done(new ChangeBuilder().put("meta", { ...ctx.snap.settings, layoutId: id }));
 };
 
+/** Makes a layout take Home's place, or with null brings the original Home back. */
+export const setHomeLayout: Command<{ id: ID | null }> = (ctx, { id }) => {
+  if (id !== null && !ctx.snap.layouts.some((l) => l.id === id)) return fail("That layout no longer exists.");
+  return done(new ChangeBuilder().put("meta", { ...ctx.snap.settings, homeLayoutId: id }));
+};
+
 export const renameLayout: Command<{ id: ID; name: string }> = (ctx, { id, name }) => {
   const layout = ctx.snap.layouts.find((l) => l.id === id);
   if (!layout) return fail("That layout no longer exists.");
@@ -49,14 +55,15 @@ export const arrangeLayout: Command<{ id: ID; widgets: PlacedWidget[] }> = (ctx,
   return done(new ChangeBuilder().put("layouts", { ...touch(layout, ctx), widgets }));
 };
 
-/** Deletes a layout. If it was on show, the one before it opens (or the new first one). What its widgets show is kept. */
+/** Deletes a layout. If it was on show, the one before it opens (or the new first one). If it was Home, the original Home is back. What its widgets show is kept. */
 export const deleteLayout: Command<{ id: ID }> = (ctx, { id }) => {
   const at = ctx.snap.layouts.findIndex((l) => l.id === id);
   if (at < 0) return fail("That layout no longer exists.");
   const b = new ChangeBuilder().del("layouts", id);
-  if (activeLayout(ctx.snap)?.id === id) {
-    const rest = ctx.snap.layouts.filter((l) => l.id !== id);
-    b.put("meta", { ...ctx.snap.settings, layoutId: rest[Math.max(0, at - 1)]?.id ?? null });
-  }
+  const { settings } = ctx.snap;
+  const rest = ctx.snap.layouts.filter((l) => l.id !== id);
+  const layoutId = activeLayout(ctx.snap)?.id === id ? (rest[Math.max(0, at - 1)]?.id ?? null) : settings.layoutId;
+  const homeLayoutId = settings.homeLayoutId === id ? null : settings.homeLayoutId;
+  if (layoutId !== settings.layoutId || homeLayoutId !== settings.homeLayoutId) b.put("meta", { ...settings, layoutId, homeLayoutId });
   return done(b);
 };

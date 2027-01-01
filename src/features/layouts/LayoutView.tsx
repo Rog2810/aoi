@@ -63,7 +63,7 @@ const cells = (b: Box) => ({ "--x": b.x, "--y": b.y, "--w": b.w, "--h": b.h }) a
  * covered by a handle that moves it, with edges to resize it. They only show under the pointer or with the keyboard,
  * so the page looks like the finished one. `bar` is the toolbar shown when not editing.
  */
-export default function LayoutView({ layout, props, editing, bar, onEdit, onDone, onDelete, onError }: {
+export default function LayoutView({ layout, props, editing, bar, onEdit, onDone, onDelete, onError, asHome }: {
   layout: Layout;
   props: WidgetProps;
   editing: boolean;
@@ -72,6 +72,8 @@ export default function LayoutView({ layout, props, editing, bar, onEdit, onDone
   onDone: () => void;
   onDelete: () => void;
   onError: (message: string) => void;
+  /** Shown in place of Home, where there are no tabs. */
+  asHome?: boolean;
 }) {
   const a = useArrange(layout, editing, onError);
   const narrow = useNarrow();
@@ -112,9 +114,9 @@ export default function LayoutView({ layout, props, editing, bar, onEdit, onDone
           ref={a.canvas}
           className={s.canvas}
           id="layouts-panel"
-          role={editing ? "group" : "tabpanel"}
+          role={editing ? "group" : asHome ? undefined : "tabpanel"}
           aria-label={editing ? `${layout.name}, editing` : undefined}
-          aria-labelledby={editing ? undefined : `layouts-tab-${layout.id}`}
+          aria-labelledby={editing || asHome ? undefined : `layouts-tab-${layout.id}`}
           tabIndex={-1}
           data-guide="layouts-page"
           style={{ "--cols": COLS, "--rows": ROWS, ...(fit && { "--full": `${fit.height}px`, "--scale": fit.scale }) } as CSSProperties}
