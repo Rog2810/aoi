@@ -1,5 +1,6 @@
 "use client";
 import { memo, useMemo, useState, type UIEvent } from "react";
+import { useRouter } from "next/navigation";
 import { isEmptyData, loadDemoData } from "@/core/commands/data";
 import { sessionsFor } from "@/core/derive";
 import type { DateKey, ID, Task } from "@/core/model";
@@ -34,6 +35,7 @@ interface Props {
 /** Open tasks by due date (ones closed today at the bottom), or every event still to come, soonest first. */
 export default memo(function Agenda({ snap, today, nowMinute, selected, onOpen, selectedEvent, onOpenEvent, onToggle, onHover, onError }: Props) {
   const dispatch = useDispatch();
+  const router = useRouter();
   const [tab, setTab] = useState<Tab>("tasks");
   const board = taskBoard(snap, today);
   const tasks = [...[...board.notStarted, ...board.inProgress].sort(byDue), ...board.closedToday];
@@ -57,7 +59,8 @@ export default memo(function Agenda({ snap, today, nowMinute, selected, onOpen, 
   );
 
   return (
-    <Panel title="Agenda" id="home-agenda" guide="agenda" style={{ gridArea: "agenda" }}>
+    <Panel title="Agenda" id="home-agenda" guide="agenda" style={{ gridArea: "agenda" }}
+      actions={<Button size="small" onClick={() => router.push(`/${tab}`)}>{tab === "tasks" ? "Open Tasks" : "Open Events"}</Button>}>
       <Tabs idBase="agenda" label="Tasks or events" value={tab} onChange={setTab} tabs={[{ id: "tasks", label: "Tasks" }, { id: "events", label: "Events" }]} />
       <div id="agenda-panel" role="tabpanel" aria-labelledby={`agenda-tab-${tab}`} className={s.tabBody}>
         {tab === "tasks" ? (

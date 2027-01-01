@@ -36,6 +36,14 @@ export const shiftMonth = (month: string, by: number): string => {
   const d = new Date(Date.UTC(y, m - 1 + by, 1));
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
 };
+/** The Calendar page, open on this month. */
+export const calendarUrl = (month: string): string => `/calendar?month=${month}`;
+/** The month in a calendarUrl's query, or null if it has none or isn't a real month. */
+export const monthInUrl = (search: string): string | null => {
+  const month = new URLSearchParams(search).get("month");
+  return month && /^\d{4}-(0[1-9]|1[0-2])$/.test(month) ? month : null;
+};
+
 export const monthTitle = (month: string): string =>
   new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${month}-01T00:00:00Z`));
 

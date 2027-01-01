@@ -18,7 +18,7 @@ If plans change, a session you never got to goes back to your list once the day 
 ## What you can do
 
 ### Home
-See everything at once: the month, your upcoming tasks and events, today's plan, the session you're on, and your reminders.
+See everything at once: the month, your upcoming tasks and events, today's plan, the session you're on, and your reminders. Click the month's name to open it in Calendar, or use the button on the agenda to open Tasks or Events.
 
 Reminders are for things without a deadline that come round again, like watering the plants. Each one shows how many days it has been since you last did it.
 
