@@ -1,6 +1,7 @@
 /* Layouts page. It fits the window: a slim toolbar, then the widgets on a grid of --cols by --rows cells. */
 .page { display: flex; flex-direction: column; gap: 14px; height: calc(100dvh - var(--chrome)); min-height: 0; }
-.bar { flex: none; display: flex; align-items: center; gap: 8px; min-height: 36px; }
+/* 40px fits the tabs of every theme, so the page below has the same height with and without the editing toolbar. */
+.bar { flex: none; display: flex; align-items: center; gap: 8px; min-height: 40px; }
 .space { flex: 1; }
 .tabs { min-width: 0; overflow-x: auto; }
 .tabs [role="tab"] { flex: none; padding: 0 16px; }
@@ -8,7 +9,6 @@
 .hint { margin-left: 6px; font-size: 12.5px; color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); }
-.body[data-editing] { grid-template-columns: minmax(0, 1fr) 290px; }
 
 /* ---------- The grid ---------- */
 /* Every widget keeps half a gap clear all round; the canvas reaches half a gap further out, so its outer edges line up. */
@@ -26,27 +26,35 @@
 .content > section { flex: 1; min-width: 0; overflow: hidden; animation: none; }
 
 /* ---------- Editing ---------- */
+/* The page keeps its finished size (--full, set by LayoutView) and is drawn at --scale to fit under the widgets. */
+[data-editing] .canvas {
+  height: calc(var(--full, 100%) + var(--gap)); margin-top: 0; transform: scale(var(--scale, 1)); transform-origin: top center;
+  outline: 1px solid var(--line); animation: none;
+}
 .dots {
-  position: absolute; inset: 0; opacity: 0.4;
+  position: absolute; inset: 0; opacity: 0; transition: opacity var(--mid);
   background-image: radial-gradient(circle, var(--ink2) 1px, transparent 1.4px);
   background-size: calc(100% / var(--cols)) calc(100% / var(--rows));
 }
+/* The grid only shows during a drag; the rest of the time this is how the page will look. */
+[data-dragging] .dots { opacity: 0.4; }
 [data-editing] .frame { transition: left var(--mid) var(--ease), top var(--mid) var(--ease), width var(--mid) var(--ease), height var(--mid) var(--ease), transform var(--mid) var(--ease); }
-[data-editing] .content { opacity: 0.6; }
 [data-editing] .held { z-index: 3; transition: none; }
 [data-editing] .held .content { opacity: 0.85; }
 .cover { position: absolute; inset: calc(var(--gap) / 2); }
 .mover {
   position: absolute; inset: 0; width: 100%; padding: 0; border: 0; background: transparent; cursor: grab; touch-action: none; user-select: none;
-  box-shadow: inset 0 0 0 1px var(--ink2); border-radius: var(--r-lg);
+  border-radius: var(--r-lg);
   transition: box-shadow var(--fast);
 }
 .frame:hover .mover, .held .mover { box-shadow: inset 0 0 0 2px var(--blue); }
 .mover:focus-visible { outline: none; box-shadow: inset 0 0 0 3px var(--focus); }
 .bad .mover { box-shadow: inset 0 0 0 2px var(--red); }
-/* Remove sits where the widget's own title bar buttons are (they do nothing while editing), so those hide. */
-.remove { position: absolute; right: 14px; top: 14px; }
-[data-editing] .content > section > div:first-child button { visibility: hidden; }
+/* Remove and the corner mark show on the widget in use. A touch screen can't point, so there they always show. */
+.remove { position: absolute; right: 14px; top: 14px; opacity: 0; transition: opacity var(--fast); }
+.frame:hover .remove, .frame:focus-within .remove, .held .remove { opacity: 1; }
+/* The widget's own title bar buttons do nothing while editing, and would show around Remove. */
+[data-editing] .frame:is(:hover, :focus-within, .held) .content > section > div:first-child button { visibility: hidden; }
 /* Pulling handles: strips along the edges and larger squares on the corners. Each reaches halfway into the gap, so
    the whole gap between two widgets can be grabbed. */
 .handle { position: absolute; touch-action: none; }
@@ -60,11 +68,13 @@
 .handle[data-sides="left top"], .handle[data-sides="right bottom"] { cursor: nwse-resize; }
 .handle[data-sides="right top"], .handle[data-sides="left bottom"] { cursor: nesw-resize; }
 /* The bottom right corner shows a mark, so it is clear widgets can be resized. */
-.handle[data-sides="right bottom"]::after { content: ""; position: absolute; right: 16px; bottom: 16px; width: 10px; height: 10px; border: solid var(--ink); border-width: 0 2px 2px 0; }
+.handle[data-sides="right bottom"]::after { content: ""; position: absolute; right: 16px; bottom: 16px; width: 10px; height: 10px; border: solid var(--ink); border-width: 0 2px 2px 0; opacity: 0; transition: opacity var(--fast); }
+.frame:is(:hover, :focus-within, .held) .handle::after { opacity: 1; }
+@media (hover: none) { .remove, .handle[data-sides="right bottom"]::after { opacity: 1; } }
 
 /* Where the widget will land. */
 .landing { z-index: 2; pointer-events: none; }
-.landing::after { content: ""; position: absolute; inset: calc(var(--gap) / 2); background: color-mix(in srgb, var(--blue) 16%, transparent); outline: 2px dashed var(--blue); outline-offset: -2px; }
+.landing::after { content: ""; position: absolute; inset: calc(var(--gap) / 2); background: color-mix(in srgb, var(--blue) 10%, transparent); outline: 2px dashed var(--blue); outline-offset: -2px; }
 .pointer {
   position: fixed; z-index: 80; pointer-events: none; padding: 8px 12px; transform: translate(12px, -50%);
   background: var(--block); color: var(--onblock); font: 600 12px/1 var(--label); letter-spacing: calc(0.08em * var(--track)); text-transform: var(--caps); box-shadow: var(--lift);
@@ -73,16 +83,15 @@
 .empty { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; color: var(--ink2); }
 
 /* ---------- The catalogue ---------- */
-.cards { flex: 1; min-height: 0; margin: 0; padding: 0 4px 0 0; list-style: none; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
+.cards { flex: none; margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(172px, 1fr)); gap: 6px; }
 .card {
-  flex: none; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 6px 10px; padding: 10px 10px 12px 12px;
-  background: var(--row); clip-path: var(--cut-md); border-radius: var(--r-md); user-select: none; transition: background-color var(--fast);
+  display: flex; align-items: center; gap: 8px; min-width: 0; height: 36px; padding: 0 4px 0 10px;
+  background: var(--panel); clip-path: var(--cut-sm); border-radius: var(--r-md); user-select: none; transition: background-color var(--fast);
 }
-/* Swiping up and down still scrolls the list on a touch screen; a sideways drag picks the widget up. */
-.cardDrag { cursor: grab; touch-action: pan-y; }
-.cardDrag:hover { background: var(--row-hov); }
-.card b { font: 600 14px/1.2 var(--body); }
-.card p { grid-column: 1 / -1; font-size: 12.5px; color: var(--ink2); }
+.cardDrag { cursor: grab; touch-action: none; }
+.cardDrag:hover { background: var(--hov); }
+.card svg { flex: none; }
+.card b { flex: 1; min-width: 0; font: 600 13px/1.15 var(--body); }
 .cardOn > svg, .cardOn b { opacity: 0.55; }
 
 /* ---------- New layout ---------- */
@@ -108,15 +117,15 @@
   .page { height: auto; }
   .bar { flex-wrap: wrap; }
   .hint { flex-basis: 100%; order: 1; margin-left: 0; white-space: normal; }
-  .body[data-editing] { grid-template-columns: minmax(0, 1fr); }
   .canvas { display: flex; flex-direction: column; gap: var(--gap); margin: 0; min-height: 160px; }
   .dots { display: none; }
   .frame { position: relative; left: auto; top: auto; width: auto; height: max(300px, calc(var(--h) * 42px)); order: calc(var(--y) * var(--cols) + var(--x)); }
   .content, .cover { inset: 0; }
   /* Editing here is only adding and removing, so each widget shrinks to its title bar. */
-  [data-editing] .canvas { gap: 8px; }
+  [data-editing] .canvas { gap: 8px; height: auto; transform: none; outline: none; }
   [data-editing] .frame { height: 58px; }
   [data-editing] .content > section > :not(:first-child) { visibility: hidden; }
   .cover { box-shadow: inset 0 0 0 1px var(--ink2); }
-  .cards { overflow: visible; }
+  .remove { opacity: 1; }
+  [data-editing] .content > section > div:first-child button { visibility: hidden; }
 }
