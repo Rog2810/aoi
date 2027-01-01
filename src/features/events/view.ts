@@ -76,27 +76,34 @@ export function passesFilter(e: ShownEvent, filter: string[], snap: Pick<Snapsho
   return filter.some((f) => (f === NO_CATEGORY ? own.length === 0 : own.includes(f)));
 }
 
-export interface Occurrence { event: ShownEvent; date: DateKey; ended: boolean; now: boolean; cancelled: boolean }
+export interface Occurrence {
+  event: ShownEvent;
+  date: DateKey;
+  ended: boolean;
+  now: boolean;
+  cancelled: boolean;
+  /** Minutes until it starts, on the next one to start today. */
+  startsIn?: number;
+}
 export interface UpcomingDay { date: DateKey; items: Occurrence[] }
 
-/**
- * Every occurrence in the next 14 days (today included), grouped by day, earliest first. Today's finished ones stay
- * (shown dimmed), and so do cancelled ones; `count` leaves both out.
- */
-export function upcoming(snap: Snapshot, today: DateKey, nowMinute: number, filter: string[] = []): { days: UpcomingDay[]; count: number } {
+/** Every occurrence in the next 14 days (today included), grouped by day, earliest first. Today's finished ones and cancelled ones stay (shown dimmed). */
+export function upcoming(snap: Snapshot, today: DateKey, nowMinute: number, filter: string[] = []): UpcomingDay[] {
   const events = everyEvent(snap).filter((e) => passesFilter(e, filter, snap));
   const days: UpcomingDay[] = [];
-  let count = 0;
   for (let i = 0; i < UPCOMING_DAYS; i++) {
     const date = addDays(today, i);
     const items = events
       .filter((e) => fallsOn(e, date))
       .sort((a, b) => a.startMinute - b.startMinute || a.endMinute - b.endMinute || a.title.localeCompare(b.title))
-      .map((event) => ({ event, date, ended: hasEnded(event, date, today, nowMinute), now: isNow(event, date, today, nowMinute), cancelled: isCancelled(event, date) }));
-    count += items.filter((o) => !o.ended && !o.cancelled).length;
+      .map((event): Occurrence => ({ event, date, ended: hasEnded(event, date, today, nowMinute), now: isNow(event, date, today, nowMinute), cancelled: isCancelled(event, date) }));
+    if (i === 0) {
+      const next = items.find((o) => !o.cancelled && o.event.startMinute > nowMinute);
+      if (next) next.startsIn = next.event.startMinute - nowMinute;
+    }
     if (items.length) days.push({ date, items });
   }
-  return { days, count };
+  return days;
 }
 
 export interface ListedEvent {
@@ -108,10 +115,13 @@ export interface ListedEvent {
   /** The day it was cancelled, when nothing else is left of it: still to come for current ones, and the day itself for a past one-off. */
   cancelled: DateKey | null;
 }
-export interface AllEvents { repeating: ListedEvent[]; oneOff: ListedEvent[]; past: ListedEvent[] }
+/** A class and its lectures, labs and tutorials that still have a day to come. */
+export interface ListedClass { id: ID; name: string; color: CategoryColor; times: ListedEvent[] }
+export interface AllEvents { repeating: ListedEvent[]; oneOff: ListedEvent[]; classes: ListedClass[]; past: ListedEvent[] }
 
 /**
- * Each event once: repeating ones, then one-off ones (both soonest first), then past ones (most recent first).
+ * Each event once: the user's repeating ones, then one-off ones, then the times of classes, class by class (all
+ * soonest first), then past ones (most recent first).
  * Anything with a day today or later is current, cancelled or not; only events whose days are all before today are past.
  */
 export function allEvents(snap: Snapshot, today: DateKey, nowMinute: number, filter: string[] = []): AllEvents {
@@ -124,13 +134,28 @@ export function allEvents(snap: Snapshot, today: DateKey, nowMinute: number, fil
   const bySoon = (a: ListedEvent, b: ListedEvent) =>
     sortKey(a).localeCompare(sortKey(b)) || a.event.startMinute - b.event.startMinute || a.event.title.localeCompare(b.event.title);
   const isPast = (x: ListedEvent) => !x.next && !x.endedToday && !(x.cancelled && x.cancelled >= today);
-  const current = listed.filter((x) => !isPast(x));
+  const current = listed.filter((x) => !isPast(x)).sort(bySoon);
+  const own = current.filter((x) => !x.event.fromClass);
   return {
-    repeating: current.filter((x) => x.event.recurrence !== "never").sort(bySoon),
-    oneOff: current.filter((x) => x.event.recurrence === "never").sort(bySoon),
+    repeating: own.filter((x) => x.event.recurrence !== "never"),
+    oneOff: own.filter((x) => x.event.recurrence === "never"),
+    // By each class's soonest time, which comes first in `current`.
+    classes: [...new Set(current.flatMap((x) => x.event.fromClass?.id ?? []))].flatMap((id) => {
+      const c = snap.classes.find((k) => k.id === id);
+      return c ? [{ id, name: c.name, color: c.color, times: current.filter((x) => x.event.fromClass?.id === id) }] : [];
+    }),
     past: listed.filter(isPast).sort((a, b) => lastDay(b.event).localeCompare(lastDay(a.event)) || a.event.title.localeCompare(b.event.title)),
   };
 }
+
+/** What a class's time is, without the class's name: "Lecture". */
+export const kindOf = (e: ShownEvent, className: string): string => {
+  const kind = e.title.slice(className.length).trim();
+  return kind.charAt(0).toUpperCase() + kind.slice(1);
+};
+
+/** "Tue" */
+export const weekdayShort = (key: DateKey): string => fmt(key, { weekday: "short" });
 
 /** The next few days an event happens (finished ones today left out), for the details panel. */
 export function comingUp(e: CalendarEvent, today: DateKey, nowMinute: number, count = 4): DateKey[] {

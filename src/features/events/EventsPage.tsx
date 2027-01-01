@@ -1,34 +1,33 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
-import { allEvents as everyEvent, type ShownEvent } from "@/core/classTimes";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { allEvents as everyEvent } from "@/core/classTimes";
 import type { DateKey, ID } from "@/core/model";
 import type { Snapshot } from "@/core/snapshot";
+import { ClassMark } from "@/features/classes/bits";
 import { nowMinute } from "@/features/timebox/view";
 import { useClock, useSnapshot } from "@/store/react";
 import { colorVar } from "@/ui/categories";
-import { dayName, hm, plural, shortDate } from "@/ui/format";
+import { dayName, duration, hm, shortDate } from "@/ui/format";
 import { usePageGuide, type GuideStep } from "@/ui/guide";
-import { Button, CatMark, Panel, Tabs, Tag, Toast } from "@/ui/parts";
+import { Button, CatMark, Panel, Tag, Toast } from "@/ui/parts";
 import EventDetail from "./EventDetail";
 import EventDialog from "./EventDialog";
 import { EventMark } from "./bits";
-import { allEvents, eventLabel, filterOptions, isCurrent, lastDay, ruleText, upcoming, UPCOMING_DAYS, withPlace, type ListedEvent } from "./view";
+import { allEvents, filterOptions, kindOf, lastDay, ruleText, upcoming, UPCOMING_DAYS, weekdayShort, withPlace, type ListedEvent, type Occurrence } from "./view";
 import s from "./events.module.css";
 
-type TabId = "upcoming" | "all";
-
 const GUIDE: GuideStep[] = [
-  { target: "events-tabs", title: "Upcoming or all", body: `Upcoming lists every event in the next ${UPCOMING_DAYS} days by day; today's finished ones stay, dimmed, and cancelled ones are crossed out. All events lists each event once: repeating, then one-off, and past ones with Show past.` },
+  { target: "events-days", title: "Coming up", body: `The next ${UPCOMING_DAYS} days, day by day. An event that repeats is on every day it happens; today's finished ones stay, dimmed, and cancelled ones are crossed out.` },
+  { target: "events-all", title: "All events", body: "Each event once, with the day it happens next. The times of a class are together under its name. Show past adds the ones that are over." },
   { target: "events-filter", title: "Filter by category", body: "Pick one or more categories to show only their events. Classes shows the times of your classes, and None the events without a category." },
-  { target: "events-list", title: "Details", body: "Click an event to see its rule, timebox setting and dates, and to edit or delete it. Mark a date as cancelled when it was or will be called off: that frees its time in the Timebox. Restore brings it back. Lectures, labs and tutorials come from your classes, so those you change with Edit class." },
+  { target: "events-days", title: "Details", body: "Click an event to see its rule, timebox setting and dates, and to edit or delete it. Mark a date as cancelled when it was or will be called off: that frees its time in the Timebox. Restore brings it back. Lectures, labs and tutorials come from your classes, so those you change with Edit class." },
   { target: "events-new", title: "New event", body: "Exclusive events block the timebox; events that allow parallel work let sessions sit on top of them. Repeating events can stop on a date." },
 ];
 
-/** The Events page: what's coming up, every event, and the details panel. Fits the window; the list scrolls. */
+/** The Events page: the coming days beside a list of every event, and the details panel. Fits the window; both lists scroll. */
 export default function EventsPage() {
   const snap = useSnapshot();
   const clock = useClock();
-  const [tab, setTab] = useState<TabId>("upcoming");
   const [filter, setFilter] = useState<string[]>([]);
   const [showPast, setShowPast] = useState(false);
   /** The open event, and the day it was opened from if there was one. */
@@ -49,95 +48,73 @@ export default function EventsPage() {
   const { today, now } = clock;
   const nowMin = nowMinute(today, today, now) ?? 0;
   const events = everyEvent(snap);
-  const up = upcoming(snap, today, nowMin, filter);
+  const days = upcoming(snap, today, nowMin, filter);
   const all = allEvents(snap, today, nowMin, filter);
   const selected = opened?.id ?? null;
   const event = events.find((e) => e.id === selected);
-  const current = events.filter((e) => isCurrent(e, today)).length;
-  const allCount = all.repeating.length + all.oneOff.length + (showPast ? all.past.length : 0);
   const filtered = filter.length > 0;
   const toggleFilter = (id: string) => setFilter((f) => (f.includes(id) ? f.filter((x) => x !== id) : [...f, id]));
-
+  const nothing = events.length === 0;
+  const inFilter = filtered ? " in these categories" : "";
   const groups = [
     { label: "Repeating", items: all.repeating },
     { label: "One-off", items: all.oneOff },
-    ...(showPast ? [{ label: "Past", items: all.past }] : []),
   ].filter((g) => g.items.length);
+  const past = showPast ? all.past : [];
+  const row = (x: ListedEvent) => <EventRow key={x.event.id} x={x} snap={snap} today={today} selected={x.event.id === selected} onOpen={() => setOpened({ id: x.event.id })} />;
 
   return (
     <div className={s.page}>
-      <div className={s.toolbar} data-surface="page">
-        <h1 className={s.pageTitle}>Events</h1>
-        <span className={s.count}>{current} upcoming · {events.length} in all</span>
-        <span className={s.grow} />
+      <div className={s.toolbar}>
+        <h1 className={s.pageTitle} data-surface="page">Events</h1>
+        <div className={s.filters} role="group" aria-label="Filter by category" data-guide="events-filter">
+          {filterOptions(snap).map((c) => (
+            <button key={c.id} type="button" className={s.chip} aria-pressed={filter.includes(c.id)} onClick={() => toggleFilter(c.id)}>
+              {c.color && <CatMark color={colorVar(c.color)} />}{c.name}
+            </button>
+          ))}
+          {filtered && <button type="button" className={s.clear} data-surface="page" onClick={() => setFilter([])}>Clear</button>}
+        </div>
         <span data-guide="events-new"><Button variant="primary" icon="plus" onClick={() => setAdding(true)}>New event</Button></span>
       </div>
 
-      <Panel title={tab === "upcoming" ? `Next ${UPCOMING_DAYS} days` : "All events"} id="events-h" decor className={`${s.panel} ${event ? s.withPanel : ""}`}>
-        <div className={s.bar}>
-          <div className={s.tabs} data-guide="events-tabs">
-            <Tabs<TabId> idBase="events" label="Upcoming or all events" value={tab} onChange={setTab}
-              tabs={[{ id: "upcoming", label: "Upcoming", count: up.count }, { id: "all", label: "All events", count: allCount }]} />
-          </div>
-          <span className={s.sep} aria-hidden="true" />
-          <div className={s.filters} role="group" aria-label="Filter by category" data-guide="events-filter">
-            <span className={s.fl} aria-hidden="true">Category</span>
-            {filterOptions(snap).map((c) => (
-              <button key={c.id} type="button" className={s.chip} aria-pressed={filter.includes(c.id)} onClick={() => toggleFilter(c.id)}>
-                {c.color && <CatMark color={colorVar(c.color)} />}{c.name}
-              </button>
-            ))}
-            {filtered && <button type="button" className={s.clear} onClick={() => setFilter([])}>Clear</button>}
-          </div>
-          {tab === "all" && (
-            <>
-              <span className={s.sep} aria-hidden="true" />
-              <button type="button" className={s.chip} aria-pressed={showPast} onClick={() => setShowPast((v) => !v)}>Show past{all.past.length ? ` (${all.past.length})` : ""}</button>
-            </>
-          )}
-        </div>
-
-        <div id="events-panel" role="tabpanel" aria-labelledby={`events-tab-${tab}`} className={s.list} data-scroll="drag" data-guide="events-list">
-          {tab === "upcoming" ? (
-            up.days.length === 0 ? (
-              <p className={s.empty}>{events.length === 0 ? "No events yet. Add meetings, shifts or anything else with a fixed time." : `Nothing in the next ${UPCOMING_DAYS} days${filtered ? " in these categories" : ""}.`}</p>
-            ) : (
-              up.days.map((d) => (
-                <section key={d.date} className={s.day} aria-label={dayName(d.date, today)}>
-                  <div className={s.dayHead}>
-                    <span className={`${s.dayChip} ${d.date === today ? s.dayToday : ""}`}>{dayName(d.date, today)}</span>
-                    <span className={s.rule} aria-hidden="true" />
-                    <span className={s.code}>{plural(d.items.filter((o) => !o.cancelled).length, "event")}</span>
-                  </div>
-                  {d.items.map((o) => (
-                    <button key={`${o.event.id}@${o.date}`} type="button" className={`${s.row} ${o.ended || o.cancelled ? s.ended : ""} ${o.cancelled ? s.off : ""} ${o.event.id === selected && (!opened?.date || opened.date === o.date) ? s.sel : ""}`} onClick={() => setOpened({ id: o.event.id, date: o.date })}
-                      aria-label={`${o.event.title}, ${dayName(o.date, today)} ${hm(o.event.startMinute)} to ${hm(o.event.endMinute)}${o.event.place ? `, ${o.event.place}` : ""}${o.cancelled ? ", cancelled" : o.ended ? ", ended" : o.now ? ", happening now" : ""}. Open details.`}>
-                      <span className={s.tm}>{hm(o.event.startMinute)}–{hm(o.event.endMinute)}</span>
-                      <TitleCell event={o.event} snap={snap} sub={withPlace(ruleText(o.event), o.event)} />
-                      <span className={s.meta}>{eventLabel(o.event, snap)}</span>
-                      <PolicyTag event={o.event} />
-                      <span>{o.cancelled ? <span className={s.endTag}>Cancelled</span> : o.ended ? <span className={s.endTag}>Ended</span> : o.now ? <Tag>Now</Tag> : null}</span>
-                    </button>
-                  ))}
-                </section>
-              ))
-            )
-          ) : groups.length === 0 ? (
-            <p className={s.empty}>{events.length === 0 ? "No events yet." : `No ${showPast ? "" : "current "}events${filtered ? " in these categories" : ""}.`}</p>
-          ) : (
-            groups.map((g) => (
-              <section key={g.label} className={s.day} aria-label={g.label}>
-                <div className={s.dayHead}>
-                  <span className={s.dayChip}>{g.label}</span>
-                  <span className={s.rule} aria-hidden="true" />
-                  <span className={s.code}>{plural(g.items.length, "event")}</span>
+      <div className={s.cols}>
+        <Panel title="Coming up" id="events-days-h" count={`Next ${UPCOMING_DAYS} days`} decor guide="events-days">
+          <div className={s.list} data-scroll="drag">
+            {days.length === 0 && <p className={s.empty}>{nothing ? "No events yet. Add meetings, shifts or anything else with a fixed time." : `Nothing in the next ${UPCOMING_DAYS} days${inFilter}.`}</p>}
+            {days.map((d) => (
+              <section key={d.date} className={s.day} aria-label={dayName(d.date, today)}>
+                <div className={`${s.date} ${d.date === today ? s.today : ""}`}>
+                  <span>{d.date === today ? "Today" : weekdayShort(d.date)}</span>
+                  <b>{shortDate(d.date)}</b>
                 </div>
-                {g.items.map((x) => <AllRow key={x.event.id} x={x} snap={snap} today={today} selected={x.event.id === selected} onOpen={() => setOpened({ id: x.event.id })} />)}
+                <div className={s.items}>
+                  {d.items.map((o) => <DayRow key={o.event.id} o={o} snap={snap} today={today} selected={o.event.id === selected && (!opened?.date || opened.date === o.date)} onOpen={() => setOpened({ id: o.event.id, date: o.date })} />)}
+                </div>
               </section>
-            ))
-          )}
-        </div>
-      </Panel>
+            ))}
+          </div>
+        </Panel>
+
+        <Panel title="All events" id="events-all-h" guide="events-all"
+          actions={all.past.length > 0 && <button type="button" className={s.chip} aria-pressed={showPast} onClick={() => setShowPast((v) => !v)}>Show past ({all.past.length})</button>}>
+          <div className={s.list} data-scroll="drag">
+            {!groups.length && !all.classes.length && !past.length && <p className={s.empty}>{nothing ? "Each event you add is listed here once." : `No current events${inFilter}.`}</p>}
+            {groups.map((g) => <Group key={g.label} label={g.label} count={g.items.length}>{g.items.map(row)}</Group>)}
+            {all.classes.length > 0 && (
+              <Group label="Classes" count={all.classes.length}>
+                {all.classes.map((c) => (
+                  <div key={c.id} className={s.class}>
+                    <div className={s.className}><ClassMark color={c.color} /><span>{c.name}</span></div>
+                    {c.times.map((x) => <ClassTime key={x.event.id} x={x} className={c.name} today={today} selected={x.event.id === selected} onOpen={() => setOpened({ id: x.event.id })} />)}
+                  </div>
+                ))}
+              </Group>
+            )}
+            {past.length > 0 && <Group label="Past" count={past.length}>{past.map(row)}</Group>}
+          </div>
+        </Panel>
+      </div>
 
       {event && <EventDetail key={`${event.id}@${opened?.date}`} event={event} date={opened?.date} snap={snap} today={today} nowMinute={nowMin} onClose={() => setOpened(null)} onNotice={say} />}
       <EventDialog open={adding} snap={snap} today={today} onClose={() => setAdding(false)} onSaved={(m) => say(m)} />
@@ -146,29 +123,63 @@ export default function EventsPage() {
   );
 }
 
-function TitleCell({ event, snap, sub }: { event: ShownEvent; snap: Snapshot; sub: string }) {
+function Group({ label, count, children }: { label: string; count: number; children: ReactNode }) {
   return (
-    <span className={s.ti}>
-      <span className={s.tt}><EventMark event={event} snap={snap} />{event.title}</span>
-      <span className={s.meta}>{sub}</span>
-    </span>
+    <section className={s.group} aria-label={label}>
+      <div className={s.groupHead}>
+        <span className={s.groupChip}>{label}</span>
+        <span className={s.rule} aria-hidden="true" />
+        <span className={s.code}>{count}</span>
+      </div>
+      {children}
+    </section>
   );
 }
 
-const PolicyTag = ({ event }: { event: ShownEvent }) => (
-  <span>{event.overlapPolicy === "exclusive" ? <Tag>Exclusive</Tag> : <Tag soft>Parallel work</Tag>}</span>
-);
-
-/** A row in All events: the rule and time, then when it next happens (or when it was). */
-function AllRow({ x, snap, today, selected, onOpen }: { x: ListedEvent; snap: Snapshot; today: string; selected: boolean; onOpen: () => void }) {
-  const e = x.event;
-  const [label, value] = x.next ? ["Next", dayName(x.next, today)] : x.endedToday ? ["Ended", "Today"] : x.cancelled ? ["Cancelled", dayName(x.cancelled, today)] : ["Was on", shortDate(lastDay(e))];
+/** An event on one day of Coming up: its time, name and location, and whether it's on now, over, or the next to start. */
+function DayRow({ o, snap, today, selected, onOpen }: { o: Occurrence; snap: Snapshot; today: DateKey; selected: boolean; onOpen: () => void }) {
+  const e = o.event;
+  const status = o.cancelled ? "Cancelled" : o.ended ? "Ended" : o.now ? "Now" : o.startsIn !== undefined ? `In ${duration(o.startsIn)}` : "";
   return (
-    <button type="button" className={`${s.row} ${s.all} ${x.next ? "" : s.ended} ${x.cancelled ? s.off : ""} ${selected ? s.sel : ""}`} onClick={onOpen} aria-label={`${e.title}, ${ruleText(e)}${e.place ? `, ${e.place}` : ""}, ${label} ${value}. Open details.`}>
-      <TitleCell event={e} snap={snap} sub={withPlace(`${ruleText(e)} · ${hm(e.startMinute)}–${hm(e.endMinute)}`, e)} />
-      <span className={s.nx}><span className={s.fl}>{label}</span><b>{value}</b></span>
-      <span className={s.meta}>{eventLabel(e, snap)}</span>
-      <PolicyTag event={e} />
+    <button type="button" className={`${s.row} ${s.dayRow} ${o.ended || o.cancelled ? s.ended : ""} ${o.cancelled ? s.off : ""} ${o.now && !o.cancelled ? s.now : ""} ${selected ? s.sel : ""}`} onClick={onOpen}
+      aria-label={`${e.title}, ${dayName(o.date, today)} ${hm(e.startMinute)} to ${hm(e.endMinute)}${e.place ? `, ${e.place}` : ""}${status ? `, ${status.toLowerCase()}` : ""}. Open details.`}>
+      <span className={s.tm}>{hm(e.startMinute)}–{hm(e.endMinute)}</span>
+      <span className={s.tt}><EventMark event={e} snap={snap} /><span>{e.title}</span></span>
+      <span className={s.meta}>{e.place}</span>
+      <span className={s.status}>{o.now && !o.cancelled ? <Tag>Now</Tag> : status}</span>
+    </button>
+  );
+}
+
+/** When a listed event happens next, or when it was. */
+const whenOf = (x: ListedEvent, today: DateKey) => (x.next ? dayName(x.next, today) : x.endedToday ? "Ended today" : x.cancelled ? "Cancelled" : shortDate(lastDay(x.event)));
+
+/** An event in All events: its name and rule, and the day it happens next (or last did). */
+function EventRow({ x, snap, today, selected, onOpen }: { x: ListedEvent; snap: Snapshot; today: DateKey; selected: boolean; onOpen: () => void }) {
+  const e = x.event;
+  const time = `${hm(e.startMinute)}–${hm(e.endMinute)}`;
+  const when = whenOf(x, today);
+  return (
+    <button type="button" className={`${s.row} ${s.listRow} ${x.next ? "" : s.ended} ${x.cancelled ? s.off : ""} ${selected ? s.sel : ""}`} onClick={onOpen} aria-label={`${e.title}, ${ruleText(e)}, ${time}, ${x.next ? `next ${when}` : when}. Open details.`}>
+      <span className={s.ti}>
+        <span className={s.tt}><EventMark event={e} snap={snap} /><span>{e.title}</span></span>
+        <span className={s.meta}>{e.recurrence === "never" ? withPlace(time, e) : `${ruleText(e)} · ${time}`}</span>
+      </span>
+      <span className={s.when}>{when}</span>
+    </button>
+  );
+}
+
+/** One lecture, lab or tutorial under its class. */
+function ClassTime({ x, className, today, selected, onOpen }: { x: ListedEvent; className: string; today: DateKey; selected: boolean; onOpen: () => void }) {
+  const e = x.event;
+  const time = `${hm(e.startMinute)}–${hm(e.endMinute)}`;
+  const when = whenOf(x, today);
+  return (
+    <button type="button" className={`${s.time} ${x.next ? "" : s.ended} ${x.cancelled ? s.off : ""} ${selected ? s.sel : ""}`} onClick={onOpen} aria-label={`${e.title}, ${ruleText(e)}, ${time}, ${x.next ? `next ${when}` : when}. Open details.`}>
+      <span>{kindOf(e, className)}</span>
+      <span className={s.meta}>{weekdayShort(e.date)} {time}</span>
+      <span className={s.when}>{when}</span>
     </button>
   );
 }

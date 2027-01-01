@@ -71,11 +71,11 @@ describe("cancelling a class", () => {
 });
 
 describe("where a cancelled day shows", () => {
-  it("is crossed out and not counted", () => {
+  it("is crossed out", () => {
     const s = cancel(withEvent(), "2026-12-08");
     const up = upcoming(s, today, 0);
-    expect(up.days.map((d) => [d.date, d.items[0].cancelled])).toEqual([[today, false], ["2026-12-08", true]]);
-    expect(up.count).toBe(1);
+    expect(up.map((d) => [d.date, d.items[0].cancelled])).toEqual([[today, false], ["2026-12-08", true]]);
+    expect(up.flatMap((d) => d.items).filter((o) => !o.cancelled)).toHaveLength(1);
     expect(monthCounts(s, "2026-12").events).toBe(4);
     const d = dayDetail(s, "2026-12-08", today);
     expect([d.events.length, d.cancelled.length]).toEqual([0, 1]);
