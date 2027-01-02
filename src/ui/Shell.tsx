@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { updateSettings } from "@/core/commands/settings";
-import { activeLayout } from "@/core/layout";
+import { activeLayout, homeLayout } from "@/core/layout";
 import { attention, todayStats } from "@/features/home/view";
 import SessionBar from "@/features/timer/SessionBar";
 import { useClock, useDispatch, useSnapshot } from "@/store/react";
@@ -70,7 +70,8 @@ function Frame({ children }: { children: ReactNode }) {
   const need = snap && clock ? attention(snap, clock.today) : null;
   const parts = clock ? clockParts(clock.now, theme.clock) : null;
   // Home has its own Session widget, and so may a layout. The strip hides there and today's numbers take its place.
-  const ownSession = path === "/" || (path === "/layouts" && Boolean(snap && activeLayout(snap)?.widgets.some((w) => w.widget === "session")));
+  const layout = snap && (path === "/" ? homeLayout(snap) : path === "/layouts" ? activeLayout(snap) : undefined);
+  const ownSession = layout ? layout.widgets.some((w) => w.widget === "session") : path === "/";
   const stats = ownSession && snap && clock ? todayStats(snap, clock.today) : null;
 
   return (

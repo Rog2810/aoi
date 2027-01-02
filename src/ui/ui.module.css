@@ -57,6 +57,9 @@
   margin: 0; font: var(--title-weight) var(--title-size)/1.1 var(--title-font);
   text-transform: var(--title-caps); letter-spacing: var(--title-track);
 }
+.titleLink { color: inherit; text-decoration: underline transparent; text-decoration-thickness: 1px; text-underline-offset: 4px; border-radius: var(--r-sm); transition: text-decoration-color var(--fast); }
+.titleLink:hover { text-decoration-color: currentColor; }
+.titleLink:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .count { font: 500 13px/1 var(--num); color: var(--ink2); letter-spacing: calc(0.06em * var(--track)); }
 .rule { flex: 1; height: 1px; background: var(--rule); }
 .decor {

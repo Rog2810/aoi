@@ -18,7 +18,7 @@ If plans change, a session you never got to goes back to your list once the day 
 ## What you can do
 
 ### Home
-See everything at once: the month, your upcoming tasks and events, today's plan, the session you're on, and your reminders.
+See everything at once: the month, your upcoming tasks and events, today's plan, the session you're on, and your reminders. Click the month's name to open it in Calendar, or use the button on the agenda to open Tasks or Events.
 
 Reminders are for things without a deadline that come round again, like watering the plants. Each one shows how many days it has been since you last did it.
 
@@ -67,13 +67,16 @@ Reminders are for things without a deadline that come round again, like watering
 ### Report
 - See the time you worked each day of a week as a bar chart, with one coloured block for each session. Point at a block or tap it to see what it was.
 - Compare the week with all time: total, daily and session averages, sessions finished and missed, and your best day.
-- Go back through past weeks, look at one category on its own, or read the week as a list.
+- **All-time stats** opens the rest: when you started, how many days you worked, your best week, and the time in each category or tag.
+- Sort your time by category or by tag, and look at one on its own.
+- Go back through past weeks, or read the week as a list.
 
 ### Layouts
-- Put together your own pages from fourteen widgets: add the ones you want, drag them where you like and pull their edges to resize them.
+- Put together your own pages from fourteen widgets: add the ones you want, drag them where you like and pull their edges to resize them. While you edit, the page looks just as it will when you’re done, only a little smaller.
 - Keep as many as you need, such as a Focus page with only the timer and an End of day page with everything on it, and switch between them with the tabs.
 - Besides everything on Home, there are widgets for your grades and upcoming graded work, sessions that still need a time, the week ahead, project targets, what you did today, and where your week went. **Quick add** makes a task without leaving the page.
 - Start from a ready-made page, a copy of one of yours, or a blank one.
+- Prefer one of your pages to the Home page? Press **Use as Home** and Aoi opens on it instead. **Stop using as Home** brings the original back.
 
 ### Session timer
 - The timer stays in the bar at the top as you move between pages, and keeps counting if you close the tab.
@@ -84,7 +87,7 @@ Reminders are for things without a deadline that come round again, like watering
 - Choose from eight themes, each in light and dark.
 - Set when your day ends and which day your week starts on.
 - Show or hide Classes.
-- Rename, recolour, reorder, merge or delete your categories, tags and task types.
+- Add, rename, recolour, reorder, merge or delete your categories, tags and task types.
 - Back up everything to a file, and restore it on any computer.
 - Send your events to Google Calendar as you change them, or show them in other calendar apps with a private link (see [Your events in Google Calendar](#your-events-in-google-calendar)).
 - Sign in to keep your devices in sync (see [Syncing between devices](#syncing-between-devices)).
@@ -151,7 +154,7 @@ Syncing is optional. It keeps a copy of your data in a free [Supabase](https://s
 
 - If you change the same thing on two devices, the latest edit is kept. Something you delete on one device but change on another stays.
 - Clearing all data or restoring a backup changes your other synced devices too.
-- The theme, light or dark, the open layout and a draft plan stay separate on each device.
+- The theme, light or dark, the open layout, the layout you use as Home and a draft plan stay separate on each device.
 - Supabase pauses a free project after about a week without use. Your devices keep their data, and you can start the project again from the Supabase website.
 
 ### Letting friends sign up

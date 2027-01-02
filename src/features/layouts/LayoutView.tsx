@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { LAYOUT_NAME_MAX, renameLayout } from "@/core/commands/layouts";
 import { COLS, readingOrder, ROWS, type Box, type Side } from "@/core/layout";
 import type { Layout } from "@/core/model";
@@ -28,13 +28,42 @@ function useNarrow() {
   return narrow;
 }
 
+/**
+ * While editing, the page is laid out at the exact size it has when finished, then drawn smaller to fit under the
+ * widget list. So every widget looks just as it will afterwards: same shape, same wrapping, same things cut off.
+ */
+function useFit(on: boolean) {
+  const page = useRef<HTMLDivElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const [fit, setFit] = useState<{ height: number; scale: number } | null>(null);
+  useLayoutEffect(() => {
+    const [outer, inner] = [page.current, stage.current];
+    if (!on || !outer || !inner) return setFit(null);
+    const read = () => {
+      // The finished page fills everything under the toolbar, where the widget list is now.
+      const bar = outer.firstElementChild as HTMLElement;
+      const height = outer.clientHeight - bar.offsetHeight - parseFloat(getComputedStyle(outer).rowGap);
+      // The grid reaches half a gap past the page on every side (see .canvas).
+      const gap = parseFloat(getComputedStyle(inner).rowGap);
+      if (height > 0) setFit({ height, scale: inner.clientHeight / (height + gap) });
+    };
+    read();
+    const watch = new ResizeObserver(read);
+    watch.observe(outer);
+    watch.observe(inner);
+    return () => watch.disconnect();
+  }, [on]);
+  return { page, stage, fit };
+}
+
 const cells = (b: Box) => ({ "--x": b.x, "--y": b.y, "--w": b.w, "--h": b.h }) as CSSProperties;
 
 /**
- * One layout: its widgets on the grid, live. While editing, each widget is covered by a handle that moves it, with
- * edges to resize it, and the catalogue sits beside the page. `bar` is the toolbar shown when not editing.
+ * One layout: its widgets on the grid, live. While editing, the catalogue sits above the page, and each widget is
+ * covered by a handle that moves it, with edges to resize it. They only show under the pointer or with the keyboard,
+ * so the page looks like the finished one. `bar` is the toolbar shown when not editing.
  */
-export default function LayoutView({ layout, props, editing, bar, onEdit, onDone, onDelete, onError }: {
+export default function LayoutView({ layout, props, editing, bar, onEdit, onDone, onDelete, onError, asHome }: {
   layout: Layout;
   props: WidgetProps;
   editing: boolean;
@@ -43,9 +72,13 @@ export default function LayoutView({ layout, props, editing, bar, onEdit, onDone
   onDone: () => void;
   onDelete: () => void;
   onError: (message: string) => void;
+  /** Shown in place of Home, where there are no tabs. */
+  asHome?: boolean;
 }) {
   const a = useArrange(layout, editing, onError);
   const narrow = useNarrow();
+  const { page, stage, fit } = useFit(editing && !narrow);
+  const [about, setAbout] = useState<string>();
   const { drag, list } = a;
   const edit = () => {
     a.begin();
@@ -55,36 +88,38 @@ export default function LayoutView({ layout, props, editing, bar, onEdit, onDone
   // Widgets are in reading order for the Tab key. While editing the order stays put, because moving an element in the
   // page would interrupt its animation.
   const order = useRef<string[]>([]);
-  const ids = list.map((p) => p.widget);
+  const shown = drag?.next ?? list;
+  // A new widget being dragged in is drawn where it would land, so it's clear what it will look like there.
+  const ids = (drag?.kind === "new" ? shown : list).map((p) => p.widget);
   order.current = editing ? [...order.current.filter((id) => ids.includes(id)), ...ids.filter((id) => !order.current.includes(id))] : [...list].sort(readingOrder).map((p) => p.widget);
 
-  const shown = drag?.next ?? list;
   const landing = drag && drag.kind !== "resize" ? drag.next?.find((p) => p.widget === drag.widget) : undefined;
 
   return (
-    <div className={s.page}>
+    <div className={s.page} ref={page}>
       {editing ? (
         <div className={s.bar}>
           <NameField layout={layout} onError={onError} />
           <Button variant="danger" onClick={onDelete}>Delete</Button>
-          <span className={s.hint} data-surface="page">{narrow ? "Use a wider window to move and resize widgets." : "Drag a widget to move it, or its edges to resize it."}</span>
+          <span className={s.hint} data-surface="page">{narrow ? "Use a wider window to move and resize widgets." : about ?? "Drag a widget to move it, or its edges to resize it."}</span>
           <span className={s.space} />
           <Button icon="undo" disabled={!a.canUndo} onClick={a.undo}>Undo</Button>
           <Button variant="primary" icon="check" onClick={onDone}>Done</Button>
         </div>
       ) : bar(edit)}
 
-      <div className={s.body} data-editing={editing || undefined}>
+      {editing && <Catalogue placed={list.map((p) => p.widget)} showClasses={props.snap.settings.showClasses} onAdd={a.add} onRemove={a.remove} onAbout={setAbout} onDragStart={narrow ? undefined : (e, id) => a.start(e, "new", id)} />}
+      <div className={s.body} ref={stage} data-editing={editing || undefined} data-dragging={drag ? "" : undefined}>
         <div
           ref={a.canvas}
           className={s.canvas}
           id="layouts-panel"
-          role={editing ? "group" : "tabpanel"}
+          role={editing ? "group" : asHome ? undefined : "tabpanel"}
           aria-label={editing ? `${layout.name}, editing` : undefined}
-          aria-labelledby={editing ? undefined : `layouts-tab-${layout.id}`}
+          aria-labelledby={editing || asHome ? undefined : `layouts-tab-${layout.id}`}
           tabIndex={-1}
           data-guide="layouts-page"
-          style={{ "--cols": COLS, "--rows": ROWS } as CSSProperties}
+          style={{ "--cols": COLS, "--rows": ROWS, ...(fit && { "--full": `${fit.height}px`, "--scale": fit.scale }) } as CSSProperties}
         >
           {editing && <div className={s.dots} data-surface="page" aria-hidden="true" />}
           {order.current.map((id) => {
@@ -96,7 +131,7 @@ export default function LayoutView({ layout, props, editing, bar, onEdit, onDone
               <div
                 key={id}
                 className={[s.frame, held && s.held, held && !drag.next && s.bad].filter(Boolean).join(" ")}
-                style={{ ...cells(p), ...(held ? { transform: `translate(${drag.dx}px, ${drag.dy}px)` } : {}) }}
+                style={{ ...cells(p), ...(held ? { transform: `translate(${drag.dx / (fit?.scale ?? 1)}px, ${drag.dy / (fit?.scale ?? 1)}px)` } : {}) }}
               >
                 <div className={s.content} inert={editing}>{w.render(props)}</div>
                 {editing && (
@@ -114,11 +149,10 @@ export default function LayoutView({ layout, props, editing, bar, onEdit, onDone
           {landing && <div className={s.landing} style={cells(landing)} aria-hidden="true" />}
           {list.length === 0 && !landing && (
             <div className={s.empty} data-surface="page">
-              {editing ? <p>{narrow ? "Add a widget from the list below." : "Drag a widget here from the list, or press Add."}</p> : <><p>Nothing on this layout yet.</p><Button onClick={edit}>Add widgets</Button></>}
+              {editing ? <p>{narrow ? "Add a widget from the list above." : "Drag a widget here from the list, or press Add."}</p> : <><p>Nothing on this layout yet.</p><Button onClick={edit}>Add widgets</Button></>}
             </div>
           )}
         </div>
-        {editing && <Catalogue placed={list.map((p) => p.widget)} showClasses={props.snap.settings.showClasses} onAdd={a.add} onRemove={a.remove} onDragStart={narrow ? undefined : (e, id) => a.start(e, "new", id)} />}
       </div>
 
       {editing && <p className="sr-only" id="layouts-keys">Arrow keys move it, Shift and arrow keys change its size, Delete removes it.</p>}
