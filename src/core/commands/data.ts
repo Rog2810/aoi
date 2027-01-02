@@ -74,8 +74,8 @@ export const loadDemoData: Command<void> = (ctx) => {
       { id: `${chemistry}-tutorial`, kind: "tutorial", weekday: weekday(3), startMinute: time("13:00"), endMinute: time("13:50") },
     ],
     cancelled: [{ meetingId: `${chemistry}-tutorial`, date: addDays(d0, 3) }],
-    attendance: ([[-28, 1, "early"], [-26, 2, "early"], [-21, 1, "late"], [-19, 2, "early"], [-14, 1, "early"], [-12, 2, "missed"], [-5, 2, "late"]] as const)
-      .map(([day, lecture, how]) => ({ meetingId: `${chemistry}-lecture${lecture}`, date: addDays(d0, day), how })),
+    attendance: ([[-28, "lecture1", "early"], [-26, "lecture2", "early"], [-21, "lecture1", "late"], [-19, "lab", "early"], [-19, "lecture2", "early"], [-14, "lecture1", "early"], [-12, "lab", "early"], [-12, "lecture2", "missed"], [-5, "lab", "late"], [-5, "lecture2", "late"]] as const)
+      .map(([day, time, how]) => ({ meetingId: `${chemistry}-${time}`, date: addDays(d0, day), how })),
     firstDay: addDays(d0, -30), lastDay: addDays(d0, 21),
     parts: [
       { id: part("labs"), name: "Lab reports", weight: 30, dropLowest: 1 },

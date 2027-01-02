@@ -6,6 +6,7 @@ import { sessionsFor, spentMinutes, estimateMinutes } from "@/core/derive";
 import { average, countedAverage, droppedIds, isWaitingForGrade, percentOf, placed, replacedGrades, replacerOf, standing, weightTotal, worth, type BookPart, type Gradebook, type Tries } from "@/core/grades";
 import type { Assignment, DateKey, ID } from "@/core/model";
 import type { Snapshot } from "@/core/snapshot";
+import { AttendanceBar } from "@/features/events/bits";
 import { useDispatch } from "@/store/react";
 import { duration, shortDate } from "@/ui/format";
 import { Button, Dialog, Divider, formStyles, Label, Panel, Tabs, Tag, type Say } from "@/ui/parts";
@@ -15,7 +16,7 @@ import Calculator from "./Calculator";
 import ClassDialog from "./ClassDialog";
 import { AddGrade } from "./ClassList";
 import GradeChart from "./GradeChart";
-import { comingUp, decimal, inSentence, kindName, meetingText, roughDuration, semesterName, taskNote, TITLE_ID } from "./view";
+import { classAttendance, comingUp, decimal, inSentence, kindName, meetingText, roughDuration, semesterName, taskNote, TITLE_ID } from "./view";
 import s from "./classes.module.css";
 
 type TabId = "grades" | "calc" | "chart" | "next";
@@ -170,10 +171,11 @@ function GradeCell({ a, today }: { a: Assignment; today: DateKey }) {
   return a.dueDate && !a.excused ? <DaysLeft due={a.dueDate} today={today} quiet /> : null;
 }
 
-/** When the class meets, its open tasks, and its work still to complete that has a date. */
+/** When the class meets, how often the user made it there, its open tasks, and its work still to complete that has a date. */
 function Next({ book, snap, today, selected, onOpenAssignment, onOpenTask }: Pick<Props, "book" | "snap" | "today" | "selected" | "onOpenAssignment" | "onOpenTask">) {
   const tasks = classTasks(snap, book.id).filter((t) => !t.closed).sort((a, b) => a.dueDate.localeCompare(b.dueDate));
   const next = comingUp([book]);
+  const attendance = classAttendance(book);
   return (
     <div className={s.list} data-scroll="">
       {book.meetings && (
@@ -182,6 +184,13 @@ function Next({ book, snap, today, selected, onOpenAssignment, onOpenTask }: Pic
           <dl className={s.kv}>
             {book.meetings.map((m) => <Fragment key={m.id}><dt>{kindName(m.kind)}</dt><dd>{meetingText(m)}{m.place && ` · ${m.place}`}</dd></Fragment>)}
           </dl>
+          <Divider label="Attendance" right={<Label>{attendance?.total ?? 0} marked</Label>} />
+          {attendance ? (
+            <>
+              <AttendanceBar {...attendance} />
+              {attendance.kinds.length > 0 && <dl className={s.kv}>{attendance.kinds.map((x) => <Fragment key={x.kind}><dt>{kindName(x.kind)}</dt><dd>{x.text}</dd></Fragment>)}</dl>}
+            </>
+          ) : <p className={s.empty}>No days marked yet.</p>}
         </>
       )}
       <Divider label="Open tasks" right={<Label>{tasks.length}</Label>} />
