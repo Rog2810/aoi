@@ -96,10 +96,10 @@ describe("class times and the timebox", () => {
 describe("class times elsewhere", () => {
   it("are on the Events page, under a filter of their own", () => {
     const s = start();
-    expect(upcoming(s, "2026-12-01", 0).count).toBe(4);
+    expect(upcoming(s, "2026-12-01", 0).flatMap((d) => d.items)).toHaveLength(4);
     expect(filterOptions(s).map((o) => o.id)).toEqual([FROM_CLASS]);
-    expect(upcoming(s, "2026-12-01", 0, [FROM_CLASS]).count).toBe(4);
-    expect(upcoming(s, "2026-12-01", 0, [NO_CATEGORY]).count).toBe(0);
+    expect(upcoming(s, "2026-12-01", 0, [FROM_CLASS]).flatMap((d) => d.items)).toHaveLength(4);
+    expect(upcoming(s, "2026-12-01", 0, [NO_CATEGORY]).flatMap((d) => d.items)).toHaveLength(0);
     expect(eventLabel(allEvents(s)[0], s)).toBe("Class");
   });
   it("start a new class off with the first and last day of the same semester", () => {
