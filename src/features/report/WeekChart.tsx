@@ -21,7 +21,7 @@ export default function WeekChart({ report, looks, label, empty, highlight = nul
   label: string;
   /** Shown instead of bars when the week has no work. */
   empty: string;
-  /** The category to pick out: the other blocks fade. */
+  /** The category or tag to pick out: the other blocks fade. */
   highlight?: ID | null;
 }) {
   const { days, week, all } = report;
@@ -85,13 +85,13 @@ export default function WeekChart({ report, looks, label, empty, highlight = nul
                   const start = from;
                   from += b.minutes;
                   const spot = { date: d.date, sessionId: b.sessionId };
-                  const look = looks.get(b.category);
+                  const look = looks.get(b.group);
                   return (
                     <button
                       key={b.sessionId}
                       type="button"
                       data-block={`${d.date} ${b.sessionId}`}
-                      className={[s.block, i === d.blocks.length - 1 && s.blockTop, highlight !== null && highlight !== b.category && s.faded, (same(hover, d.date, b.sessionId) || same(open, d.date, b.sessionId)) && s.blockOn].filter(Boolean).join(" ")}
+                      className={[s.block, i === d.blocks.length - 1 && s.blockTop, highlight !== null && !b.groups.includes(highlight) && s.faded, (same(hover, d.date, b.sessionId) || same(open, d.date, b.sessionId)) && s.blockOn].filter(Boolean).join(" ")}
                       style={{ bottom: pc(start), height: pc(b.minutes) }}
                       aria-label={blockLabel(b, d.date)}
                       tabIndex={same(tabStop, d.date, b.sessionId) ? 0 : -1}
@@ -114,7 +114,7 @@ export default function WeekChart({ report, looks, label, empty, highlight = nul
         {allLine !== null && <span className={`${s.line} ${s.lineAll}`} style={{ bottom: pc(allLine) }} aria-hidden="true" />}
         {weekLine !== null && <span className={`${s.line} ${s.lineWeek}`} style={{ bottom: pc(weekLine) }} aria-hidden="true" />}
         {!worked && <p className={s.empty}><span>{empty}</span></p>}
-        {shown && <Details {...shown} top={top} date={days[shown.day].date} color={looks.get(shown.block.category)?.color} />}
+        {shown && <Details {...shown} top={top} date={days[shown.day].date} color={looks.get(shown.block.group)?.color} />}
       </div>
 
       <LineNames week={weekLine} all={allLine} pc={pc} />
@@ -136,7 +136,7 @@ function Details({ block: b, day, from, top, date, color }: { block: Block; day:
       <b>{b.title}</b>
       <span>{fullDay(date)}</span>
       <span>{sessionText(b)}</span>
-      <span><CatMark color={color ?? ""} />{b.categoryNames || "No category"}</span>
+      <span><CatMark color={color ?? ""} />{b.groupNames}</span>
     </div>
   );
 }

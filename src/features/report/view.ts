@@ -1,16 +1,19 @@
 /** What the weekly report shows, worked out from the snapshot. Pure functions, so they are easy to test. */
 import { weekStartOf } from "@/core/day";
 import { lookups } from "@/core/derive";
-import type { Category, DateKey, ID, Session } from "@/core/model";
+import { CATEGORY_COLORS, type Category, type CategoryColor, type DateKey, type ID, type Session, type Tag } from "@/core/model";
 import type { Snapshot } from "@/core/snapshot";
 import { workByDay } from "@/core/worked";
 import { addDays, daysBetween } from "@/lib/dates";
 import { colorVar, namesOf } from "@/ui/categories";
 import { duration } from "@/ui/format";
 
-/** Which category the report is about: one category's id, NO_CATEGORY for work without one, or null for everything. */
+/** What the report sorts the time by. */
+export type GroupBy = "categories" | "tags";
+
+/** Which category or tag the report is about: its id, NO_GROUP for work without one, or null for everything. */
 export type Filter = ID | null;
-export const NO_CATEGORY = "";
+export const NO_GROUP = "";
 
 /** One session's work on one day: a block of that day's bar. */
 export interface Block {
@@ -22,10 +25,12 @@ export interface Block {
   minutes: number;
   sessionMinutes: number;
   finished: boolean;
-  /** The category its time counts under (see countsUnder), or NO_CATEGORY. */
-  category: ID;
-  /** Every category it has: "School, Work". Empty without one. */
-  categoryNames: string;
+  /** The category or tag that gives it its colour: the chosen one, or its first. NO_GROUP without one. */
+  group: ID;
+  /** Every one its time counts under (see countsUnder). */
+  groups: ID[];
+  /** Every category or tag it has: "School, Work", or "No category". */
+  groupNames: string;
 }
 
 export interface ReportDay {
@@ -53,20 +58,31 @@ export interface WeekReport { days: ReportDay[]; week: Totals; all: Totals }
 
 /* ---------------------------------------------------------------- where the time counts */
 
+const NONE: Record<GroupBy, string> = { categories: "No category", tags: "No tag" };
+
 /**
- * The category a task's or project's time counts under: its first one that still exists. That is also the one that
- * gives it its colour everywhere in Aoi, and counting time once makes the categories add up to the total.
+ * What a task's or project's time counts under, leaving out anything deleted. By category, only its first one: that
+ * is also the one that gives it its colour everywhere in Aoi, and it makes the categories add up to the total. By
+ * tag, every one of them: no tag matters more than another, and a tag's time should be all the work that has it.
  */
-const countsUnder = (categoryIds: ID[], categories: Category[]): ID => categoryIds.find((id) => categories.some((c) => c.id === id)) ?? NO_CATEGORY;
+function countsUnder(o: { categoryIds: ID[]; tagIds: ID[] }, snap: Snapshot, by: GroupBy): ID[] {
+  const found = by === "tags"
+    ? [...new Set(o.tagIds)].filter((id) => snap.tags.some((t) => t.id === id))
+    : o.categoryIds.filter((id) => snap.categories.some((c) => c.id === id)).slice(0, 1);
+  return found.length > 0 ? found : [NO_GROUP];
+}
 
-interface Owner { title: string; category: ID; categoryNames: string }
+interface Owner { title: string; groups: ID[]; groupNames: string }
 
-/** The task or project a session belongs to. One that no longer exists still has its time counted, without a category. */
-function ownerFinder(snap: Snapshot): (ownerId: ID) => Owner {
+/** The task or project a session belongs to. One that no longer exists still has its time counted, without a category or tag. */
+function ownerFinder(snap: Snapshot, by: GroupBy): (ownerId: ID) => Owner {
   const owners = new Map<ID, Owner>(
-    [...snap.tasks, ...snap.projects].map((o) => [o.id, { title: o.title, category: countsUnder(o.categoryIds, snap.categories), categoryNames: namesOf(o.categoryIds, snap.categories) }]),
+    [...snap.tasks, ...snap.projects].map((o) => [o.id, {
+      title: o.title, groups: countsUnder(o, snap, by),
+      groupNames: (by === "tags" ? namesOf(o.tagIds, snap.tags) : namesOf(o.categoryIds, snap.categories)) || NONE[by],
+    }]),
   );
-  return (id) => owners.get(id) ?? { title: "Deleted task", category: NO_CATEGORY, categoryNames: "" };
+  return (id) => owners.get(id) ?? { title: "Deleted task", groups: [NO_GROUP], groupNames: NONE[by] };
 }
 
 interface Work { session: Session; date: DateKey; minutes: number }
@@ -114,12 +130,12 @@ function byTime(a: Work, b: Work): number {
   return key(a).localeCompare(key(b)) || a.session.seq - b.session.seq;
 }
 
-/** The week starting on `from`, next to all time, for everything or for one category. */
-export function weekReport(snap: Snapshot, from: DateKey, today: DateKey, filter: Filter): WeekReport {
+/** The week starting on `from`, next to all time, for everything or for one category or tag. */
+export function weekReport(snap: Snapshot, from: DateKey, today: DateKey, filter: Filter, by: GroupBy = "categories"): WeekReport {
   const to = addDays(from, 6);
   const inWeek = (date: DateKey) => from <= date && date <= to;
-  const ownerOf = ownerFinder(snap);
-  const shown = (x: { ownerId: ID }) => filter === null || ownerOf(x.ownerId).category === filter;
+  const ownerOf = ownerFinder(snap, by);
+  const shown = (x: { ownerId: ID }) => filter === null || ownerOf(x.ownerId).groups.includes(filter);
 
   const everything = allWork(snap);
   // The same first day whatever the category, so the categories' averages add up to the average of everything.
@@ -133,10 +149,13 @@ export function weekReport(snap: Snapshot, from: DateKey, today: DateKey, filter
 
   const days = Array.from({ length: 7 }, (_, i): ReportDay => {
     const date = addDays(from, i);
-    const blocks = work.filter((w) => w.date === date).sort(byTime).map(({ session: s, minutes }): Block => ({
-      sessionId: s.id, number: numbers.get(s.id), minutes, finished: Boolean(s.closed), ...ownerOf(s.ownerId),
-      sessionMinutes: Object.values(workByDay(s, snap.settings.dayEndMinute)).reduce((n, m) => n + m, 0),
-    }));
+    const blocks = work.filter((w) => w.date === date).sort(byTime).map(({ session: s, minutes }): Block => {
+      const owner = ownerOf(s.ownerId);
+      return {
+        sessionId: s.id, number: numbers.get(s.id), minutes, finished: Boolean(s.closed), ...owner, group: filter ?? owner.groups[0],
+        sessionMinutes: Object.values(workByDay(s, snap.settings.dayEndMinute)).reduce((n, m) => n + m, 0),
+      };
+    });
     return { date, isToday: date === today, counted: counted(date), minutes: blocks.reduce((n, b) => n + b.minutes, 0), blocks };
   });
 
@@ -147,41 +166,76 @@ export function weekReport(snap: Snapshot, from: DateKey, today: DateKey, filter
   };
 }
 
-/* ---------------------------------------------------------------- categories */
+/** More about all time than fits beside the week: when it began, how many days had work, and the best week. */
+export interface Lifetime {
+  /** The first day anything was worked on, whatever the category: the averages count from here. Null when nothing was. */
+  since: DateKey | null;
+  days: number;
+  daysWorked: number;
+  /** `from` is the day the week starts on. The earlier week wins a tie. */
+  bestWeek: { from: DateKey; minutes: number } | null;
+}
 
-/** How a category is drawn: its colour, and two letters so that colour is never the only clue. */
-export interface CategoryLook { name: string; color: string; code: string }
-export type Looks = Map<ID, CategoryLook>;
+/** All time in more detail, for everything or for one category or tag. The totals themselves are in `weekReport`. */
+export function lifetime(snap: Snapshot, today: DateKey, filter: Filter, by: GroupBy = "categories"): Lifetime {
+  const ownerOf = ownerFinder(snap, by);
+  const everything = allWork(snap);
+  const since = earliest(everything.map((w) => w.date));
+  const work = everything.filter((w) => filter === null || ownerOf(w.session.ownerId).groups.includes(filter));
+  const byWeek = new Map<DateKey, number>();
+  for (const w of work) {
+    const from = weekStartOf(w.date, snap.settings.weekStart);
+    byWeek.set(from, (byWeek.get(from) ?? 0) + w.minutes);
+  }
+  let bestWeek: Lifetime["bestWeek"] = null;
+  for (const from of [...byWeek.keys()].sort()) if (!bestWeek || byWeek.get(from)! > bestWeek.minutes) bestWeek = { from, minutes: byWeek.get(from)! };
+  return { since, days: since ? Math.max(0, daysBetween(since, today) + 1) : 0, daysWorked: new Set(work.map((w) => w.date)).size, bestWeek };
+}
+
+/* ---------------------------------------------------------------- categories and tags */
+
+/** How a category or tag is drawn: its colour, and two letters so that colour is never the only clue. */
+export interface Look { name: string; color: string; code: string }
+export type Looks = Map<ID, Look>;
 
 /**
- * Two letters for each category, none of them the same: the first letter with the next one that is still free
+ * Two letters for each one, none of them the same: the first letter with the next one that is still free
  * (School SC, Science SI). A name with nothing left to try gets a number instead.
  */
-export function categoryLooks(categories: Category[]): Looks {
+function looksOf(list: { id: ID; name: string; color: CategoryColor }[], by: GroupBy): Looks {
   const used = new Set<string>();
   const looks: Looks = new Map();
-  categories.forEach((c, i) => {
+  list.forEach((c, i) => {
     const [first, ...rest] = [...c.name.toUpperCase()].filter((ch) => /[\p{L}\p{N}]/u.test(ch));
     const code = rest.map((ch) => first + ch).find((x) => !used.has(x)) ?? `${first ?? ""}${i + 1}`;
     used.add(code);
     looks.set(c.id, { name: c.name, color: colorVar(c.color), code });
   });
-  return looks.set(NO_CATEGORY, { name: "No category", color: colorVar("none"), code: "–" });
+  return looks.set(NO_GROUP, { name: NONE[by], color: colorVar("none"), code: "–" });
 }
 
-export interface CategoryTime { id: ID; minutes: number }
+export const categoryLooks = (categories: Category[]): Looks => looksOf(categories, "categories");
 
-/** Each category's time in the week, in the user's order. "No category" is listed only if work without one was ever done. */
-export function categoryTimes(snap: Snapshot, from: DateKey): CategoryTime[] {
-  const to = addDays(from, 6);
-  const ownerOf = ownerFinder(snap);
-  const times = new Map<ID, number>(snap.categories.map((c) => [c.id, 0]));
+/** Tags have no colour of their own, so they take the palette's in turn. Past eight the colours repeat, and the letters tell them apart. */
+export const tagLooks = (tags: Tag[]): Looks => looksOf(tags.map((t, i) => ({ id: t.id, name: t.name, color: CATEGORY_COLORS[i % CATEGORY_COLORS.length] })), "tags");
+
+export interface GroupTime { id: ID; minutes: number }
+
+/**
+ * Each category's or tag's time in the week starting on `from`, or in all time when that is null, in the user's order.
+ * "No category" or "No tag" is listed only if work without one was ever done. Tags can add up to more than the total.
+ */
+export function groupTimes(snap: Snapshot, from: DateKey | null, by: GroupBy): GroupTime[] {
+  const inRange = (date: DateKey) => from === null || (from <= date && date <= addDays(from, 6));
+  const ownerOf = ownerFinder(snap, by);
+  const times = new Map<ID, number>(snap[by].map((c) => [c.id, 0]));
   for (const w of allWork(snap)) {
-    const id = ownerOf(w.session.ownerId).category;
-    times.set(id, (times.get(id) ?? 0) + (from <= w.date && w.date <= to ? w.minutes : 0));
+    for (const id of ownerOf(w.session.ownerId).groups) times.set(id, (times.get(id) ?? 0) + (inRange(w.date) ? w.minutes : 0));
   }
   return [...times].map(([id, minutes]) => ({ id, minutes }));
 }
+
+export const categoryTimes = (snap: Snapshot, from: DateKey | null): GroupTime[] => groupTimes(snap, from, "categories");
 
 /* ---------------------------------------------------------------- drawing */
 
@@ -252,4 +306,4 @@ export function sessionText(b: Block): string {
 }
 
 /** Everything about a block in one line, for screen readers. */
-export const blockLabel = (b: Block, date: DateKey): string => `${fullDay(date)}: ${duration(b.minutes)}, ${b.title}. ${sessionText(b)}. ${b.categoryNames || "No category"}.`;
+export const blockLabel = (b: Block, date: DateKey): string => `${fullDay(date)}: ${duration(b.minutes)}, ${b.title}. ${sessionText(b)}. ${b.groupNames}.`;

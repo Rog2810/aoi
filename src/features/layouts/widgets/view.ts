@@ -5,7 +5,7 @@ import { sessionsFor } from "@/core/derive";
 import type { DateKey, ID, Session, Task } from "@/core/model";
 import type { Snapshot } from "@/core/snapshot";
 import { minutesWorked, sessionsFinished, workByDay } from "@/core/worked";
-import { categoryTimes, type CategoryTime } from "@/features/report/view";
+import { categoryTimes, type GroupTime } from "@/features/report/view";
 import { byDue } from "@/features/tasks/view";
 import { eventsInDay, ownerOf, projectCards, sessionsInDay, waitingGroups, type Dragged, type Owner, type ProjectCard, type SessionBlock } from "@/features/timebox/view";
 import { addDays } from "@/lib/dates";
@@ -108,9 +108,9 @@ export function doneToday(snap: Snapshot, today: DateKey, nowMin: number): DoneT
 /* ---------------------------------------------------------------- time by category */
 
 /** This week's time in each category that has any, the most first, and last week's total. */
-export function categoryWeek(snap: Snapshot, today: DateKey): { times: CategoryTime[]; total: number; lastWeek: number } {
+export function categoryWeek(snap: Snapshot, today: DateKey): { times: GroupTime[]; total: number; lastWeek: number } {
   const from = weekStartOf(today, snap.settings.weekStart);
-  const sum = (times: CategoryTime[]) => times.reduce((n, t) => n + t.minutes, 0);
+  const sum = (times: GroupTime[]) => times.reduce((n, t) => n + t.minutes, 0);
   const times = categoryTimes(snap, from).filter((t) => t.minutes > 0).sort((a, b) => b.minutes - a.minutes);
   return { times, total: sum(times), lastWeek: sum(categoryTimes(snap, addDays(from, -7))) };
 }

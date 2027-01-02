@@ -41,7 +41,7 @@ const full: Snapshot = {
   ],
   timer: { id: "timer", sessionId: "s1", runningSince: null, bankedSeconds: 720, lastActiveAt: "2026-12-01T11:50:00.000Z" },
   queue: { id: "queue", day: "2026-12-01", skipped: ["s3"], pinnedId: "s1" },
-  settings: { id: "settings", dayEndMinute: 180, weekStart: 0, theme: "quiet", mode: "dark", sound: true, layoutId: "l", lastBackupAt: null, showClasses: false },
+  settings: { id: "settings", dayEndMinute: 180, weekStart: 0, theme: "quiet", mode: "dark", sound: true, layoutId: "l", homeLayoutId: "l", lastBackupAt: null, showClasses: false },
   draft: {
     id: "draft", startedAt: "2026-12-01T09:00:00.000Z",
     sessions: [

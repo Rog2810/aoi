@@ -1,6 +1,6 @@
 "use client";
 import { duration } from "@/ui/format";
-import CategoryCode from "./CategoryCode";
+import GroupCode from "./GroupCode";
 import { fullDay, sessionText, type Looks, type WeekReport } from "./view";
 import s from "./report.module.css";
 
@@ -16,8 +16,8 @@ export default function WeekList({ report, looks, empty }: { report: WeekReport;
           <ul>
             {d.blocks.map((b) => (
               <li key={b.sessionId} className={s.listRow}>
-                <CategoryCode look={looks.get(b.category)} />
-                <span className={s.listWhat}><b>{b.title}</b><small>{sessionText(b)} · {b.categoryNames || "No category"}</small></span>
+                <GroupCode look={looks.get(b.group)} />
+                <span className={s.listWhat}><b>{b.title}</b><small>{sessionText(b)} · {b.groupNames}</small></span>
                 <span className={s.listTime}>{duration(b.minutes)}</span>
               </li>
             ))}

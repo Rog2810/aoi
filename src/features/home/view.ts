@@ -5,8 +5,9 @@ import type { CalendarEvent, DateKey, ID, Reminder, Task } from "@/core/model";
 import { minutesWorked, sessionsFinished } from "@/core/worked";
 import type { Snapshot } from "@/core/snapshot";
 import { addDays, daysBetween } from "@/lib/dates";
-import { occursOn } from "@/lib/events";
+import { nextOccurrences } from "@/lib/events";
 import { categoryColor } from "@/ui/categories";
+import { dayName } from "@/ui/format";
 import { byDue } from "@/features/tasks/view";
 import { eventsInDay, nowMinute, sessionsInDay } from "@/features/timebox/view";
 
@@ -35,6 +36,14 @@ export const shiftMonth = (month: string, by: number): string => {
   const d = new Date(Date.UTC(y, m - 1 + by, 1));
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
 };
+/** The Calendar page, open on this month. */
+export const calendarUrl = (month: string): string => `/calendar?month=${month}`;
+/** The month in a calendarUrl's query, or null if it has none or isn't a real month. */
+export const monthInUrl = (search: string): string | null => {
+  const month = new URLSearchParams(search).get("month");
+  return month && /^\d{4}-(0[1-9]|1[0-2])$/.test(month) ? month : null;
+};
+
 export const monthTitle = (month: string): string =>
   new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${month}-01T00:00:00Z`));
 
@@ -84,20 +93,52 @@ export function weekdayNames(weekStart: 0 | 1): string[] {
 /* ---------------------------------------------------------------- agenda: events */
 
 export interface AgendaEvent { key: string; event: ShownEvent; date: DateKey }
+/** All classes as one entry: the next lecture, lab or tutorial of each, soonest first. */
+export interface AgendaClasses { key: "classes"; classes: AgendaEvent[] }
 
-/** Event occurrences from today for `days` days, in time order. Today's that have already ended are left out. */
-export function upcomingEvents(snap: Snapshot, today: DateKey, nowMin: number, days = 7): AgendaEvent[] {
-  const out: AgendaEvent[] = [];
-  for (let i = 0; i < days; i++) {
-    const date = addDays(today, i);
-    for (const e of allEvents(snap)) {
-      if (!occursOn(e, date)) continue;
-      if (i === 0 && e.endMinute <= nowMin) continue;
-      out.push({ key: `${e.id}@${date}`, event: e, date });
-    }
+/** How many entries the agenda lists at first, and how many more each time its end comes near. Taller than any panel, so it can scroll. */
+export const AGENDA_STEP = 50;
+
+const bySoonest = (a: AgendaEvent, b: AgendaEvent) => a.date.localeCompare(b.date) || a.event.startMinute - b.event.startMinute;
+
+/** The next time each class meets, soonest first. One that has already started isn't next any more, and a class that is over has none. */
+export function nextClasses(snap: Snapshot, today: DateKey, nowMin: number): AgendaEvent[] {
+  const next = new Map<ID, AgendaEvent>();
+  for (const event of allEvents(snap)) {
+    if (!event.fromClass) continue;
+    // Two, in case today's has started.
+    const date = nextOccurrences(event, today, 2).find((d) => d !== today || event.startMinute > nowMin);
+    if (!date) continue;
+    const found = { key: `${event.id}@${date}`, event, date };
+    const best = next.get(event.fromClass.id);
+    if (!best || bySoonest(found, best) < 0) next.set(event.fromClass.id, found);
   }
-  return out.sort((a, b) => a.date.localeCompare(b.date) || a.event.startMinute - b.event.startMinute);
+  return [...next.values()].sort(bySoonest);
 }
+
+/**
+ * The next `count` entries from today on, in time order, however far ahead they are. Today's events that have already
+ * ended are left out. It needs a count because an event that repeats forever has no last occurrence. Classes are one
+ * entry, placed where the soonest of them falls, so that a term of lectures doesn't bury everything else.
+ */
+export function upcomingEvents(snap: Snapshot, today: DateKey, nowMin: number, count: number): (AgendaEvent | AgendaClasses)[] {
+  const own = allEvents(snap)
+    .filter((event) => !event.fromClass)
+    .flatMap((event) =>
+      // One extra, in case today's has ended.
+      nextOccurrences(event, today, count + 1)
+        .filter((date) => date !== today || event.endMinute > nowMin)
+        .map((date) => ({ key: `${event.id}@${date}`, event, date })))
+    .sort(bySoonest);
+  const classes = nextClasses(snap, today, nowMin);
+  if (classes.length === 0) return own.slice(0, count);
+  const before = own.filter((e) => bySoonest(e, classes[0]) <= 0).length;
+  return [...own.slice(0, before), { key: "classes" as const, classes }, ...own.slice(before)].slice(0, count);
+}
+
+/** The day of an agenda event. One about a year away or more also names the year, so it can't be taken for this year's. */
+export const agendaDay = (date: DateKey, today: DateKey): string =>
+  daysBetween(today, date) > 330 ? `${dayName(date, today)} ${date.slice(0, 4)}` : dayName(date, today);
 
 export const RECURRENCE_WORDS: Record<CalendarEvent["recurrence"], string> = { never: "once", daily: "daily", weekly: "weekly", monthly: "monthly" };
 
